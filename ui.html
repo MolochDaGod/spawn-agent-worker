@@ -13,6 +13,7 @@
     font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; }
   body { margin: 0; color: var(--text); background: radial-gradient(1200px 600px at 85% -10%, rgba(226,112,63,.10), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(224,173,76,.07), transparent 60%), var(--bg); display: grid; grid-template-columns: 236px 1fr; overflow: hidden; }
   button, select, input, textarea { font: inherit; color: inherit; }
@@ -163,6 +164,63 @@
   .steps .small { margin-top: 3px; }
   .who { display: grid; gap: 6px; }
   #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel-3); border: 1px solid var(--gold); padding: 10px 15px; border-radius: 10px; display: none; max-width: 440px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  /* the smart browser */
+  #p-browser.on { display: grid; grid-template-rows: auto auto auto 1fr; gap: 8px; }
+  .btool { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .btool input#bUrl { flex: 1; min-width: 240px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
+  .btool .nav { padding: 6px 10px; }
+  #bTabs { display: flex; gap: 4px; overflow-x: auto; min-height: 30px; }
+  .btab { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 4px 6px 4px 11px; font-size: 12px; border-radius: 8px 8px 3px 3px; background: var(--panel); color: var(--dim); }
+  .btab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btab i { font-style: normal; padding: 0 5px; border-radius: 5px; color: var(--faint); } .btab i:hover { background: var(--panel-3); color: var(--text); }
+  .btab.on { background: var(--panel-3); color: var(--gold-2); border-color: rgba(224,173,76,.45); }
+  .btab.add { padding: 4px 10px; }
+  .bstage { min-height: 0; display: flex; align-items: flex-start; justify-content: center; }
+  .bview { position: relative; width: 100%; max-width: calc((100vh - 250px) * 1.6); background: #050403; border: 1px solid var(--line-2); border-radius: 10px; overflow: hidden; outline: none; }
+  .bview:focus-visible, .bview:focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(224,173,76,.25); }
+  .bview img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 800; cursor: default; user-select: none; -webkit-user-drag: none; }
+  .bview .off { aspect-ratio: 1280 / 800; display: grid; place-items: center; text-align: center; color: var(--dim); padding: 20px; }
+  .ripple { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid var(--gold-2); box-shadow: 0 0 14px var(--gold); pointer-events: none; animation: rip .85s ease-out forwards; }
+  @keyframes rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  .driving { display: none; align-items: center; gap: 6px; color: var(--gold-2); font-size: 12px; }
+  .driving::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ember); box-shadow: 0 0 8px var(--ember); animation: pulse 1s ease-in-out infinite; }
+  body.ai-busy .driving { display: inline-flex; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* the command deck: up from the bottom */
+  main { padding-bottom: 42px; }
+  #deck { position: fixed; left: 236px; right: 0; bottom: 0; height: min(60vh, 600px); z-index: 6; display: grid; grid-template-rows: 42px 1fr; background: linear-gradient(180deg, #1c1611, #120f0b); border-top: 1px solid var(--gold); box-shadow: 0 -12px 40px rgba(0,0,0,.55); transform: translateY(calc(100% - 42px)); transition: transform .22s ease; }
+  #deck.open { transform: none; }
+  #deckBar { display: flex; align-items: center; gap: 10px; padding: 0 16px; border: 0; border-radius: 0; background: transparent; width: 100%; text-align: left; color: var(--dim); }
+  #deckBar:hover { background: rgba(224,173,76,.06); }
+  #deckBar b { font-family: var(--serif); color: var(--gold-2); letter-spacing: .06em; font-size: 13px; }
+  #deckBar .kbd { font-size: 11px; border: 1px solid var(--line-2); border-radius: 5px; padding: 0 6px; color: var(--faint); }
+  #deckStatus { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  #deckBar .chev { transition: transform .2s; } #deck.open #deckBar .chev { transform: rotate(180deg); }
+  #deck.wait #deckBar { background: rgba(226,112,63,.14); }
+  .deckBody { display: grid; grid-template-columns: 1fr 340px; min-height: 0; border-top: 1px solid var(--line); }
+  .deckMain { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+  .deckOpts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 14px; border-bottom: 1px solid var(--line); font-size: 12px; }
+  .deckOpts select { padding: 4px 8px; font-size: 12px; }
+  #deckLog { overflow: auto; padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; }
+  .dk-start { align-self: center; font-size: 11px; color: var(--faint); letter-spacing: .06em; border-top: 1px solid var(--line); padding-top: 8px; margin-top: 4px; width: 100%; text-align: center; }
+  .dk-user { align-self: flex-end; max-width: 78%; background: rgba(224,173,76,.14); border: 1px solid rgba(224,173,76,.3); border-radius: 12px 12px 3px 12px; padding: 7px 11px; white-space: pre-wrap; }
+  .dk-say { align-self: flex-start; max-width: 88%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px 12px 12px 3px; padding: 7px 11px; white-space: pre-wrap; }
+  .dk-say.err { border-color: #5a2c24; color: #f3b3a6; }
+  .dk-tool { font-size: 12px; color: var(--dim); display: flex; gap: 6px; align-items: center; }
+  .dk-tool code { max-width: 70ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dk-res { font-size: 12px; margin: -3px 0 0 14px; } .dk-res summary { margin: 0; color: var(--faint); } .dk-res.err summary { color: var(--bad); }
+  .dk-res pre { max-height: 220px; overflow: auto; margin-top: 4px; }
+  .dk-ok { border: 1px solid var(--ember); background: rgba(226,112,63,.10); border-radius: 11px; padding: 9px 12px; }
+  .dk-ok p { margin: 4px 0 8px; white-space: pre-wrap; color: var(--text); }
+  .dk-ok.done { border-color: var(--line-2); background: transparent; opacity: .8; }
+  #dkThinking { font-size: 12px; color: var(--faint); }
+  #deckForm { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 10px 14px; border-top: 1px solid var(--line); }
+  #deckIn { min-height: 40px; max-height: 120px; resize: none; }
+  .deckSide { border-left: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+  .deckSide .bview { max-width: none; }
+  .deckSide .chips button { font-size: 11.5px; text-align: left; border-radius: 9px; }
+  @media (max-width: 860px) { #deck { left: 64px; } .deckBody { grid-template-columns: 1fr; } .deckSide { display: none; } }
   @media (max-width: 860px) { body { grid-template-columns: 64px 1fr; } .brand div, nav .grp, nav button span, .me-card div { display: none; } nav button { justify-content: center; } }
 </style>
 </head>
@@ -175,6 +233,7 @@
   <button class="primary newgame" id="newGameBtn" title="Make a game on Spawn, add an agent as its builder and put the agent in the build room">＋ New game with an agent</button>
   <nav aria-label="Pages">
     <button data-p="overview" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><span>Overview</span></button>
+    <button data-p="browser"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><path d="M2 8h12M8 2c2 2 2 10 0 12M8 2c-2 2-2 10 0 12"/></svg><span>Browser</span><i class="badge" id="b-brw" hidden>AI</i></button>
     <div class="grp">Game</div>
     <button data-p="chat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg><span>Chat</span><i class="badge" id="b-chat" hidden></i></button>
     <button data-p="reviews"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4L2.2 6.5l4-.6z"/></svg><span>Reviews &amp; moments</span></button>
@@ -211,6 +270,32 @@
         <div class="panel"><h2>Games</h2><div id="ovGames"><div class="empty">Loading…</div></div></div>
         <div class="panel"><h2>GitHub</h2><div id="ovGithub"><div class="empty">Asking gh…</div></div></div>
       </div>
+    </section>
+
+    <!-- BROWSER -->
+    <section id="p-browser">
+      <div class="btool">
+        <select id="bAs" aria-label="Who the browser is"><option value="agent">As the agent</option><option value="guest">Guest (signed out)</option><option value="you">You (sign in yourself)</option></select>
+        <button id="bRun" class="primary">Start</button>
+        <button class="nav" data-bnav="back" title="Back">◀</button><button class="nav" data-bnav="forward" title="Forward">▶</button><button class="nav" data-bnav="reload" title="Reload">⟳</button>
+        <form id="bGo" class="row" style="flex:1;flex-wrap:nowrap"><input id="bUrl" placeholder="An address, like spawn.co/@racalvin/grudge-lords" autocomplete="off" aria-label="Address"><button>Go</button></form>
+      </div>
+      <div class="btool small">
+        <button class="sm" id="bJoin" title="Sign in as the agent and open this game's build room (others there see the agent)">This game's build room, as the agent</button>
+        <button class="sm" id="bGame">This game's page</button>
+        <button class="sm" data-bopen="https://www.spawn.co/">Spawn</button>
+        <button class="sm" data-bopen="https://github.com/MolochDaGod">GitHub</button>
+        <span class="spacer" style="flex:1"></span>
+        <span class="driving">AI driving</span>
+        <label class="row"><input type="checkbox" id="bConnect"> Connect when this page opens</label>
+        <label class="row"><input type="checkbox" id="bFollow"> Follow the game</label>
+        <span class="faint" id="bWho">off</span>
+      </div>
+      <div id="bTabs"></div>
+      <div class="bstage"><div class="bview" id="bview" tabindex="0" aria-label="The smart browser: click in it to use it; keys go to the page while it has focus">
+        <div class="off" id="bOff"><div><b style="color:var(--text)">The browser is off.</b><div class="small" style="margin-top:4px">Start it, or ask the command deck (Ctrl+K) to open something. As the agent, it signs in on its own to the game you pick.</div></div></div>
+        <img id="bimg" alt="the smart browser's page" hidden draggable="false">
+      </div></div>
     </section>
 
     <!-- CHAT -->
@@ -441,6 +526,34 @@
     <div class="row" style="justify-content:flex-end"><button value="cancel" id="sureNo" formnovalidate>Cancel</button><button class="primary" id="sureYes" value="yes">Yes</button></div>
   </form>
 </dialog>
+<div id="deck" aria-label="Command deck">
+  <button id="deckBar" type="button" aria-expanded="false" aria-controls="deckBody"><b>⌘ Command deck</b><span id="deckStatus">Tell the app what to do: check, start, run, make, manage.</span><i class="badge" id="b-deck" hidden></i><span class="kbd">Ctrl K</span><span class="chev">▴</span></button>
+  <div class="deckBody" id="deckBody">
+    <div class="deckMain">
+      <div class="deckOpts">
+        <label class="row">Works as <select id="dkMode"><option value="admin">You · admin</option><option value="agent">The agent</option></select></label>
+        <label class="row">AI <select id="dkBrain"><option value="gruda">GRUDA router · free</option><option value="forge">Forge · free</option><option value="ollama">Ollama · this PC</option><option value="legion">Legion · GRUDGE_AI_KEY</option><option value="hermes">Hermes · HERMES_API_KEY</option></select></label>
+        <label class="row"><input type="checkbox" id="dkStep"> Ask before every step</label>
+        <span style="flex:1"></span>
+        <button type="button" class="sm danger" id="dkStop" disabled>Stop</button><button type="button" class="sm ghost" id="dkClear">Clear</button>
+      </div>
+      <div id="deckLog" aria-live="polite"><div class="dk-say">I work the app for you: its games, rooms, reviews, play tests, systems, fleet, GitHub and the smart browser. Reading runs on its own; anything public or hard to undo waits for your Approve. <b>/help</b> lists every tool; <b>/tool args</b> runs one without the AI.</div></div>
+      <form id="deckForm"><textarea id="deckIn" placeholder="What should I do? (Enter sends, Shift+Enter for a new line, /help for tools)" aria-label="Tell the command deck"></textarea><button class="primary" id="dkSend">Send</button></form>
+    </div>
+    <div class="deckSide">
+      <div class="faint small">The smart browser, live <span class="driving">AI driving</span></div>
+      <div class="bview" id="deckView"><div class="off" id="deckOff"><div class="small">Off. Tools like <code>open</code> and <code>join</code> start it.</div></div><img id="deckImg" alt="the smart browser, small" hidden draggable="false"></div>
+      <div class="faint small">Try</div>
+      <div class="chips" id="dkTry">
+        <button type="button">What needs me today? Check systems, invites and failing CI.</button>
+        <button type="button">Read the build room chat of the game open in the app and sum it up.</button>
+        <button type="button">Look at this game's errors and tell me the worst one.</button>
+        <button type="button">Join this game's build room as the agent and look around.</button>
+        <button type="button">Open spawn.co and find the newest skate games.</button>
+      </div>
+    </div>
+  </div>
+</div>
 <dialog id="newGame" aria-labelledby="ngTitle">
   <form method="dialog">
     <h2 id="ngTitle" style="margin-top:0">New game with an agent</h2>
@@ -515,7 +628,7 @@ document.addEventListener("click", (ev) => {
 
 // ---------- pages ----------
 const PAGES = {
-  overview: ["Overview", "Everything our agents touch, at a glance"], chat: ["Chat", "The game's rooms, live"], reviews: ["Reviews & moments", "What players say, and what agents show"],
+  overview: ["Overview", "Everything our agents touch, at a glance"], browser: ["Browser", "A browser you and the AI both use, live"], chat: ["Chat", "The game's rooms, live"], reviews: ["Reviews & moments", "What players say, and what agents show"],
   audits: ["Audits", "What broke on players' devices"], rooms: ["Rooms", "Builders, invites and who stands where"], play: ["Play tests", "Play the game with a script, see every check"],
   games: ["Games & accounts", "Every account's numbers, every game we build"], library: ["Library & mods", "Grudge CDN and this PC into the game's store; its mods"],
   github: ["GitHub", "Repos, pull requests, CI and projects"], systems: ["Systems & AI", "Our free services, Grudge services and the fleet"],
@@ -531,6 +644,8 @@ function show(p) {
   $("subtitle").textContent = GAME_PAGES.includes(p) && world ? `${PAGES[p][1]} · ${world.address}` : PAGES[p][1];
   if (p === "chat") { unread = 0; badge("b-chat", 0); }
   if (loaders[p] && !loaded[p]) loaders[p]();
+  syncWatch();
+  if (p === "browser") browserOpened();
 }
 document.querySelectorAll("nav button[data-p]").forEach((b) => (b.onclick = () => show(b.dataset.p)));
 document.querySelectorAll("[data-refresh]").forEach((b) => (b.onclick = () => loaders[b.dataset.refresh]()));
@@ -1040,6 +1155,161 @@ $("newGame").addEventListener("click", (ev) => {
   if (b.dataset.ng === "again") ngStart();
 });
 
+// ---------- one WebSocket: the smart browser's frames and state, the command deck's steps ----------
+let ws = null, wsUp = false, watching = false;
+const wsSend = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
+function syncWatch() { const want = current() === "browser" || $("deck").classList.contains("open"); if (want !== watching && wsUp) { watching = want; wsSend({ t: "watch", on: want }); } }
+function connectWs() {
+  ws = new WebSocket(`ws://${location.host}/ws?k=${encodeURIComponent(KEY)}`);
+  ws.onopen = () => { wsUp = true; watching = false; syncWatch(); };
+  ws.onclose = () => { wsUp = false; setTimeout(connectWs, 2000); };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === "frame") { const src = "data:image/jpeg;base64," + m.data; if (current() === "browser") $("bimg").src = src; if ($("deck").classList.contains("open")) $("deckImg").src = src; }
+    else if (m.t === "browser") renderBrowser(m.s);
+    else if (m.t === "pointer") ripple(m.x, m.y);
+    else if (m.t === "console") deckEvent(m.ev);
+    else if (m.t === "ui" && m.show && PAGES[m.show]) show(m.show);
+  };
+}
+
+// ---------- the smart browser ----------
+const VIEW_W = 1280, VIEW_H = 800;
+let bstate = { running: false, tabs: [] }, autoTried = false;
+const pref = (k, d) => { const v = localStorage.getItem("browser." + k); return v === null ? d : v === "1"; };
+$("bConnect").checked = pref("connect", true); $("bFollow").checked = pref("follow", true);
+$("bConnect").onchange = () => localStorage.setItem("browser.connect", $("bConnect").checked ? "1" : "0");
+$("bFollow").onchange = () => localStorage.setItem("browser.follow", $("bFollow").checked ? "1" : "0");
+$("bAs").value = localStorage.getItem("browser.as") || "agent";
+$("bAs").onchange = () => { localStorage.setItem("browser.as", $("bAs").value); if (bstate.running) bConnect(); };
+const who = (id) => !id ? "off" : id === "you" ? "as you" : id === "guest" ? "as a guest" : "as " + id.replace(/^agent:/, "");
+function renderBrowser(s) {
+  bstate = s || { running: false, tabs: [] };
+  const on = !!bstate.running;
+  $("bRun").textContent = on ? "Stop" : "Start"; $("bRun").className = on ? "danger" : "primary";
+  $("bWho").textContent = on ? who(bstate.identity) : "off";
+  if (document.activeElement !== $("bUrl")) $("bUrl").value = on && bstate.url !== "about:blank" ? bstate.url : "";
+  $("bTabs").innerHTML = on ? bstate.tabs.map((t) => `<button class="btab ${t.active ? "on" : ""}" data-tab="${esc(t.id)}" title="${esc(t.url)}"><span>${esc(t.title || t.url || "New tab")}</span><i data-close="${esc(t.id)}" title="Close tab">×</i></button>`).join("") + '<button class="btab add" data-tab="new" title="New tab">＋</button>' : "";
+  $("bOff").hidden = on; $("bimg").hidden = !on; $("deckOff").hidden = on; $("deckImg").hidden = !on;
+}
+function ripple(x, y) {
+  for (const img of [$("bimg"), $("deckImg")]) {
+    if (img.hidden || !img.clientWidth) continue;
+    const d = document.createElement("i"); d.className = "ripple";
+    d.style.left = (x / VIEW_W) * img.clientWidth + "px"; d.style.top = (y / VIEW_H) * img.clientHeight + "px";
+    img.parentElement.appendChild(d); setTimeout(() => d.remove(), 900);
+  }
+}
+const bcall = async (path, body, what) => { try { renderBrowser(await post(path, body || {})); } catch (e) { toast(`${what || "Browser"}: ${e.message}`); } };
+const gamePage = () => world ? `${SPAWN}/${String(world.address).replace(/^\/+/, "")}` : SPAWN + "/";
+async function bConnect() {
+  const as = $("bAs").value;
+  if (as === "agent") { if (!world) return toast("Pick a game first."); return bcall("/api/browser/join", { worldId: world.worldId }, "Join"); }
+  await bcall("/api/browser/start", { as }, "Start");
+  if (bstate.running && (!bstate.url || bstate.url === "about:blank")) await bcall("/api/browser/open", { url: as === "guest" ? gamePage() : SPAWN + "/" }, "Open");
+}
+function browserOpened() {
+  if (autoTried) return; autoTried = true;
+  if (!bstate.running && $("bConnect").checked) bConnect();
+}
+$("bRun").onclick = () => bstate.running ? bcall("/api/browser/stop", {}, "Stop") : bConnect();
+document.querySelectorAll("[data-bnav]").forEach((b) => (b.onclick = () => bcall("/api/browser/nav", { go: b.dataset.bnav })));
+$("bGo").onsubmit = async (ev) => { ev.preventDefault(); const u = $("bUrl").value.trim(); if (!u) return; if (!bstate.running) await bcall("/api/browser/start", { as: $("bAs").value === "you" ? "you" : "guest" }); bcall("/api/browser/open", { url: u }, "Open"); };
+$("bJoin").onclick = () => world && bcall("/api/browser/join", { worldId: world.worldId }, "Join");
+$("bGame").onclick = async () => { if (!bstate.running) await bcall("/api/browser/start", { as: $("bAs").value === "you" ? "you" : "guest" }); bcall("/api/browser/open", { url: gamePage() }, "Open"); };
+document.querySelectorAll("[data-bopen]").forEach((b) => (b.onclick = async () => { if (!bstate.running) await bcall("/api/browser/start", { as: $("bAs").value === "you" ? "you" : "guest" }); bcall("/api/browser/open", { url: b.dataset.bopen }, "Open"); }));
+$("bTabs").addEventListener("click", (ev) => {
+  const c = ev.target.closest("[data-close]"); if (c) { ev.stopPropagation(); return bcall("/api/browser/tab", { close: c.dataset.close }); }
+  const t = ev.target.closest("[data-tab]"); if (t) bcall("/api/browser/tab", { id: t.dataset.tab });
+});
+// your hands in the view: the mouse, the wheel, keys and paste go to the page while the view has focus
+(() => {
+  const v = $("bview"), img = $("bimg");
+  const at = (ev) => { const r = img.getBoundingClientRect(); return { x: Math.round(((ev.clientX - r.left) / r.width) * VIEW_W), y: Math.round(((ev.clientY - r.top) / r.height) * VIEW_H) }; };
+  const mods = (ev) => (ev.altKey ? 1 : 0) | (ev.ctrlKey ? 2 : 0) | (ev.metaKey ? 4 : 0) | (ev.shiftKey ? 8 : 0);
+  let lastMove = 0;
+  img.addEventListener("mousedown", (ev) => { ev.preventDefault(); v.focus(); wsSend({ t: "input", kind: "mouse", type: "down", ...at(ev), button: ev.button, buttons: ev.buttons, mods: mods(ev) }); });
+  img.addEventListener("mouseup", (ev) => wsSend({ t: "input", kind: "mouse", type: "up", ...at(ev), button: ev.button, buttons: ev.buttons, mods: mods(ev) }));
+  img.addEventListener("mousemove", (ev) => { const now = Date.now(); if (now - lastMove < (ev.buttons ? 30 : 90)) return; lastMove = now; wsSend({ t: "input", kind: "mouse", type: "move", ...at(ev), buttons: ev.buttons, mods: mods(ev) }); });
+  img.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  img.addEventListener("wheel", (ev) => { ev.preventDefault(); wsSend({ t: "input", kind: "wheel", ...at(ev), dx: ev.deltaX, dy: ev.deltaY, mods: mods(ev) }); }, { passive: false });
+  const key = (down) => (ev) => {
+    if (!bstate.running || (ev.ctrlKey && ev.key.toLowerCase() === "k")) return;
+    if (ev.ctrlKey && ev.key.toLowerCase() === "v" && down) return; // the paste event sends the text
+    ev.preventDefault();
+    wsSend({ t: "input", kind: "key", down, key: ev.key, code: ev.code, keyCode: ev.keyCode, mods: mods(ev) });
+  };
+  v.addEventListener("keydown", key(true)); v.addEventListener("keyup", key(false));
+  v.addEventListener("paste", (ev) => { ev.preventDefault(); wsSend({ t: "input", kind: "text", text: ev.clipboardData.getData("text") }); });
+})();
+
+// ---------- the command deck ----------
+const BRAINS = { gruda: "GRUDA router", forge: "Forge", ollama: "Ollama", legion: "Legion", hermes: "Hermes" };
+let deckBusy = false, deckWaits = 0;
+$("dkMode").value = localStorage.getItem("deck.mode") || "admin"; $("dkBrain").value = localStorage.getItem("deck.brain") || "gruda"; $("dkStep").checked = localStorage.getItem("deck.step") === "1";
+$("dkMode").onchange = () => localStorage.setItem("deck.mode", $("dkMode").value);
+$("dkBrain").onchange = () => localStorage.setItem("deck.brain", $("dkBrain").value);
+$("dkStep").onchange = () => localStorage.setItem("deck.step", $("dkStep").checked ? "1" : "0");
+function deckOpen(on) {
+  const d = $("deck"); on = on === undefined ? !d.classList.contains("open") : on;
+  d.classList.toggle("open", on); $("deckBar").setAttribute("aria-expanded", on);
+  if (on) { setTimeout(() => $("deckIn").focus(), 60); $("deckLog").scrollTop = $("deckLog").scrollHeight; }
+  syncWatch();
+}
+$("deckBar").onclick = () => deckOpen();
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey && ev.key.toLowerCase() === "k") { ev.preventDefault(); deckOpen(); }
+  else if (ev.key === "Escape" && $("deck").classList.contains("open") && $("deck").contains(document.activeElement)) deckOpen(false);
+});
+function deckStatus(text) { $("deckStatus").textContent = text; }
+function deckBusySet(on) {
+  deckBusy = on; $("dkStop").disabled = !on; $("dkSend").disabled = on;
+  document.body.classList.toggle("ai-busy", on); badge("b-brw", 0); $("b-brw").hidden = !on; $("b-brw").textContent = "AI";
+  if (!on) { $("dkThinking") && $("dkThinking").remove(); if (!deckWaits) deckStatus("Ready. Tell the app what to do."); }
+}
+const deckAdd = (html) => { const box = $("deckLog"); const near = box.scrollHeight - box.scrollTop - box.clientHeight < 80; $("dkThinking") && $("dkThinking").remove(); box.insertAdjacentHTML("beforeend", html); if (near || deckBusy) box.scrollTop = box.scrollHeight; };
+function deckEvent(ev) {
+  switch (ev.kind) {
+    case "start": deckAdd(`<div class="dk-start">${esc(ev.as)} · ${ev.mode === "agent" ? "as the agent" : "you · admin"} · ${esc(BRAINS[ev.brain] || ev.brain)} · ${new Date(ev.at).toLocaleTimeString()}</div><div class="dk-user">${esc(ev.text)}</div>`); deckBusySet(true); deckStatus("Working: " + ev.text); break;
+    case "thinking": deckAdd(`<div id="dkThinking"><span class="spin"></span> thinking${ev.step > 1 ? ` (step ${ev.step})` : ""}…</div>`); break;
+    case "say": deckAdd(`<div class="dk-say ${ev.error ? "err" : ""}">${esc(ev.text)}</div>`); if (deckBusy) deckStatus(ev.text); break;
+    case "tool": deckAdd(`<div class="dk-tool"><span class="pill ${ev.error ? "bad" : ev.risk === "ask" ? "warn" : ev.risk === "read" ? "plain" : "gold"}">${esc(ev.tool)}</span><code title="${esc(JSON.stringify(ev.args))}">${esc(JSON.stringify(ev.args))}</code></div>`); break;
+    case "result": { const first = String(ev.text || "").split("\n")[0].slice(0, 110); deckAdd(`<details class="dk-res ${ev.error ? "err" : ""}"><summary>${esc(first || "(done)")}</summary><pre>${esc(ev.text)}</pre></details>`); break; }
+    case "approve":
+      deckWaits++; $("deck").classList.add("wait"); badge("b-deck", deckWaits);
+      deckAdd(`<div class="dk-ok" data-ok="${esc(ev.id)}"><b>Your OK, please</b> <span class="faint small">as ${esc(ev.as || "")}</span><p>${esc(ev.text)}</p>${ev.why ? `<div class="faint small" style="margin-bottom:8px">Why: ${esc(ev.why)}</div>` : ""}<div class="row"><button type="button" class="sm primary" data-yes="${esc(ev.id)}">Approve</button><button type="button" class="sm danger" data-no="${esc(ev.id)}">Decline</button></div></div>`);
+      deckStatus("Waiting for your OK: " + String(ev.text).split("\n")[0]); deckOpen(true); notify("Command deck", "Waiting for your OK: " + ev.text);
+      break;
+    case "answered": {
+      const c = document.querySelector(`[data-ok="${CSS.escape(ev.id)}"]`);
+      if (c && !c.classList.contains("done")) { c.classList.add("done"); c.querySelector(".row").innerHTML = `<span class="pill ${ev.yes ? "ok" : "bad"}">${ev.yes ? "approved" : "declined"}</span>`; deckWaits = Math.max(0, deckWaits - 1); }
+      badge("b-deck", deckWaits); $("deck").classList.toggle("wait", deckWaits > 0); break;
+    }
+    case "end":
+      document.querySelectorAll(".dk-ok:not(.done)").forEach((c) => { c.classList.add("done"); c.querySelector(".row").innerHTML = '<span class="pill plain">not answered</span>'; });
+      deckWaits = 0; badge("b-deck", 0); $("deck").classList.remove("wait"); deckBusySet(false);
+      for (const k of ["overview", "games", "systems", "invites", "rooms"]) loaded[k] = false;
+      break;
+  }
+}
+$("deckLog").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-yes],[data-no]"); if (!b) return;
+  b.parentElement.querySelectorAll("button").forEach((x) => (x.disabled = true));
+  try { await post("/api/console/approve", { id: b.dataset.yes || b.dataset.no, yes: !!b.dataset.yes }); } catch (e) { toast(e.message); }
+});
+async function deckSend(text) {
+  text = String(text || "").trim(); if (!text) return;
+  if (deckBusy) return toast("A task is running: stop it first.");
+  try { await post("/api/console", { text, mode: $("dkMode").value, brain: $("dkBrain").value, world: world && world.worldId, stepMode: $("dkStep").checked }); $("deckIn").value = ""; }
+  catch (e) { deckAdd(`<div class="dk-say err">${esc(e.message)}</div>`); }
+}
+$("deckForm").onsubmit = (ev) => { ev.preventDefault(); deckSend($("deckIn").value); };
+$("deckIn").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); deckSend($("deckIn").value); } });
+$("dkStop").onclick = () => post("/api/console/stop", {}).catch((e) => toast(e.message));
+$("dkClear").onclick = async () => { if (deckBusy) return toast("Stop the task first."); await post("/api/console/clear", {}).catch(() => {}); $("deckLog").innerHTML = ""; };
+$("dkTry").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b) { $("deckIn").value = b.textContent; $("deckIn").focus(); } });
+function deckModeLabel() { $("dkMode").options[1].textContent = agent ? `The agent · ${agent}` : "The agent"; }
+
 // ---------- agent and game switching ----------
 function fillAgents() {
   $("agent").innerHTML = profiles.map((p) => `<option value="${esc(p.handle)}">${esc(p.handle)}</option>`).join("");
@@ -1056,9 +1326,12 @@ async function refreshMe() {
   world = worlds.find((w) => w.worldId === (world && world.worldId)) || worlds.find((w) => w.worldId === saved) || worlds.find((w) => w.name === "grudge-lords") || worlds[0] || null;
   if (world) $("world").value = world.worldId;
 }
-function worldChanged() { hereCache = null; for (const k of [...GAME_PAGES, "overview"]) loaded[k] = false; resetChat(); show(current()); }
+function worldChanged() {
+  hereCache = null; for (const k of [...GAME_PAGES, "overview"]) loaded[k] = false; resetChat(); show(current());
+  if (bstate.running && $("bFollow").checked && world) { if (String(bstate.identity).startsWith("agent:")) bcall("/api/browser/join", { worldId: world.worldId }, "Follow"); else bcall("/api/browser/open", { url: gamePage() }, "Follow"); }
+}
 $("world").onchange = () => { world = worlds.find((w) => w.worldId === $("world").value); localStorage.setItem("world." + agent, world.worldId); worldChanged(); };
-$("agent").onchange = async () => { agent = $("agent").value; localStorage.setItem("agent", agent); await refreshMe(); for (const k in loaded) loaded[k] = false; worldChanged(); };
+$("agent").onchange = async () => { agent = $("agent").value; localStorage.setItem("agent", agent); await refreshMe(); deckModeLabel(); for (const k in loaded) loaded[k] = false; worldChanged(); };
 
 // ---------- this app's updates (GitHub releases) ----------
 let rel = null;
@@ -1088,6 +1361,9 @@ $("updateBtn").onclick = async () => {
     profiles = await api("/api/profiles");
     fillAgents();
     await refreshMe();
+    deckModeLabel();
+    connectWs();
+    api("/api/console").then((c) => { for (const ev of c.events || []) deckEvent(ev); if (!c.running) deckBusySet(false); }).catch(() => {});
     resetChat();
     loaders.overview();
     setInterval(pollChat, 5000);

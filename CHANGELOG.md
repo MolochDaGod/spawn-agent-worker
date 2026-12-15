@@ -2,6 +2,28 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.4.0 — 2026-12-15
+
+- **Browser: a smart browser in the app.** A hidden Edge the app drives, shown live on the new Browser page: click,
+  type, scroll and paste in it like any browser, with tabs, back, forward and an address bar. It is **the agent**
+  (it signs in on its own with a one-use Spawn login link and opens the game's build room), **a guest** (signed out),
+  or **you** (you sign in once; that profile stays on this PC). Guest and agent profiles are empty and deleted when the
+  browser stops. *Connect when this page opens* and *Follow the game* (it moves with the game you pick) are on by
+  default.
+- **Command deck: tell the app what to do.** Up from the bottom of every page (Ctrl+K). An AI (the free GRUDA router by
+  default; Forge, Ollama on this PC, Legion or Hermes with their keys) works the task step by step with the app's own
+  tools: games, systems, invites, chat, reviews, audits, rooms, GitHub, play tests, the Telegram fleet, systems to
+  watch, and the smart browser (open, look, click, type, keys, scroll, tabs, join a room). Every step shows as it
+  happens, with the browser live beside it and a ring where the AI clicks.
+- **You stay in charge.** Reading runs on its own. Anything public or hard to undo waits for your **Approve**: a chat
+  line, a reply, accepting an invite, answering an ask, sending a file into a game, starting or stopping a fleet agent,
+  pressing a button like Post, Send, Publish, Accept or Sign out, or Enter in a text box. *Ask before every step*
+  makes it ask for everything. Tokens, keys, revoking, publishing and rating games are never the AI's; it never types a
+  password. Works as **You · admin** (every tool) or **The agent** (only as that agent, without the studio's admin
+  tools).
+- `/tool args` runs one tool straight away without the AI (`/systems`, `/open spawn.co`, `/join grudge-lords`);
+  `/help` lists them.
+
 ## v2.3.0 — 2026-12-15
 
 - **New game with an agent.** One button in the sidebar walks through it: make the game on Spawn (it opens in your own

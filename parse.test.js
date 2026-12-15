@@ -185,3 +185,67 @@ test("an agent's window is private, in a profile of its own; links open only ove
   expect(() => openInBrowser("file:///C:/Windows")).toThrow("only https");
   expect(() => openInBrowser("not a link")).toThrow("not a link");
 });
+
+test("the deck reads the AI's step from whatever it sends", async () => {
+  const { parseReply, parseSlash } = await import("./lib/console.js");
+  expect(parseReply('Sure! {"say": "Opening it", "do": {"tool": "open", "args": {"url": "spawn.co"}}} hope that helps')).toEqual({ say: "Opening it", do: { tool: "open", args: { url: "spawn.co" } }, done: false });
+  expect(parseReply('```json\n{"say": "All up.", "done": true}\n```')).toEqual({ say: "All up.", do: null, done: true });
+  expect(parseReply('{"say": "a } in text", "do": {"tool": "key", "name": "Enter"}}').do).toEqual({ tool: "key", args: { name: "Enter" } });
+  expect(parseReply('{"tool": "systems"}').do).toEqual({ tool: "systems", args: {} });
+  expect(parseReply("I can't do JSON today")).toBe(null);
+  expect(parseReply('{"unrelated": 1}')).toBe(null);
+  expect(parseSlash("/open spawn.co/@racalvin")).toEqual({ tool: "open", args: { url: "spawn.co/@racalvin" } });
+  expect(parseSlash('/say {"text": "hi", "room": "main"}')).toEqual({ tool: "say", args: { text: "hi", room: "main" } });
+  expect(parseSlash("/help")).toEqual({ help: true });
+  expect(parseSlash("/nope").error).toContain("no tool");
+  expect(parseSlash("hello")).toBe(null);
+});
+
+test("the deck's tools: admin tools stay with the admin, public steps ask", async () => {
+  const { toolsFor, TOOLS, RISKY, buildPrompt } = await import("./lib/console.js");
+  const agentTools = toolsFor("agent").map((t) => t.name);
+  expect(agentTools).not.toContain("fleet_up");
+  expect(agentTools).not.toContain("add_system");
+  expect(toolsFor("admin").map((t) => t.name)).toContain("fleet_up");
+  for (const n of ["say", "reply", "accept_invite", "answer_ask", "send_file", "fleet_up", "fleet_down", "remove_system"]) expect(TOOLS.find((t) => t.name === n).risk).toBe("ask");
+  expect(TOOLS.map((t) => t.name).some((n) => /revoke|publish|like|rate|key_add|token/.test(n))).toBe(false);
+  for (const w of ["Post", "Send", "Publish", "Let build", "Sign out", "Accept"]) expect(RISKY.test(w)).toBe(true);
+  for (const w of ["Explore", "Search games", "Play", "Next"]) expect(RISKY.test(w)).toBe(false);
+  const ctx = { mode: "agent", handle: () => "@@x", world: "w1" };
+  const p = buildPrompt({ task: "check", steps: [], ctx, worlds: [{ address: "@a/b", worldId: "w1" }], browser: { running: false } });
+  expect(p).toContain("@a/b (the one open in the app)");
+  expect(p).not.toContain("fleet_up");
+});
+
+test("a task runs step by step, waits for Approve, and stops on a decline", async () => {
+  const { runTask } = await import("./lib/console.js");
+  const replies = [
+    '{"say": "Checking systems", "do": {"tool": "systems", "args": {}}}',
+    '{"say": "Saying hi", "do": {"tool": "say", "args": {"game": "b", "text": "hi all"}}}',
+    '{"say": "You declined, so I stopped.", "done": true}',
+  ];
+  const events = [], prompts = [], calls = [];
+  const ctx = {
+    mode: "admin", world: "w1", handle: () => "@@x", browser: { status: () => ({ running: false }) },
+    me: async () => ({ handle: "@@x", worlds: [{ address: "@a/b", name: "b", worldId: "w1", appId: "a1" }] }),
+    app: async (m, path, body) => { calls.push([m, path, body]); return path === "/api/systems" ? { status: 200, body: [{ ok: true, name: "Spawn" }, { ok: false, name: "Hermes", why: "needs a key" }] } : { status: 200, body: {} }; },
+    think: async (prompt) => { prompts.push(prompt); return { text: replies.shift() }; },
+    approve: async (card) => { events.push({ kind: "asked", text: card.text }); return false; },
+  };
+  await runTask("say hi in b's room", ctx, (e) => events.push(e), new AbortController().signal);
+  expect(events.find((e) => e.kind === "result" && e.tool === "systems").text).toContain("DOWN Hermes · needs a key");
+  expect(events.find((e) => e.kind === "asked").text).toContain("“hi all”");
+  expect(calls.some(([, path]) => path === "/api/chat")).toBe(false); // declined: never said
+  expect(prompts[2]).toContain("The person declined this step");
+  expect(events.at(-1)).toEqual({ kind: "done" });
+});
+
+test("browser keys by name", async () => {
+  const { keyInfo, describe } = await import("./lib/browser.js");
+  expect(keyInfo("Enter")).toMatchObject({ key: "Enter", keyCode: 13, text: "\r" });
+  expect(keyInfo("esc").key).toBe("Escape");
+  expect(keyInfo("w")).toMatchObject({ code: "KeyW", keyCode: 87, text: "w" });
+  expect(keyInfo("KeyD").key).toBe("d");
+  expect(keyInfo("F13")).toBe(null);
+  expect(describe({ title: "T", url: "u", scrollY: 0, height: 10, view: 10, focus: "", els: [{ n: 1, tag: "a", type: "", label: "Explore" }], text: "hi" })).toContain('[1] a "Explore"');
+});

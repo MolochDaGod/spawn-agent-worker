@@ -7,6 +7,8 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 
 | Page | What it does |
 |---|---|
+| Browser | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
+| ⌘ Command deck | Up from the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser; public or hard-to-undo steps wait for your Approve. |
 | ＋ New game with an agent | The sidebar button: make a game on Spawn, invite the agent there, and the app accepts the invite as the agent and puts it in the build room. |
 | Overview | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
 | Chat | A game's build room (or players' room), live every 5 s, with notifications; say lines as the agent. |
@@ -103,6 +105,26 @@ and in as the agent. Each agent has its own window, so several can stand in room
 agent out of the room (it stays a builder). The link never reaches the page.
 
 Links in the app (games, reviews, GitHub) open in your default browser, signed in as you.
+
+## The smart browser and the command deck
+
+The smart browser is Microsoft Edge (or Chrome) started hidden (`--headless=new`) with its own profile and a
+DevTools port on 127.0.0.1 picked at random; the app's server drives it and streams its frames to the window over a
+WebSocket that only this app's page (same origin, the window's key) can open. Guest and agent profiles are temporary
+folders deleted when the browser stops; *You* is `%LOCALAPPDATA%\SpawnAgentWorker\browser\you`. Edge's own pages (a
+sync prompt) are closed as they appear. A game inside a Spawn page (a frame) shows in the picture, but the AI reads only
+the page around it.
+
+The command deck sends each step to the AI as one message: the rules, the tools, the games, where the browser is, the
+task and the steps so far. The AI answers with one JSON step (`{"say", "do": {"tool", "args"}}` or `{"say", "done"}`),
+up to 16 steps. The free GRUDA router (`tier: balanced`) drops system messages, so everything goes in that one message.
+
+| Runs on its own | Waits for your Approve | Never the AI's |
+|---|---|---|
+| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update |
+
+*Ask before every step* puts everything but reading behind Approve. As **The agent**, the admin tools (fleet,
+systems) are left out and the browser can't be you.
 
 ## Questions in the page
 

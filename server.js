@@ -14,6 +14,8 @@ import { spawn } from "node:child_process";
 import UI from "./ui.html" with { type: "text" };
 import { defaultToken, findToken, linkedName, newInvites, parseHere, parseMods, parseRoom, spawnApi, verb } from "./lib/spawn.js";
 import { openAgentWindow, openInBrowser } from "./lib/window.js";
+import { SmartBrowser } from "./lib/browser.js";
+import { runTask } from "./lib/console.js";
 import { addKey, addSpawn, openVault, readSettings, readVault, removeKey, removeSpawn, setDefault, upsertEnv, writeSettings } from "./lib/vault.js";
 import { ask, BUILTIN, check, fleet } from "./lib/systems.js";
 import * as github from "./lib/github.js";
@@ -58,6 +60,19 @@ if (import.meta.main) {
   await load();
   const defaultHandle = () => { const d = readVault().defaultAgent; return profiles.has(d) ? d : profiles.keys().next().value; };
 
+  // ---------- the smart browser and the command deck, streamed to the window over one WebSocket ----------
+  const clients = new Set();
+  const broadcast = (m) => { const s = JSON.stringify(m); for (const c of clients) { try { c.send(s); } catch {} } };
+  const browser = new SmartBrowser({
+    onFrame: (data, meta) => { for (const c of clients) if (c.data.watching) { try { c.send(JSON.stringify({ t: "frame", data, w: meta.deviceWidth, h: meta.deviceHeight })); } catch {} } },
+    onState: (s) => broadcast({ t: "browser", s }),
+    onPointer: (x, y) => broadcast({ t: "pointer", x, y }),
+  });
+  process.on("exit", () => { try { browser.child && browser.child.kill(); } catch {} });
+  const deckLog = []; // the last events, for a window that opens (or reloads) mid-task
+  let task = null;    // the one task running: { id, abort, approvals }
+  const deck = (ev) => { const e = { ...ev, task: task && task.id, at: Date.now() }; deckLog.push(e); if (deckLog.length > 300) deckLog.shift(); broadcast({ t: "console", ev: e }); };
+
   let lastPing = 0;
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   const isId = (s) => /^[0-9a-f-]{36}$/i.test(String(s || ""));
@@ -95,8 +110,23 @@ if (import.meta.main) {
     port: Number(process.env.PORT) || 0,
     idleTimeout: 255,
     maxRequestBodySize: 100 * 1024 * 1024,
-    async fetch(req) {
+    websocket: {
+      maxPayloadLength: 16 * 1024 * 1024,
+      open(ws) { clients.add(ws); ws.send(JSON.stringify({ t: "browser", s: browser.status() })); },
+      async message(ws, raw) {
+        let m; try { m = JSON.parse(String(raw)); } catch { return; }
+        if (m.t === "watch" && !!m.on !== ws.data.watching) { ws.data.watching = !!m.on; await browser.watch(m.on ? 1 : -1).catch(() => {}); }
+        if (m.t === "input") await browser.input(m).catch(() => {});
+      },
+      close(ws) { clients.delete(ws); if (ws.data.watching) browser.watch(-1).catch(() => {}); },
+    },
+    async fetch(req, srv) {
       const url = new URL(req.url);
+      if (url.pathname === "/ws") {
+        // a WebSocket can't carry the key as a header: it comes in the address, from this app's own page only
+        if (url.searchParams.get("k") !== KEY || (req.headers.get("origin") || "") !== `http://127.0.0.1:${server.port}`) return new Response("this app's window only", { status: 403 });
+        return srv.upgrade(req, { data: { watching: false } }) ? undefined : new Response("not a WebSocket", { status: 400 });
+      }
       if (url.pathname === "/") return new Response(UI, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       if (!url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
       if (req.headers.get("x-worker-key") !== KEY) return json({ error: "this app's window only" }, 403);
@@ -203,6 +233,76 @@ if (import.meta.main) {
             const w = (p.me.worlds || []).find((x) => x.appId === mine.appId) || {};
             return json({ accepted: true, ...row(mine), standing: a.body.standing, worldId: w.worldId || null, address: w.address || null, others: others.map(row) });
           }
+          // ---------- the smart browser ----------
+          case "/api/browser": return json(browser.status());
+          case "/api/browser/start": {
+            const as = body.as === "you" ? "you" : body.as === "agent" ? (needAgent(), `agent:${p.me.handle}`) : "guest";
+            return json(await browser.start(as));
+          }
+          case "/api/browser/stop": await browser.stop(); return json(browser.status());
+          case "/api/browser/open": return json(await browser.open(body.url));
+          case "/api/browser/nav": return json(body.go === "back" ? await browser.history(-1) : body.go === "forward" ? await browser.history(1) : await browser.reload());
+          case "/api/browser/tab": return json(body.id === "new" ? await browser.newTab(body.url) : body.close ? await browser.closeTab(body.close) : (await browser.select(body.id), browser.status()));
+          case "/api/browser/join": {
+            // the smart browser signs in as the agent (a one-use login link) and opens the game's room
+            const w = worldOf(body.worldId), addr = String(w.address || "").replace(/^\/+/, "");
+            if (!/^@[\w.-]+\/[\w.-]+$/.test(addr)) return json({ error: `no address for ${w.name}` }, 400);
+            await browser.start(`agent:${p.me.handle}`);
+            const r = await spawnApi("/api/agent/v1/login-link", { method: "POST", body: JSON.stringify({ next: `/${addr}${body.room === "play" ? "" : "@dev"}` }) }, T);
+            if (r.status >= 300 || !r.body.url) return json({ error: r.body.error || r.body.message || `Spawn answered ${r.status} with no login link` }, r.status >= 300 ? r.status : 502);
+            await browser.open(r.body.url);
+            return json(browser.status());
+          }
+
+          // ---------- the command deck ----------
+          case "/api/console": {
+            if (req.method !== "POST") return json({ events: deckLog, running: !!task });
+            const text = String(body.text || "").trim();
+            if (!text) return json({ error: "say what to do" }, 400);
+            if (task) return json({ error: "A task is running: stop it first." }, 409);
+            needAgent();
+            const handle = p.me.handle, mode = body.mode === "agent" ? "agent" : "admin";
+            const brain = ["gruda", "forge", "legion", "hermes", "ollama"].includes(body.brain) ? body.brain : "gruda";
+            const t = task = { id: randomBytes(5).toString("hex"), abort: new AbortController(), approvals: new Map() };
+            let meCache = null;
+            const ctx = {
+              mode, world: body.world || null, stepMode: !!body.stepMode, browser,
+              handle: () => handle,
+              app: async (method, path, b) => {
+                const r = await server.fetch(new Request(`http://127.0.0.1:${server.port}${path}`, { method, headers: { "x-worker-key": KEY, "x-agent": handle, "Content-Type": "application/json" }, body: method === "POST" ? JSON.stringify(b || {}) : undefined }));
+                return { status: r.status, body: await r.json().catch(() => ({})) };
+              },
+              me: async () => meCache || (meCache = (await ctx.app("GET", "/api/me")).body),
+              think: async (prompt) => {
+                const r = await ask(brain, prompt, keys, { tier: "balanced", model: body.model });
+                if (r.status >= 400) throw new Error(`${brain} answered ${r.status}: ${String(r.text).slice(0, 200)}`);
+                return r;
+              },
+              approve: (card) => new Promise((resolve) => {
+                const id = randomBytes(5).toString("hex");
+                t.approvals.set(id, resolve);
+                t.abort.signal.addEventListener("abort", () => resolve(false), { once: true });
+                deck({ kind: "approve", id, ...card, as: card.tool === "click" || card.tool === "key" ? browser.status().identity : handle });
+              }),
+              ui: (x) => broadcast({ t: "ui", ...x }),
+              fleetDir: () => resolve(readSettings().fleetDir),
+            };
+            deck({ kind: "start", text, mode, brain, as: handle });
+            runTask(text, ctx, deck, t.abort.signal)
+              .catch((e) => deck({ kind: "say", text: `Something broke: ${e.message || e}`, error: true }))
+              .finally(() => { if (task === t) task = null; deck({ kind: "end" }); });
+            return json({ ok: true, id: t.id });
+          }
+          case "/api/console/approve": {
+            const r = task && task.approvals.get(String(body.id));
+            if (!r) return json({ error: "nothing is waiting on that" }, 404);
+            task.approvals.delete(String(body.id)); r(!!body.yes);
+            deck({ kind: "answered", id: String(body.id), yes: !!body.yes });
+            return json({ ok: true });
+          }
+          case "/api/console/stop": { if (task) { task.abort.abort(); deck({ kind: "say", text: "Stopping…" }); } return json({ ok: true }); }
+          case "/api/console/clear": { if (!task) deckLog.length = 0; return json({ ok: true }); }
+
           case "/api/open": { if (req.method !== "POST") return json({ error: "POST" }, 405); return json({ ok: true, url: openInBrowser(body.url) }); }
           case "/api/play": {
             needAgent();
