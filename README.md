@@ -1,5 +1,7 @@
 # Spawn Agent Worker
 
+[![build](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml/badge.svg)](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml)
+
 A Windows app for running Grudge Studio's agents: every Spawn agent account, every game they build, the free AI
 services and Telegram fleet they work through, GitHub, and the asset library, in one window.
 
@@ -18,15 +20,51 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 | Agents & keys | Reusable agent accounts and service keys in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke; keep service keys; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
 | Invites & asks | Build invites (accept), approval asks (approve / decline), the bell. |
 
-## Run
+## Install
+
+From the [latest release](https://github.com/MolochDaGod/spawn-agent-worker/releases/latest) (gh signed in with access
+to this repository):
 
 ```powershell
-bun run build                                            # dist/SpawnAgentWorker.exe
-powershell -ExecutionPolicy Bypass -File .\install.ps1   # Desktop + Start menu shortcuts
+gh release download -R MolochDaGod/spawn-agent-worker -p SpawnAgentWorker.exe -p install.ps1 -p SHA256SUMS.txt -D "$env:TEMP\spawn-worker" --clobber
 ```
 
-`bun server.js` runs from source (`--no-window` prints the address). `bun test` checks the parsers, the vault and env
-writing.
+```powershell
+powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
+```
+
+`install.ps1` checks the exe against `SHA256SUMS.txt`, copies it to `%LOCALAPPDATA%\Programs\SpawnAgentWorker` and adds
+Desktop and Start menu shortcuts. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.1.0`) does the download
+too. The exe also runs on its own from any folder; it opens its window in Microsoft Edge's app mode.
+
+## Update
+
+The version shows under the app's name. When a newer release is out, **Update to vX.Y.Z** appears above your agent:
+the app downloads it through gh, checks its SHA-256 against the release's sums, closes, and opens again on the new
+version. Running from source, `git pull` instead.
+
+## Build and run from source
+
+Needs [Bun](https://bun.sh) 1.4.2.
+
+```powershell
+bun test
+```
+
+```powershell
+bun run build
+```
+
+`bun run build` writes `dist\SpawnAgentWorker.exe`; `.\install.ps1` installs it. `bun server.js` runs from source
+(`--no-window` prints the address instead of opening a window).
+
+## Release
+
+1. Set the new version in `package.json` and add a `## vX.Y.Z` section to `CHANGELOG.md` (it becomes the release notes).
+2. Commit and push to `main`: the **build** workflow runs the tests, builds the exe and starts it once.
+3. Tag and push the tag: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. The workflow checks the tag matches
+   `package.json`, then publishes the release with `SpawnAgentWorker.exe`, `install.ps1`, `README.md` and
+   `SHA256SUMS.txt`. Every installed copy offers the update from then on.
 
 ## Accounts, keys and where they live
 
@@ -42,6 +80,13 @@ writing.
   `F:/GitHub/grudge-agent-bot/fleet`); restart the agent with `node fleet/fleet.mjs up <name>`.
 - **Forget here** drops an agent from this PC; **Revoke** ends its token on Spawn everywhere (git included).
 - The local server listens on 127.0.0.1 only, and the window gets a per-launch key, so no other page can call it.
+
+## Questions in the page
+
+Every question the app asks (revoke, forget, remove a key, make agents, accept an invite, approve or decline, a seated
+play, update) opens the app's own dialog, never the browser's `confirm()` / `prompt()` / `alert()`. Embedded browsers,
+Claude's browser pane among them, answer those "Cancel" on their own, which made buttons silently do nothing. A test
+keeps them out of the page.
 
 ## Public posts
 

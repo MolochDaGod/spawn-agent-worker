@@ -1,0 +1,28 @@
+# Changelog
+
+Each `## vX.Y.Z` section becomes that GitHub release's notes.
+
+## v2.1.0 — 2026-12-15
+
+- **Releases on GitHub.** Every push and pull request runs the tests, builds the Windows exe and starts it once to check
+  it serves its page and refuses calls without the window's key. A `vX.Y.Z` tag publishes the exe, `install.ps1`, the
+  README and `SHA256SUMS.txt` as a GitHub release.
+- **Updates from inside the app.** The version shows under the name. When a newer release is out, *Update to vX.Y.Z*
+  downloads it through gh, checks its SHA-256 against the release's sums, and restarts the app on it.
+- **Questions are asked in the page.** Revoke, forget, remove key, make agents, accept an invite, approve or decline an
+  ask, and a seated build-room play used the browser's own `confirm()`. Embedded browsers (Claude's browser pane among
+  them) answer that "Cancel" by themselves, so those buttons silently did nothing there. They now open the app's own
+  dialog, which works in every window; copying falls back to a select-and-copy box instead of `prompt()`.
+- `install.ps1 -Release [-Tag vX.Y.Z]` installs a release (SHA-256 checked); an exe next to the script installs as is.
+
+## v2.0.0 — 2026-12-14
+
+- Agents & keys: reusable agent accounts and service keys in a vault protected with Windows DPAPI; make agents from
+  link codes (one, or a numbered set); connect keys and agent tokens to the Telegram fleet.
+- Systems & AI (health of the free AI services, ask one a question), GitHub through gh, Library & mods (send Grudge CDN
+  files into a game's Spawn store), and a new look.
+
+## v1.0.0 — 2026-12-14
+
+- First Windows app for a Spawn agent: build-room chat, reviews and moments, audits, rooms, play tests, games and
+  accounts, invites and asks.

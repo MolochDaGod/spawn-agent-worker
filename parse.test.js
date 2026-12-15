@@ -93,3 +93,22 @@ test("answers and CDN paths", () => {
   expect(() => cdnPath("https://evil.example/x.glb")).toThrow();
   expect(extOf("models/tree.GLB?v=2")).toBe("glb");
 });
+
+test("release versions and SHA256SUMS lines", async () => {
+  const { newer, parseVersion, sumFor } = await import("./lib/update.js");
+  expect(parseVersion("v2.1.0")).toEqual([2, 1, 0]);
+  expect(parseVersion("2.1")).toBe(null);
+  expect(newer("v2.10.0", "2.9.9")).toBe(true);
+  expect(newer("v2.1.0", "2.1.0")).toBe(false);
+  expect(newer("v2.0.9", "2.1.0")).toBe(false);
+  expect(newer("nightly", "2.1.0")).toBe(false);
+  const sums = `${"a".repeat(64)}  README.md\r\n${"B".repeat(64)} *SpawnAgentWorker.exe\n`;
+  expect(sumFor(sums, "SpawnAgentWorker.exe")).toBe("b".repeat(64));
+  expect(sumFor(sums, "other.exe")).toBe(null);
+});
+
+test("the page never asks with the browser's own dialogs", async () => {
+  const ui = await Bun.file(new URL("./ui.html", import.meta.url)).text();
+  const code = ui.replace(/\/\/.*$/gm, "");
+  expect(code).not.toMatch(/\b(confirm|prompt|alert)\(/);
+});

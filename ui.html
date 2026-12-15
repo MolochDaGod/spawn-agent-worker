@@ -146,6 +146,8 @@
   dialog::backdrop { background: rgba(0,0,0,.65); }
   dialog img { width: 100%; border-radius: 9px; border: 1px solid var(--line); margin-bottom: 9px; }
   dialog textarea { margin: 4px 0 8px; min-height: 90px; }
+  #sureText { white-space: pre-line; max-height: 50vh; overflow: auto; }
+  aside .update { margin: 8px 8px 0; width: calc(100% - 16px); justify-content: center; border-color: var(--gold); color: var(--gold-2); }
   #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel-3); border: 1px solid var(--gold); padding: 10px 15px; border-radius: 10px; display: none; max-width: 440px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
   @media (max-width: 860px) { body { grid-template-columns: 64px 1fr; } .brand div, nav .grp, nav button span, .me-card div { display: none; } nav button { justify-content: center; } }
 </style>
@@ -154,7 +156,7 @@
 <aside>
   <div class="brand">
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d184"/><stop offset="1" stop-color="#c8913a"/></linearGradient></defs><path d="M17 2l13 7.5v15L17 32 4 24.5v-15z" fill="none" stroke="url(#g)" stroke-width="1.6"/><path d="M11 22l6-12 6 12M13.5 17.5h7" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div><b>SPAWN AGENT WORKER</b><span>Grudge Studio</span></div>
+    <div><b>SPAWN AGENT WORKER</b><span>Grudge Studio <i id="ver" class="mono"></i></span></div>
   </div>
   <nav aria-label="Pages">
     <button data-p="overview" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><span>Overview</span></button>
@@ -173,6 +175,7 @@
     <button data-p="agents"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="9.5" r="3"/><path d="M8.2 7.4L13.5 2M11.5 4l1.6 1.6M10 5.5l1.2 1.2"/></svg><span>Agents &amp; keys</span></button>
     <button data-p="invites"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h11v8h-11z"/><path d="M2.5 4.5L8 9l5.5-4.5"/></svg><span>Invites &amp; asks</span><i class="badge" id="b-inv" hidden></i></button>
   </nav>
+  <button class="update" id="updateBtn" hidden>Update to <b id="updateTag"></b></button>
   <div class="me-card" id="meCard"><span class="spin"></span></div>
 </aside>
 
@@ -407,6 +410,14 @@
     <div class="row" style="justify-content:flex-end"><span class="faint small" id="cState"></span><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="go">Connect</button></div>
   </form>
 </dialog>
+<dialog id="sure" aria-labelledby="sureTitle">
+  <form method="dialog">
+    <h2 id="sureTitle" style="margin-top:0"></h2>
+    <p class="dim" id="sureText"></p>
+    <textarea id="sureCopy" class="mono" readonly hidden></textarea>
+    <div class="row" style="justify-content:flex-end"><button value="cancel" id="sureNo" formnovalidate>Cancel</button><button class="primary" id="sureYes" value="yes">Yes</button></div>
+  </form>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script>
@@ -426,7 +437,26 @@ const stamp = (id) => ($(id).textContent = `updated ${new Date().toLocaleTimeStr
 const img = (src, cls = "av") => src && /^https?:\/\//.test(src) ? `<img class="${cls}" src="${esc(src)}" alt="">` : "";
 const linked = (l) => typeof l === "string" ? l : (l && (l.username || l.handle)) || "";
 const bytes = (n) => !n ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
-const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); } catch { prompt("Copy:", text); } };
+// Questions are asked in the page, never with confirm()/prompt()/alert(): embedded browsers (Claude's browser pane,
+// some webviews) answer those "Cancel" on their own or block them, and the action silently never happens.
+const sure = (text, { title = "Are you sure?", yes = "Yes", danger = false } = {}) => new Promise((done) => {
+  const d = $("sure"), y = $("sureYes");
+  if (d.open) d.close();
+  $("sureTitle").textContent = title; $("sureText").textContent = text;
+  $("sureCopy").hidden = true; $("sureNo").hidden = false;
+  y.textContent = yes; y.className = danger ? "danger" : "primary";
+  d.returnValue = "";
+  d.addEventListener("close", () => done(d.returnValue === "yes"), { once: true });
+  d.showModal(); $("sureNo").focus();
+});
+const showCopy = (text, what) => {
+  const d = $("sure"), c = $("sureCopy"), y = $("sureYes");
+  if (d.open) d.close();
+  $("sureTitle").textContent = `Copy ${what}`; $("sureText").textContent = "The clipboard is closed to this window: select it and press Ctrl+C.";
+  c.hidden = false; c.value = text; $("sureNo").hidden = true; y.textContent = "Done"; y.className = "primary";
+  d.showModal(); c.focus(); c.select();
+};
+const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); } catch { showCopy(text, what); } };
 
 let agent = localStorage.getItem("agent") || "", profiles = [], me = null, worlds = [], world = null;
 const api = async (path, opts = {}) => {
@@ -610,7 +640,7 @@ await look("walked forward");
 $("playText").oninput = () => localStorage.setItem("playText", $("playText").value);
 $("runPlay").onclick = async () => {
   const room = $("playRoom").checked;
-  if (room && !confirm("Seat your agent in the build room? This spends 1 of the 100 build-room plays for this week.")) return;
+  if (room && !(await sure("This spends 1 of the 100 build-room plays for this week.", { title: "Seat your agent in the build room?", yes: "Play in the build room" }))) return;
   $("runPlay").disabled = true; $("checks").innerHTML = ""; $("pics").innerHTML = ""; $("playRaw").textContent = "";
   const t0 = Date.now(); $("playState").innerHTML = '<span class="spin"></span> playing…';
   const tick = setInterval(() => ($("playState").innerHTML = `<span class="spin"></span> playing… ${Math.round((Date.now() - t0) / 1000)} s`), 1000);
@@ -786,9 +816,9 @@ $("p-agents").addEventListener("click", async (ev) => {
   let b;
   if ((b = t("[data-as]"))) { $("agent").value = b.dataset.as; return $("agent").onchange(); }
   if ((b = t("[data-def]"))) { await post("/api/vault/spawn/default", { handle: b.dataset.def }); toast(`${b.dataset.def} opens first from now on.`); return loaders.agents(); }
-  if ((b = t("[data-forget]"))) { if (!confirm(`Forget ${b.dataset.forget} on this PC? Its token still works on Spawn until you revoke it.`)) return; await post("/api/vault/spawn/remove", { handle: b.dataset.forget }); profiles = await api("/api/profiles"); fillAgents(); return loaders.agents(); }
-  if ((b = t("[data-revoke]"))) { if (!confirm(`Revoke ${b.dataset.revoke}'s token on Spawn? It stops working everywhere, git included, and can't be undone.`)) return; try { await post("/api/vault/spawn/revoke", { handle: b.dataset.revoke }); toast("Revoked."); profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); } catch (e) { toast(e.message); } return; }
-  if ((b = t("[data-keyrm]"))) { if (!confirm(`Remove the key ${b.dataset.name} from this PC?`)) return; await post("/api/vault/key/remove", { id: b.dataset.keyrm }); return loaders.agents(); }
+  if ((b = t("[data-forget]"))) { if (!(await sure("Its token still works on Spawn until you revoke it.", { title: `Forget ${b.dataset.forget} on this PC?`, yes: "Forget here" }))) return; await post("/api/vault/spawn/remove", { handle: b.dataset.forget }); profiles = await api("/api/profiles"); fillAgents(); return loaders.agents(); }
+  if ((b = t("[data-revoke]"))) { if (!(await sure("It stops working everywhere, git included. This can't be undone.", { title: `Revoke ${b.dataset.revoke}'s token on Spawn?`, yes: "Revoke", danger: true }))) return; try { await post("/api/vault/spawn/revoke", { handle: b.dataset.revoke }); toast("Revoked."); profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); } catch (e) { toast(e.message); } return; }
+  if ((b = t("[data-keyrm]"))) { if (!(await sure("Its protected copy is deleted from this PC's vault.", { title: `Remove the key ${b.dataset.name}?`, yes: "Remove", danger: true }))) return; await post("/api/vault/key/remove", { id: b.dataset.keyrm }); return loaders.agents(); }
   if ((b = t("[data-conn-agent]"))) return openConnect({ source: "spawn", handle: b.dataset.connAgent }, `${b.dataset.connAgent}'s Spawn token`, "SPAWN_TOKEN");
   if ((b = t("[data-conn-key]"))) return openConnect({ source: "key", id: b.dataset.connKey }, `the key ${b.dataset.name}`, b.dataset.env);
 });
@@ -809,7 +839,7 @@ $("connectForm").onsubmit = async (ev) => {
 $("batchForm").onsubmit = async (ev) => {
   ev.preventDefault();
   const codes = $("bCodes").value.split(/[\s,]+/).filter(Boolean);
-  if (!confirm(`Make ${codes.length} agent${codes.length === 1 ? "" : "s"} named ${$("bBase").value}_1… linked to you?`)) return;
+  if (!(await sure(`Each link code makes one agent named ${$("bBase").value}_1, _2, … linked to you.`, { title: `Make ${codes.length} agent${codes.length === 1 ? "" : "s"}?`, yes: "Make them" }))) return;
   const b = ev.submitter; b.disabled = true; spin("bState");
   try {
     const r = await post("/api/agents/create-batch", { codes, base: $("bBase").value, name: $("bName").value });
@@ -851,8 +881,8 @@ loaders.invites = async () => {
 };
 $("p-invites").addEventListener("click", async (ev) => {
   const acc = ev.target.closest("[data-accept]"), dec = ev.target.closest("[data-decide]");
-  if (acc) { if (!confirm(`Accept the build invite to ${acc.dataset.name} as ${agent}? It becomes an editor there.`)) return; acc.disabled = true; try { await post("/api/invites/accept", { id: acc.dataset.accept }); toast(`${agent} now builds ${acc.dataset.name}.`); await refreshMe(); loaders.invites(); } catch (e) { toast(e.message); acc.disabled = false; } }
-  if (dec) { const yes = dec.dataset.choice === "yes"; if (!confirm(`${yes ? "Approve" : "Decline"} this as ${agent}?`)) return; dec.disabled = true; try { await post("/api/asks/decide", { id: dec.dataset.decide, choice: dec.dataset.choice }); toast(yes ? "Approved." : "Declined."); loaders.invites(); } catch (e) { toast(e.message); dec.disabled = false; } }
+  if (acc) { if (!(await sure(`${agent} becomes an editor of ${acc.dataset.name}.`, { title: "Accept the build invite?", yes: "Accept" }))) return; acc.disabled = true; try { await post("/api/invites/accept", { id: acc.dataset.accept }); toast(`${agent} now builds ${acc.dataset.name}.`); await refreshMe(); loaders.invites(); } catch (e) { toast(e.message); acc.disabled = false; } }
+  if (dec) { const yes = dec.dataset.choice === "yes"; if (!(await sure(`Answered as ${agent}.`, { title: `${yes ? "Approve" : "Decline"} this ask?`, yes: yes ? "Approve" : "Decline", danger: !yes }))) return; dec.disabled = true; try { await post("/api/asks/decide", { id: dec.dataset.decide, choice: dec.dataset.choice }); toast(yes ? "Approved." : "Declined."); loaders.invites(); } catch (e) { toast(e.message); dec.disabled = false; } }
 });
 
 // ---------- agent and game switching ----------
@@ -875,7 +905,28 @@ function worldChanged() { hereCache = null; for (const k of [...GAME_PAGES, "ove
 $("world").onchange = () => { world = worlds.find((w) => w.worldId === $("world").value); localStorage.setItem("world." + agent, world.worldId); worldChanged(); };
 $("agent").onchange = async () => { agent = $("agent").value; localStorage.setItem("agent", agent); await refreshMe(); for (const k in loaded) loaded[k] = false; worldChanged(); };
 
+// ---------- this app's updates (GitHub releases) ----------
+let rel = null;
+async function checkUpdate() {
+  try { rel = await api("/api/version"); } catch { return; }
+  $("ver").textContent = "v" + rel.version;
+  $("ver").title = rel.error ? rel.error : rel.newer ? `${rel.latest} is out` : `up to date with ${rel.repo}`;
+  const b = $("updateBtn");
+  b.hidden = !(rel.newer && rel.ready);
+  if (!b.hidden) { $("updateTag").textContent = rel.latest; b.title = `${rel.name || rel.latest}, published ${new Date(rel.at).toLocaleDateString()}`; }
+}
+$("updateBtn").onclick = async () => {
+  if (!rel) return;
+  if (!rel.compiled) return void (await sure("This copy runs from source. In its folder: git pull, bun run build, then install.ps1.", { title: `${rel.latest} is out`, yes: "OK" }));
+  const notes = rel.notes ? rel.notes.slice(0, 700) + "\n\n" : "";
+  if (!(await sure(`${notes}The app downloads ${rel.latest} from ${rel.repo}, checks its SHA-256, closes and opens again.`, { title: `Update to ${rel.latest}?`, yes: "Update and restart" }))) return;
+  $("updateBtn").disabled = true; toast("Downloading the update…");
+  try { await post("/api/update/install", { tag: rel.latest }); toast(`${rel.latest} is installing; the app opens again in a few seconds. You can close this window.`); }
+  catch (e) { toast(e.message); $("updateBtn").disabled = false; }
+};
+
 (async () => {
+  checkUpdate(); setInterval(checkUpdate, 6 * 3600_000);
   setInterval(() => api("/api/ping").catch(() => {}), 5000);
   api("/api/ping").catch(() => {});
   try {

@@ -17,6 +17,10 @@ import { addKey, addSpawn, openVault, readSettings, readVault, removeKey, remove
 import { ask, BUILTIN, check, fleet } from "./lib/systems.js";
 import * as github from "./lib/github.js";
 import * as library from "./lib/library.js";
+import * as update from "./lib/update.js";
+import pkg from "./package.json" with { type: "json" };
+
+export const VERSION = pkg.version;
 
 export { parseHere, findToken, parseMods };
 
@@ -304,6 +308,15 @@ if (import.meta.main) {
           // ---------- GitHub ----------
           case "/api/github": return json(await github.overview());
 
+          // ---------- this app's own releases ----------
+          case "/api/version": return json(await update.latest(VERSION));
+          case "/api/update/install": {
+            if (req.method !== "POST") return json({ error: "POST" }, 405);
+            const r = await update.install(String(body.tag || ""));
+            setTimeout(() => process.exit(0), 700); // the swap script waits for this process, then starts the new exe
+            return json({ ok: true, ...r });
+          }
+
           // ---------- library ----------
           case "/api/library/manifest": return json(await library.manifest());
           case "/api/library/head": return json(await library.head(q.get("path")));
@@ -329,7 +342,7 @@ if (import.meta.main) {
   });
 
   const appUrl = `http://127.0.0.1:${server.port}/#k=${KEY}`;
-  console.log(`Spawn Agent Worker on http://127.0.0.1:${server.port}/  (${profiles.size} agent account${profiles.size === 1 ? "" : "s"}: ${[...profiles.keys()].join(", ") || "none"}; ${Object.keys(keys).length} service key${Object.keys(keys).length === 1 ? "" : "s"})`);
+  console.log(`Spawn Agent Worker ${VERSION} on http://127.0.0.1:${server.port}/  (${profiles.size} agent account${profiles.size === 1 ? "" : "s"}: ${[...profiles.keys()].join(", ") || "none"}; ${Object.keys(keys).length} service key${Object.keys(keys).length === 1 ? "" : "s"})`);
   if (NO_WINDOW) console.log(`open: ${appUrl}`);
   else {
     const edge = join(process.env.LOCALAPPDATA || homedir(), "SpawnAgentWorker", "edge-profile");
