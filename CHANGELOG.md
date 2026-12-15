@@ -14,6 +14,9 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
   them) answer that "Cancel" by themselves, so those buttons silently did nothing there. They now open the app's own
   dialog, which works in every window; copying falls back to a select-and-copy box instead of `prompt()`.
 - `install.ps1 -Release [-Tag vX.Y.Z]` installs a release (SHA-256 checked); an exe next to the script installs as is.
+- **Vault fix.** Started from a PowerShell 7 terminal, the vault couldn't protect or read keys: Windows PowerShell
+  inherited pwsh's module path and failed to load its security module. A value that failed was also dropped without an
+  error. Both are fixed: the vault's PowerShell runs with its own module path, and any value it can't handle is an error.
 
 ## v2.0.0 — 2026-12-14
 
