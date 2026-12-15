@@ -2,6 +2,19 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.2.0 — 2026-12-15
+
+- **All your games.** Games & accounts lists every game the owners have on their public Spawn profiles, not only the
+  ones our agents build: name, owner, plays, likes, reviews, love / needs-work and which of our agents work on it.
+  *Every game owned by* sets the owners; empty means the people our agents are linked to. A game that resolves but
+  isn't on the profile says so. The Overview uses the same names.
+- **Ask the GRUDA AI router.** Systems & AI can send a question to the GRUDA AI router on Grudge API
+  (`/api/ai/chat`), next to Forge, Legion, Hermes and Ollama.
+- **Updates without gh.** The app looks for the latest release through GitHub's public API first, and downloads a
+  public release's files directly; gh is only needed while the repository is private. The SHA-256 check is unchanged.
+- **No Edge, no problem.** When Microsoft Edge isn't installed, the window opens in your default browser.
+- Ollama on this PC is optional: when it isn't running, the Systems badge no longer counts it as down.
+
 ## v2.1.0 — 2026-12-15
 
 - **Releases on GitHub.** Every push and pull request runs the tests, builds the Windows exe and starts it once to check

@@ -18,6 +18,7 @@ import { ask, BUILTIN, check, fleet } from "./lib/systems.js";
 import * as github from "./lib/github.js";
 import * as library from "./lib/library.js";
 import * as update from "./lib/update.js";
+import { ownerGames } from "./lib/owners.js";
 import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
@@ -80,6 +81,12 @@ if (import.meta.main) {
     if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(target || "") || !existsSync(join(dir, "agents", target, "agent.json"))) throw Object.assign(new Error(`no fleet agent ${target}`), { status: 400 });
     return join(dir, "agents", target, ".env");
   };
+  // Whose games the Games page shows: the people set there, or else everyone the agents are linked to.
+  const ownersList = () => {
+    const set = readSettings().owners;
+    if (Array.isArray(set) && set.length) return set;
+    return [...new Set([...profiles.values()].map((x) => { const l = x.me.linkedTo; return String((l && (l.username || l.handle)) || (typeof l === "string" ? l : "")).replace(/^@+/, "").toLowerCase(); }).filter(Boolean))];
+  };
   const systemsList = () => [...BUILTIN, ...(readSettings().systems || []).map((s) => ({ ...s, custom: true }))];
 
   const server = Bun.serve({
@@ -126,14 +133,23 @@ if (import.meta.main) {
                 e.builders.push(x.me.handle); games.set(y.appId, e);
               }
             }));
+            // every game the owners have (their public profile), joined with the ones our agents build
+            const owners = ownersList(), ownerErrors = [], anyToken = ([...profiles.values()][0] || {}).token || "";
+            for (const y of games.values()) { const m = /^\/@([^/]+)\/([^/?#]+)/.exec(y.playUrl || ""); if (m) { y.owner = m[1].toLowerCase(); y.address = `@${m[1]}/${m[2]}`; } }
+            const owned = await Promise.all(owners.map((u) => ownerGames(u, { fresh: q.get("fresh") === "1" }).catch((e) => { ownerErrors.push(`@${u}: ${e.message}`); return []; })));
+            for (const og of owned.flat()) {
+              const e = games.get(og.appId);
+              if (e) { e.owner = og.owner; e.address = e.address || og.address; if (og.name) e.name = og.name; e.onProfile = og.onProfile; e.worldId = e.worldId || og.worldId; }
+              else games.set(og.appId, { appId: og.appId, worldId: og.worldId, name: og.name, playUrl: og.playUrl, address: og.address, owner: og.owner, onProfile: og.onProfile, builders: [], token: anyToken });
+            }
             const list = await Promise.all([...games.values()].map(async (y) => {
-              const c = await spawnApi(`/api/games/${y.appId}/comments`, {}, y.token);
+              const c = await spawnApi(`/api/games/${y.appId}/comments`, {}, y.token || anyToken);
               const s = (c.body && c.body.data && c.body.data.summary) || {};
-              return { appId: y.appId, worldId: y.worldId, name: y.name, playUrl: y.playUrl, builders: y.builders, plays: s.playCount, likes: s.likeCount, reviews: s.commentCount, loves: s.loves, needsWork: s.hates };
+              return { appId: y.appId, worldId: y.worldId, name: y.name, playUrl: y.playUrl, address: y.address || null, owner: y.owner || null, onProfile: y.onProfile !== false, builders: y.builders, plays: s.playCount, likes: s.likeCount, reviews: s.commentCount, loves: s.loves, needsWork: s.hates };
             }));
             list.sort((a, b) => (b.plays || 0) - (a.plays || 0));
             accounts.sort((a, b) => a.handle.localeCompare(b.handle));
-            return json({ accounts, games: list });
+            return json({ accounts, games: list, owners, ownerErrors });
           }
 
           // ---------- a game ----------
@@ -293,7 +309,17 @@ if (import.meta.main) {
           }
           case "/api/systems/remove": { const s = readSettings(); s.systems = (s.systems || []).filter((x) => x.id !== body.id); writeSettings(s); return json({ ok: true }); }
           case "/api/settings": {
-            if (req.method === "POST") { const s = readSettings(); if (body.fleetDir) s.fleetDir = String(body.fleetDir); writeSettings(s); return json(s); }
+            if (req.method === "POST") {
+              const s = readSettings();
+              if (body.fleetDir) s.fleetDir = String(body.fleetDir);
+              if (body.owners !== undefined) {
+                const names = (Array.isArray(body.owners) ? body.owners : String(body.owners).split(/[\s,]+/)).map((u) => String(u).trim().replace(/^@+/, "").toLowerCase()).filter(Boolean);
+                const bad = names.find((u) => !/^[a-z0-9_-]{1,40}$/.test(u));
+                if (bad) return json({ error: `not a Spawn username: ${bad}` }, 400);
+                s.owners = [...new Set(names)].slice(0, 20);
+              }
+              writeSettings(s); return json(s);
+            }
             return json(readSettings());
           }
           case "/api/fleet": return json(await fleet(resolve(readSettings().fleetDir)));
@@ -347,7 +373,10 @@ if (import.meta.main) {
   else {
     const edge = join(process.env.LOCALAPPDATA || homedir(), "SpawnAgentWorker", "edge-profile");
     const args = [`--app=${appUrl}`, `--user-data-dir=${edge}`, "--window-size=1320,880", "--no-first-run"];
-    if (process.platform === "win32") spawn("cmd", ["/c", "start", '""', "msedge", ...args], { detached: true, stdio: "ignore", windowsHide: true }).unref();
+    // Edge's app mode gives the app its own window; without Edge, the default browser opens the same page.
+    const edgeExe = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean).map((d) => join(d, "Microsoft", "Edge", "Application", "msedge.exe")).find((f) => existsSync(f));
+    if (process.platform === "win32" && edgeExe) spawn(edgeExe, args, { detached: true, stdio: "ignore", windowsHide: false }).unref();
+    else if (process.platform === "win32") spawn("cmd", ["/c", "start", '""', appUrl], { detached: true, stdio: "ignore", windowsHide: true }).unref();
     else console.log(`open: ${appUrl}`);
     setInterval(() => { if (lastPing && Date.now() - lastPing > 40_000) process.exit(0); }, 5_000);
   }

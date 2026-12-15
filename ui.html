@@ -253,7 +253,9 @@
     <section id="p-games">
       <div class="bar"><button data-refresh="games">↻ Refresh</button><span class="faint small" id="gamesState"></span></div>
       <h2>Accounts</h2><div id="accountList"><div class="empty">Loading…</div></div>
-      <h2>Games</h2><div id="gameList"><div class="empty">Loading…</div></div>
+      <h2>Games</h2>
+      <form class="row" id="ownersForm" style="margin-bottom:8px"><label class="dim small" for="ownersIn">Every game owned by</label><input id="ownersIn" class="mono" style="flex:1;max-width:420px" placeholder="racalvin, survival"><button>Save</button><span class="faint small" id="ownersState">Empty: the people our agents are linked to.</span></form>
+      <div id="gameList"><div class="empty">Loading…</div></div>
     </section>
 
     <!-- LIBRARY -->
@@ -300,7 +302,7 @@
           <h2>Ask a free service</h2>
           <form class="form" id="askForm">
             <div class="row">
-              <label>Service<select id="askSvc"><option value="forge">Forge free-ai (no key)</option><option value="legion">Legion agent (GRUDGE_AI_KEY)</option><option value="hermes">Hermes (HERMES_API_KEY)</option><option value="ollama">Ollama on this PC</option></select></label>
+              <label>Service<select id="askSvc"><option value="forge">Forge free-ai (no key)</option><option value="gruda">GRUDA AI router (no key)</option><option value="legion">Legion agent (GRUDGE_AI_KEY)</option><option value="hermes">Hermes (HERMES_API_KEY)</option><option value="ollama">Ollama on this PC</option></select></label>
               <label id="askRoleL">Legion role<input id="askRole" value="companion"></label>
               <label id="askModelL" hidden>Ollama model<input id="askModel" value="qwen2.5:3b"></label>
             </div>
@@ -499,12 +501,12 @@ loaders.overview = async () => {
   const sum = (k) => (o.games || []).reduce((a, g) => a + (g[k] || 0), 0);
   const up = sys.filter((s) => s.ok).length, waiting = (inv.invites || []).length;
   const week = (o.accounts || []).reduce((a, x) => a + ((x.numbers && x.numbers.week && x.numbers.week.players) || 0), 0);
-  $("ovStats").innerHTML = [["Agents", profiles.length, "accounts in this app"], ["Games", (o.games || []).length, "our agents build"], ["Plays", sum("plays"), "all time, every game"], ["Likes", sum("likes"), `${sum("reviews")} reviews`], ["Players", week, "this week"], ["Systems", `${up}/${sys.length}`, "answering now"], ["Waiting", waiting, "invites"]]
+  $("ovStats").innerHTML = [["Agents", profiles.length, "accounts in this app"], ["Games", (o.games || []).length, "yours and our agents'"], ["Plays", sum("plays"), "all time, every game"], ["Likes", sum("likes"), `${sum("reviews")} reviews`], ["Players", week, "this week"], ["Systems", `${up}/${sys.length}`, "answering now"], ["Waiting", waiting, "invites"]]
     .map(([l, n, s]) => `<div class="stat"><div class="l">${l}</div><div class="n">${esc(n)}</div><div class="s">${esc(s)}</div></div>`).join("");
   sysBadge(sys);
   $("ovSysCount").textContent = `${up} of ${sys.length} answering`;
   $("ovSystems").innerHTML = sys.map((s) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(s.name)}</span><span class="row"><span class="faint small" title="${esc(s.detail || "")}">${s.ok ? s.ms + " ms" : esc((s.detail || "").slice(0, 42))}</span><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></span></div>`).join("");
-  $("ovGames").innerHTML = (o.games || []).slice(0, 6).map((g) => `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><a href="${esc(SPAWN + g.playUrl)}" target="_blank" rel="noopener">${esc(g.playUrl.slice(1))}</a><span class="faint small">${esc(g.plays ?? 0)} plays · ${esc(g.likes ?? 0)} likes · ${esc(g.reviews ?? 0)} reviews</span></div>`).join("") || `<div class="empty">${esc(o.error || "No games yet.")}</div>`;
+  $("ovGames").innerHTML = (o.games || []).slice(0, 6).map((g) => `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><a href="${esc(SPAWN + (g.address ? "/" + g.address : g.playUrl))}" target="_blank" rel="noopener">${esc(g.name || g.playUrl.slice(1))}</a><span class="faint small">${esc(g.plays ?? 0)} plays · ${esc(g.likes ?? 0)} likes · ${esc(g.reviews ?? 0)} reviews</span></div>`).join("") || `<div class="empty">${esc(o.error || "No games yet.")}</div>`;
   if (world) {
     $("ovChatGame").textContent = world.name;
     api("/api/chat?" + new URLSearchParams({ world: world.address })).then((b) => {
@@ -518,7 +520,7 @@ loaders.overview = async () => {
       + g.repos.slice(0, 5).map((r) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="faint small">pushed ${ago(r.pushed)}</span></div>`).join("");
   }).catch((e) => ($("ovGithub").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
 };
-function sysBadge(sys) { const down = sys.filter((s) => !s.ok).length; badge("b-sys", down); }
+function sysBadge(sys) { const down = sys.filter((s) => !s.ok && !s.optional).length; badge("b-sys", down); }   // (an optional one, like Ollama on this PC, being off is no fault)
 
 // ---------- chat ----------
 let cursor = null, seen = new Set(), unread = 0, polling = false;
@@ -684,9 +686,16 @@ loaders.games = async () => {
     const o = await api("/api/overview");
     $("accountList").innerHTML = `<table><thead><tr><th>Account</th><th>Linked to</th><th class="num">Players this week</th><th class="num">Plays this week</th><th class="num">Came back</th><th class="num">Playing now</th><th class="num">Plays, all time</th><th>28 days</th><th>Games</th></tr></thead><tbody>${o.accounts.map((a) => { const n = a.numbers || {}, w = n.week || {};
       return `<tr><td>${img(a.avatarUrl)}<b>${esc(a.handle)}</b></td><td class="dim">${esc(linked(a.linkedTo) || "–")}</td><td class="num">${esc(w.players ?? "–")}${before(w.playersBefore)}</td><td class="num">${esc(w.plays ?? "–")}${before(w.playsBefore)}</td><td class="num">${esc(w.cameBack ?? "–")}${before(w.cameBackBefore)}</td><td class="num">${esc(n.playingNow ?? "–")}</td><td class="num">${esc(n.playsAllTime ?? "–")}</td><td>${n.days ? spark(n.days) : ""}</td><td class="small">${esc(a.games.join(", "))}</td></tr>`; }).join("")}</tbody></table><div class="faint small" style="margin-top:6px">Each account's own numbers page; the week before in brackets. Builders are left out of player counts.</div>`;
-    $("gameList").innerHTML = `<table><thead><tr><th>Game</th><th class="num">Plays</th><th class="num">Likes</th><th class="num">Reviews</th><th class="num">Love</th><th class="num">Needs work</th><th>Our agents on it</th><th></th></tr></thead><tbody>${o.games.map((g) => `<tr><td><a href="${esc(SPAWN + g.playUrl)}" target="_blank" rel="noopener">${esc(g.playUrl.slice(1))}</a></td><td class="num">${esc(g.plays ?? "–")}</td><td class="num">${esc(g.likes ?? "–")}</td><td class="num">${esc(g.reviews ?? "–")}</td><td class="num">${esc(g.loves ?? "–")}</td><td class="num">${esc(g.needsWork ?? "–")}</td><td class="small">${esc(g.builders.join(", "))}</td><td>${worlds.some((w) => w.appId === g.appId) ? `<button class="sm" data-open="${esc(g.appId)}">Work on it</button>` : ""}</td></tr>`).join("")}</tbody></table>`;
+    if (document.activeElement !== $("ownersIn")) $("ownersIn").value = (o.owners || []).join(", ");
+    const gameUrl = (g) => SPAWN + (g.address ? "/" + g.address : g.playUrl);
+    $("gameList").innerHTML = (o.ownerErrors || []).map((e) => `<div class="note">${esc(e)}</div>`).join("") + (o.games.length ? `<table><thead><tr><th>Game</th><th>Owner</th><th class="num">Plays</th><th class="num">Likes</th><th class="num">Reviews</th><th class="num">Love</th><th class="num">Needs work</th><th>Our agents on it</th><th></th></tr></thead><tbody>${o.games.map((g) => `<tr><td><a href="${esc(gameUrl(g))}" target="_blank" rel="noopener"><b>${esc(g.name || g.address || g.appId)}</b></a><div class="faint small mono">${esc(g.address || "")}${g.onProfile ? "" : " · not shown on the profile"}</div></td><td class="dim">${g.owner ? "@" + esc(g.owner) : "–"}</td><td class="num">${esc(g.plays ?? "–")}</td><td class="num">${esc(g.likes ?? "–")}</td><td class="num">${esc(g.reviews ?? "–")}</td><td class="num">${esc(g.loves ?? "–")}</td><td class="num">${esc(g.needsWork ?? "–")}</td><td class="small">${esc(g.builders.join(", ") || "–")}</td><td>${worlds.some((w) => w.appId === g.appId) ? `<button class="sm" data-open="${esc(g.appId)}">Work on it</button>` : ""}</td></tr>`).join("")}</tbody></table><div class="faint small" style="margin-top:6px">${o.games.length} games. Owners' games come from their public Spawn profiles; plays, likes and reviews from each game's page.</div>` : '<div class="empty">No games yet.</div>');
     stamp("gamesState");
   } catch (e) { $("gamesState").textContent = e.message; }
+};
+$("ownersForm").onsubmit = async (ev) => {
+  ev.preventDefault(); $("ownersState").textContent = "Saving…";
+  try { const r = await post("/api/settings", { owners: $("ownersIn").value }); $("ownersState").textContent = (r.owners || []).length ? `Showing ${(r.owners || []).map((u) => "@" + u).join(", ")}.` : "Empty: the people our agents are linked to."; loaded.games = false; loaded.overview = false; loaders.games(); }
+  catch (e) { $("ownersState").textContent = e.message; }
 };
 $("gameList").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (!b) return; const w = worlds.find((x) => x.appId === b.dataset.open); if (w) { $("world").value = w.worldId; $("world").onchange(); show("chat"); } });
 

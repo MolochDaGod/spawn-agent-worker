@@ -112,3 +112,13 @@ test("the page never asks with the browser's own dialogs", async () => {
   const code = ui.replace(/\/\/.*$/gm, "");
   expect(code).not.toMatch(/\b(confirm|prompt|alert)\(/);
 });
+
+test("a person's games from their profile page", async () => {
+  const { parseProfile } = await import("./lib/owners.js");
+  const page = String.raw`<script>self.__next_f.push([1,"{\"ownerId\":\"x\",\"games\":[{\"appId\":\"88ee41ca-909c-4adf-a1e9-0a5af3505ce6\",\"name\":\"Grudge Lords\"},{\"appId\":\"a27d3ad2-42e3-425b-99c9-a5b78059342a\",\"name\":\"Grudge \\u0026 Co\"}],\"board\":[]}"])</script><a href="/@racalvin/grudge-lords">x</a><a href="/@racalvin/grudge-warlords?x=1">y</a><a href="/@someone/else">z</a>`;
+  const { names, slugs } = parseProfile(page, "racalvin");
+  expect(names.get("88ee41ca-909c-4adf-a1e9-0a5af3505ce6")).toBe("Grudge Lords");
+  expect(names.size).toBe(2);
+  expect(slugs.sort()).toEqual(["grudge-lords", "grudge-warlords"]);
+  expect(parseProfile("<html></html>", "racalvin").names.size).toBe(0);
+});

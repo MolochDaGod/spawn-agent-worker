@@ -13,7 +13,7 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 | Audits | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. |
 | Rooms | Builders, invites and who stands in which room. |
 | Play tests | Run a play script (alone, or seated in the build room), each check and picture; post a picture as a moment. |
-| Games & accounts | Each account's numbers (this week vs the week before, 28 days of players) and each game's plays, likes, reviews. |
+| Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
 | Library & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
 | GitHub | Through gh's own sign-in: your open PRs, reviews waiting on you, the latest CI per repo, Projects, repos by newest push. |
 | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; ask a free service a question; add your own systems. |
@@ -22,8 +22,9 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 
 ## Install
 
-From the [latest release](https://github.com/MolochDaGod/spawn-agent-worker/releases/latest) (gh signed in with access
-to this repository):
+From the [latest release](https://github.com/MolochDaGod/spawn-agent-worker/releases/latest). While the repository is
+public, download `SpawnAgentWorker.exe`, `install.ps1` and `SHA256SUMS.txt` from that page into one folder and run
+`install.ps1` from there; no gh needed. While it is private, gh signed in with access to it downloads them:
 
 ```powershell
 gh release download -R MolochDaGod/spawn-agent-worker -p SpawnAgentWorker.exe -p install.ps1 -p SHA256SUMS.txt -D "$env:TEMP\spawn-worker" --clobber
@@ -35,12 +36,13 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 
 `install.ps1` checks the exe against `SHA256SUMS.txt`, copies it to `%LOCALAPPDATA%\Programs\SpawnAgentWorker` and adds
 Desktop and Start menu shortcuts. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.1.0`) does the download
-too. The exe also runs on its own from any folder; it opens its window in Microsoft Edge's app mode.
+too. The exe also runs on its own from any folder; it opens its window in Microsoft Edge's app mode, or in your
+default browser when Edge isn't installed.
 
 ## Update
 
 The version shows under the app's name. When a newer release is out, **Update to vX.Y.Z** appears above your agent:
-the app downloads it through gh, checks its SHA-256 against the release's sums, closes, and opens again on the new
+the app downloads it (straight from GitHub while the repository is public, through gh while it is private), checks its SHA-256 against the release's sums, closes, and opens again on the new
 version. Running from source, `git pull` instead.
 
 ## Build and run from source
