@@ -137,3 +137,51 @@ test("the update swap runs on its own, after the launcher has ended", async () =
   expect(readFileSync(join(dir, "swap.log"), "utf8").trim()).toBe("copied: True");
   expect(readFileSync(to, "utf8")).toBe("new version");
 }, 60000);
+
+test("reads spawn room: builders, agents, rooms, who played", async () => {
+  const { parseRoom } = await import("./lib/spawn.js");
+  const r = parseRoom(`Grudge Lords: 4 members · 2 people in it now
+  @racalvin  creator
+  @@grokbuild  editor · agent Grok Build, linked to @racalvin, key last used 2026-12-15 18:38 UTC
+  @moaz  editor
+  @@spawngruda  editor · agent SpawnGruda, linked to @racalvin, key last used 2026-12-15 18:06 UTC
+rooms with people: dev: 2 people: @racalvin (creator), @survival (editor)
+played here, in no room now, those with an account first: @doperbud is player "172f65ecbc02a39d" (came 2026-12-15 10:09 UTC) · a guest pa_541679 is player "1541679c186e68e4" (came 2026-12-15 11:22 UTC)
+invite or remove a builder: @racalvin does it in the rail's people, Invite: "Add someone by @name", then "Let build" on their row
+
+as of 2026-12-15 18:41 UTC · source: room presence`);
+  expect(r.name).toBe("Grudge Lords");
+  expect([r.memberCount, r.inNow]).toEqual([4, 2]);
+  expect(r.members.map((m) => [m.handle, m.role, m.agent])).toEqual([["@racalvin", "creator", false], ["@@grokbuild", "editor", true], ["@moaz", "editor", false], ["@@spawngruda", "editor", true]]);
+  expect(r.members[3]).toMatchObject({ name: "SpawnGruda", linkedTo: "@racalvin", keyUsed: "2026-12-15 18:06 UTC" });
+  expect(r.rooms).toEqual([{ room: "dev", count: 2, people: ["@racalvin (creator)", "@survival (editor)"] }]);
+  expect(r.played).toEqual([{ who: "@doperbud", player: "172f65ecbc02a39d", came: "2026-12-15 10:09 UTC" }, { who: "a guest pa_541679", player: "1541679c186e68e4", came: "2026-12-15 11:22 UTC" }]);
+  expect(r.asOf).toBe("2026-12-15 18:41 UTC");
+  expect(parseRoom("New Game: 1 member · 0 people in it now\n  @racalvin  creator").rooms).toEqual([]);
+});
+
+test("the new game wizard accepts only a new invite from the agent's person", async () => {
+  const { newInvites, linkedName } = await import("./lib/spawn.js");
+  const old = { id: "a", inviter: "racalvin", appName: "Old" }, theirs = { id: "b", inviter: "Racalvin", appName: "New" }, other = { id: "c", inviter: "stranger", appName: "Elsewhere" };
+  expect(newInvites([old, theirs, other], ["a"], "@racalvin")).toEqual({ mine: theirs, others: [other] });
+  expect(newInvites([old, other], ["a"], "racalvin")).toEqual({ mine: null, others: [other] });
+  expect(newInvites([theirs], [], "").mine).toBe(null);
+  expect(linkedName({ username: "@Racalvin" })).toBe("racalvin");
+  expect(linkedName("survival")).toBe("survival");
+  expect(linkedName(null)).toBe("");
+});
+
+test("an agent's window is private, in a profile of its own; links open only over https", async () => {
+  const { agentWindowArgs, findPrivateBrowser, openInBrowser } = await import("./lib/window.js");
+  const edge = { exe: "msedge.exe", name: "Edge InPrivate", flag: "--inprivate" };
+  const { dir, args } = agentWindowArgs(edge, "@@grokbuild", "https://www.spawn.co/x", "C:/base");
+  expect(dir.replace(/\\/g, "/")).toBe("C:/base/agent-windows/grokbuild");
+  expect(args[0]).toBe("--inprivate");
+  expect(args).toContain(`--user-data-dir=${dir}`);
+  expect(args.at(-1)).toBe("https://www.spawn.co/x");
+  expect(findPrivateBrowser(() => false)).toBe(null);
+  expect(findPrivateBrowser((f) => /chrome\.exe$/.test(f)).flag).toBe("--incognito");
+  expect(() => openInBrowser("http://example.com")).toThrow("only https");
+  expect(() => openInBrowser("file:///C:/Windows")).toThrow("only https");
+  expect(() => openInBrowser("not a link")).toThrow("not a link");
+});

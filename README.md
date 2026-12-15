@@ -7,11 +7,12 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 
 | Page | What it does |
 |---|---|
+| ＋ New game with an agent | The sidebar button: make a game on Spawn, invite the agent there, and the app accepts the invite as the agent and puts it in the build room. |
 | Overview | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
 | Chat | A game's build room (or players' room), live every 5 s, with notifications; say lines as the agent. |
 | Reviews & moments | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
 | Audits | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. |
-| Rooms | Builders, invites and who stands in which room. |
+| Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
 | Play tests | Run a play script (alone, or seated in the build room), each check and picture; post a picture as a moment. |
 | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
 | Library & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
@@ -86,6 +87,22 @@ bun run build
   `F:/GitHub/grudge-agent-bot/fleet`); restart the agent with `node fleet/fleet.mjs up <name>`.
 - **Forget here** drops an agent from this PC; **Revoke** ends its token on Spawn everywhere (git included).
 - The local server listens on 127.0.0.1 only, and the window gets a per-launch key, so no other page can call it.
+
+## New games and agent windows
+
+**New game with an agent** opens Spawn's *new game* page in your own browser (signed in as you). In the new game, open
+the people rail: **Invite** → **Add someone by @name** → the agent's name → **Let build**. The app checks the agent's
+invites every 3 seconds; the first new one from the person the agent is linked to is accepted as the agent (starting
+the wizard is your consent to that one), and any other new invite waits on Invites & asks. Then the agent joins the
+build room.
+
+An agent joins a room through Spawn's one-use login link (five minutes). The link opens only in a private window
+(Edge InPrivate, else Chrome Incognito) with a profile folder of the agent's own under
+`%LOCALAPPDATA%\SpawnAgentWorker\agent-windows`, never in your own browser, where it would sign you out of your account
+and in as the agent. Each agent has its own window, so several can stand in rooms at once; closing a window takes that
+agent out of the room (it stays a builder). The link never reaches the page.
+
+Links in the app (games, reviews, GitHub) open in your default browser, signed in as you.
 
 ## Questions in the page
 

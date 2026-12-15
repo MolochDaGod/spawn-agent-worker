@@ -12,7 +12,8 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import UI from "./ui.html" with { type: "text" };
-import { defaultToken, findToken, parseHere, parseMods, spawnApi, verb } from "./lib/spawn.js";
+import { defaultToken, findToken, linkedName, newInvites, parseHere, parseMods, parseRoom, spawnApi, verb } from "./lib/spawn.js";
+import { openAgentWindow, openInBrowser } from "./lib/window.js";
 import { addKey, addSpawn, openVault, readSettings, readVault, removeKey, removeSpawn, setDefault, upsertEnv, writeSettings } from "./lib/vault.js";
 import { ask, BUILTIN, check, fleet } from "./lib/systems.js";
 import * as github from "./lib/github.js";
@@ -23,7 +24,7 @@ import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
 
-export { parseHere, findToken, parseMods };
+export { parseHere, findToken, parseMods, parseRoom, newInvites };
 
 if (import.meta.main) {
   const KEY = randomBytes(24).toString("hex"); // the window's key: a page elsewhere can't call this server
@@ -168,7 +169,41 @@ if (import.meta.main) {
             return json(r.body, r.status);
           }
           case "/api/here": { needAgent(); const r = await verb(T, q.get("worldId"), "here", q.get("devices") ? ["--devices"] : []); return json({ ...r.body, parsed: parseHere(r.body.text) }, r.status); }
-          case "/api/room": { needAgent(); const r = await verb(T, q.get("worldId"), "room"); return json(r.body, r.status); }
+          case "/api/room": { needAgent(); const r = await verb(T, q.get("worldId"), "room"); return json({ ...r.body, parsed: parseRoom(r.body.text) }, r.status); }
+          // the agent stands in a game's room: a one-use Spawn login link (five minutes), opened in the agent's own
+          // private window; the link never reaches the page
+          case "/api/agent/window": {
+            if (req.method !== "POST") return json({ error: "POST" }, 405);
+            const w = worldOf(body.worldId), addr = String(w.address || "").replace(/^\/+/, "");
+            if (!/^@[\w.-]+\/[\w.-]+$/.test(addr)) return json({ error: `no address for ${w.name}` }, 400);
+            const r = await spawnApi("/api/agent/v1/login-link", { method: "POST", body: JSON.stringify({ next: `/${addr}${body.room === "play" ? "" : "@dev"}` }) }, T);
+            if (r.status >= 300 || !r.body.url) return json({ error: r.body.error || r.body.message || `Spawn answered ${r.status} with no login link` }, r.status >= 300 ? r.status : 502);
+            return json({ ok: true, handle: p.me.handle, game: w.name, address: addr, room: body.room === "play" ? "players' room" : "build room", browser: openAgentWindow(p.me.handle, r.body.url) });
+          }
+          // a new game with an agent: the person makes the game and invites the agent on Spawn; the app watches the
+          // agent's invites and accepts the new one from that person (starting the wizard is their consent to that one)
+          case "/api/newgame/start": {
+            needAgent();
+            const r = await spawnApi("/api/invites", {}, T);
+            if (r.status !== 200) return json(r.body, r.status);
+            return json({ handle: p.me.handle, owner: linkedName(p.me.linkedTo), known: (r.body.invites || []).map((i) => i.id) });
+          }
+          case "/api/newgame/check": {
+            needAgent();
+            const owner = linkedName(p.me.linkedTo), known = Array.isArray(body.known) ? body.known.map(String) : [];
+            const r = await spawnApi("/api/invites", {}, T);
+            if (r.status !== 200) return json(r.body, r.status);
+            const { mine, others } = newInvites(r.body.invites || [], known, owner);
+            const row = (i) => ({ id: i.id, appId: i.appId, appName: i.appName, inviter: i.inviter });
+            if (!mine) return json({ waiting: true, owner, others: others.map(row) });
+            const a = await spawnApi(`/api/invites/${mine.id}/accept`, { method: "POST", body: "{}" }, T);
+            if (a.status >= 300) return json({ error: a.body.error || a.body.message || `Spawn answered ${a.status} to the accept` }, a.status);
+            const m = await spawnApi("/api/agent/v1/me", {}, T);
+            if (m.status === 200) p.me = m.body;
+            const w = (p.me.worlds || []).find((x) => x.appId === mine.appId) || {};
+            return json({ accepted: true, ...row(mine), standing: a.body.standing, worldId: w.worldId || null, address: w.address || null, others: others.map(row) });
+          }
+          case "/api/open": { if (req.method !== "POST") return json({ error: "POST" }, 405); return json({ ok: true, url: openInBrowser(body.url) }); }
           case "/api/play": {
             needAgent();
             const { worldId, text, room, seconds, glass } = body;

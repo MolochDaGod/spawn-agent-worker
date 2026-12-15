@@ -1,6 +1,25 @@
 # Changelog
 
-Each `## v2.2.2 — 2026-12-15
+Each `## vX.Y.Z` section becomes that GitHub release's notes.
+
+## v2.3.0 — 2026-12-15
+
+- **New game with an agent.** One button in the sidebar walks through it: make the game on Spawn (it opens in your own
+  browser, signed in as you), invite the agent there (Invite → Add someone by @name → Let build), and the app does the
+  rest: it sees the new invite from you, accepts it as the agent, and puts the agent in the game's build room. Only an
+  invite from the person the agent is linked to, arriving after you start, is accepted on its own; any other waits on
+  Invites & asks.
+- **Join as agent.** The Rooms page (and each game on Games & accounts) puts the agent in the build room or the
+  players' room. Spawn's one-use login link opens in a private window with a profile folder of the agent's own, never
+  in your browser, where it would replace your sign-in. Several agents can stand in rooms at once, each in its own
+  window; close a window to take its agent out. The link never reaches the page.
+- **Rooms you can read.** Who stands in which room, every builder and their standing, which builders are agents, whose
+  agents they are and when each agent's key was last used, and who played lately. Agents building the game that this
+  app doesn't hold are named at the top.
+- **Links open in your own browser**, signed in as you, instead of in the app's window (signed in nowhere).
+- The top bar no longer wraps the game picker onto a second line, and stat cards fit one row.
+
+## v2.2.2 — 2026-12-15
 
 - **Systems & AI says what's wrong.** The sidebar count now names what's down when you hover it, and the page opens with
   a line naming each system that's down and why (not deployed, needs a key, not running on this PC, unreachable). Each
@@ -12,7 +31,6 @@ Each `## v2.2.2 — 2026-12-15
   load or answer on a busy PC).
 - The GRUDA AI router is live again on grudge-api (`/api/ai/models`, `/api/ai/health`, `/api/ai/chat`); Ask can use it.
 
-## vX.Y.Z` section becomes that GitHub release's notes.
 
 ## v2.2.1 — 2026-12-15
 

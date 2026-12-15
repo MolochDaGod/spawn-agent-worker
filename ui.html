@@ -51,10 +51,13 @@
 
   /* main */
   .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
-  .top { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: rgba(17,14,11,.85); backdrop-filter: blur(6px); flex-wrap: wrap; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: rgba(17,14,11,.85); backdrop-filter: blur(6px); }
+  .top > .ttl { flex: 1 1 auto; min-width: 0; }
+  .top .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #world { max-width: 340px; }
+  @media (max-width: 1000px) { .top { flex-wrap: wrap; } }
   .top h1 { font-family: var(--serif); font-weight: 600; font-size: 19px; letter-spacing: .04em; margin: 0; color: var(--text); }
   .top .sub { color: var(--faint); font-size: 12px; }
-  .top .spacer { flex: 1; }
   .top label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; }
   main { overflow: hidden; min-height: 0; }
   section { height: 100%; overflow: auto; padding: 20px 22px 40px; display: none; }
@@ -70,7 +73,7 @@
   .grid { display: grid; gap: 14px; }
   .g2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
   .g3 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 12px; margin-bottom: 18px; }
   .stat { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; position: relative; overflow: hidden; }
   .stat::after { content: ""; position: absolute; inset: auto -20px -30px auto; width: 80px; height: 80px; background: radial-gradient(circle, rgba(224,173,76,.12), transparent 70%); }
   .stat .n { font-family: var(--serif); font-size: 28px; font-weight: 600; color: var(--gold-2); font-variant-numeric: tabular-nums; line-height: 1.15; }
@@ -98,6 +101,7 @@
   th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
   th { color: var(--faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; background: var(--panel-2); }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th, td.when { white-space: nowrap; }
   tr:last-child td { border-bottom: none; }
   tbody tr:hover td { background: rgba(224,173,76,.03); }
   pre { white-space: pre-wrap; word-break: break-word; background: #100d0a; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin: 0; font-size: 12px; line-height: 1.55; color: #dccfb5; }
@@ -148,6 +152,16 @@
   dialog textarea { margin: 4px 0 8px; min-height: 90px; }
   #sureText { white-space: pre-line; max-height: 50vh; overflow: auto; }
   aside .update { margin: 8px 8px 0; width: calc(100% - 16px); justify-content: center; border-color: var(--gold); color: var(--gold-2); }
+  aside .newgame { margin: 12px 10px 2px; width: calc(100% - 20px); display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .steps { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
+  .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .steps li > i { font-style: normal; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line-2); color: var(--dim); font-weight: 650; }
+  .steps li.done > i { background: var(--ok); border-color: var(--ok); color: #0c1a0d; }
+  .steps li.now { border-color: rgba(224,173,76,.45); }
+  .steps li.now > i { border-color: var(--gold); color: var(--gold-2); }
+  .steps b { color: var(--text); }
+  .steps .small { margin-top: 3px; }
+  .who { display: grid; gap: 6px; }
   #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel-3); border: 1px solid var(--gold); padding: 10px 15px; border-radius: 10px; display: none; max-width: 440px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
   @media (max-width: 860px) { body { grid-template-columns: 64px 1fr; } .brand div, nav .grp, nav button span, .me-card div { display: none; } nav button { justify-content: center; } }
 </style>
@@ -158,6 +172,7 @@
     <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d184"/><stop offset="1" stop-color="#c8913a"/></linearGradient></defs><path d="M17 2l13 7.5v15L17 32 4 24.5v-15z" fill="none" stroke="url(#g)" stroke-width="1.6"/><path d="M11 22l6-12 6 12M13.5 17.5h7" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div><b>SPAWN AGENT WORKER</b><span>Grudge Studio <i id="ver" class="mono"></i></span></div>
   </div>
+  <button class="primary newgame" id="newGameBtn" title="Make a game on Spawn, add an agent as its builder and put the agent in the build room">＋ New game with an agent</button>
   <nav aria-label="Pages">
     <button data-p="overview" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><span>Overview</span></button>
     <div class="grp">Game</div>
@@ -181,8 +196,7 @@
 
 <div class="main">
   <div class="top">
-    <div><h1 id="title">Overview</h1><div class="sub" id="subtitle">Everything our agents touch, at a glance</div></div>
-    <span class="spacer"></span>
+    <div class="ttl"><h1 id="title">Overview</h1><div class="sub" id="subtitle">Everything our agents touch, at a glance</div></div>
     <label for="agent">Agent</label><select id="agent" aria-label="Agent account"></select>
     <label for="world">Game</label><select id="world" aria-label="Game"></select>
     <button id="notify" class="ghost" title="Desktop notifications for chat, reviews, likes, invites and systems">🔔</button>
@@ -230,8 +244,15 @@
 
     <!-- ROOMS -->
     <section id="p-rooms">
-      <div class="bar"><button data-refresh="rooms">↻ Refresh</button><span class="faint small" id="roomState"></span></div>
-      <pre id="roomText">Loading…</pre>
+      <div class="bar"><button data-refresh="rooms">↻ Refresh</button><button class="primary" id="joinBuild">Join the build room as the agent</button><button id="joinPlay">Join the players' room</button><span class="faint small" id="roomState"></span></div>
+      <div class="stats" id="roomStats"></div>
+      <div id="roomNote"></div>
+      <div class="grid g2">
+        <div><h2>In the rooms now</h2><div id="roomNow"><div class="empty">Loading…</div></div><h2>Played here lately</h2><div id="roomPlayed"></div></div>
+        <div><h2>Builders <span class="count" id="roomCount"></span></h2><div id="roomMembers"></div>
+          <div class="note small" style="margin-top:10px">To add a builder, the game's maker opens the people rail on Spawn, then <b>Invite</b> → <b>Add someone by @name</b> → <b>Let build</b> on their row. <b>Builder</b> → <b>Make player</b> takes it back.</div></div>
+      </div>
+      <details><summary>What spawn room said</summary><pre id="roomText"></pre></details>
     </section>
 
     <!-- PLAY -->
@@ -420,6 +441,19 @@
     <div class="row" style="justify-content:flex-end"><button value="cancel" id="sureNo" formnovalidate>Cancel</button><button class="primary" id="sureYes" value="yes">Yes</button></div>
   </form>
 </dialog>
+<dialog id="newGame" aria-labelledby="ngTitle">
+  <form method="dialog">
+    <h2 id="ngTitle" style="margin-top:0">New game with an agent</h2>
+    <div class="row"><label class="dim small" for="ngAgent">Agent</label><select id="ngAgent"></select><span class="faint small" id="ngFor"></span></div>
+    <ol class="steps">
+      <li id="ngS1" class="now"><i>1</i><div><b>Make the game on Spawn.</b><div class="small dim">Opens in your own browser, signed in as you. Already have the game? Skip to 2 in it.</div><div class="actions"><button type="button" class="sm primary" id="ngMake">Make a new game ↗</button></div></div></li>
+      <li id="ngS2"><i>2</i><div><b>Invite the agent to build it.</b><div class="small dim">In the game, open the people rail: <b>Invite</b> → <b>Add someone by @name</b> → type <code id="ngName"></code> → <b>Let build</b> on its row.</div><div class="actions"><button type="button" class="sm" id="ngCopy">Copy the name</button></div></div></li>
+      <li id="ngS3"><i>3</i><div><b>The app accepts the invite.</b><div class="small dim" id="ngWait">Waiting for the invite…</div><div id="ngOthers"></div></div></li>
+      <li id="ngS4"><i>4</i><div><b>The agent stands in the build room.</b><div class="small dim" id="ngJoin">In its own private window, so your browser stays signed in as you.</div><label class="row small" style="margin-top:6px"><input type="checkbox" id="ngOpen" checked> Open the agent's window as soon as it's in</label></div></li>
+    </ol>
+    <div class="row" style="justify-content:flex-end"><span class="faint small" id="ngState"></span><button value="cancel" formnovalidate id="ngClose">Close</button></div>
+  </form>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script>
@@ -470,6 +504,14 @@ const api = async (path, opts = {}) => {
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
 const saw = (k, v) => v === undefined ? localStorage.getItem("saw." + k) : localStorage.setItem("saw." + k, v);
 const badge = (id, n) => { const e = $(id); e.hidden = !n; e.textContent = n; };
+const utc = (s) => String(s || "").replace(/^(\d{4}-\d\d-\d\d) (\d\d:\d\d)(?::\d\d)? UTC$/, "$1T$2Z");
+// Links open in your own browser, signed in as you; this app's window isn't signed in to Spawn or GitHub.
+document.addEventListener("click", (ev) => {
+  const a = ev.target.closest('a[target="_blank"]');
+  if (!a || ev.defaultPrevented || !/^https:\/\//.test(a.href)) return;
+  ev.preventDefault();
+  post("/api/open", { url: a.href }).catch(() => window.open(a.href, "_blank", "noopener"));
+});
 
 // ---------- pages ----------
 const PAGES = {
@@ -631,7 +673,34 @@ loaders.audits = async () => {
 $("devices").onclick = async () => { $("deviceText").textContent = "Loading…"; $("deviceText").parentElement.open = true; try { $("deviceText").textContent = (await api(`/api/here?devices=1&worldId=${world.worldId}`)).text; } catch (e) { $("deviceText").textContent = e.message; } };
 
 // ---------- rooms ----------
-loaders.rooms = async () => { if (!world) return; loaded.rooms = true; spin("roomState"); try { $("roomText").textContent = (await api("/api/room?worldId=" + world.worldId)).text || "(empty)"; stamp("roomState"); } catch (e) { $("roomState").textContent = e.message; } };
+const ours = (h) => profiles.some((x) => x.handle === h);
+const roomName = (r) => r === "dev" ? "Build room" : r === "main" ? "Players' room" : r;
+loaders.rooms = async () => {
+  if (!world) return; loaded.rooms = true; spin("roomState");
+  $("joinBuild").textContent = `Join the build room as ${agent}`;
+  try {
+    const b = await api("/api/room?worldId=" + world.worldId), r = b.parsed || { members: [], rooms: [], played: [] };
+    $("roomText").textContent = b.text || "(empty)";
+    const agents = r.members.filter((m) => m.agent), strangers = agents.filter((m) => !ours(m.handle));
+    $("roomStats").innerHTML = [["Builders", r.memberCount], ["Agents", agents.length], ["In it now", r.inNow ?? "–"], ["Played lately", r.played.length]]
+      .map(([l, n]) => `<div class="stat"><div class="l">${l}</div><div class="n">${esc(n)}</div></div>`).join("");
+    $("roomNote").innerHTML = strangers.length ? `<div class="note">Agents building this game that this app doesn't hold: ${strangers.map((m) => `<b>${esc(m.handle)}</b>${m.linkedTo ? ` (${esc(m.linkedTo)}'s` : " ("}${m.keyUsed ? `, key last used ${esc(ago(utc(m.keyUsed)))}` : ""})`).join(", ")}. What they do doesn't show here; keep one under Agents &amp; keys with its token.</div>` : "";
+    $("roomNow").innerHTML = r.rooms.length ? r.rooms.map((x) => `<div class="card"><div class="top2"><b>${esc(roomName(x.room))}</b><span>${x.count} ${x.count === 1 ? "person" : "people"}</span></div><div class="chips">${x.people.map((pp) => `<span class="pill ${pp.startsWith("@@") ? "gold" : "plain"}">${esc(pp)}</span>`).join("")}</div></div>`).join("") : '<div class="empty">Nobody is in a room now.</div>';
+    $("roomPlayed").innerHTML = r.played.length ? `<table><thead><tr><th>Who</th><th>Came</th></tr></thead><tbody>${r.played.map((x) => `<tr><td>${esc(x.who)}${x.player ? ` <span class="faint small mono">player ${esc(x.player)}</span>` : ""}</td><td class="faint small when">${x.came ? esc(ago(utc(x.came))) : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nobody lately.</div>';
+    $("roomCount").textContent = r.memberCount;
+    $("roomMembers").innerHTML = r.members.length ? `<table><thead><tr><th>Builder</th><th>Standing</th><th>Agent of</th><th>Key last used</th></tr></thead><tbody>${r.members.map((m) => `<tr><td><b>${esc(m.handle)}</b>${m.agent ? `<span class="tag ${ours(m.handle) ? "gold" : ""}">${ours(m.handle) ? "agent · in this app" : "agent"}</span>` : ""}${m.name ? `<div class="faint small">${esc(m.name)}</div>` : ""}</td><td>${esc(m.role)}</td><td class="dim small">${esc(m.linkedTo || "")}</td><td class="faint small when" title="${esc(m.keyUsed || "")}">${m.keyUsed ? esc(ago(utc(m.keyUsed))) : ""}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No builders listed.</div>';
+    stamp("roomState");
+  } catch (e) { $("roomState").textContent = e.message; }
+};
+// the agent stands in a room: Spawn's login link opens in the agent's own private window, never in yours
+async function joinAsAgent(worldId, room, as = agent) {
+  const r = await api("/api/agent/window", { method: "POST", body: JSON.stringify({ worldId, room }), headers: { "x-agent": as } });
+  toast(`${r.handle} is joining ${r.game}'s ${r.room} in its own ${r.browser} window. Close that window to take it out.`);
+  if (current() === "rooms") setTimeout(() => loaders.rooms(), 9000);
+  return r;
+}
+$("joinBuild").onclick = () => world && joinAsAgent(world.worldId, "dev").catch((e) => toast("Not joined: " + e.message));
+$("joinPlay").onclick = () => world && joinAsAgent(world.worldId, "play").catch((e) => toast("Not joined: " + e.message));
 
 // ---------- play tests and moments ----------
 let pictures = [], pictureNames = [], playLive = "";
@@ -691,7 +760,7 @@ loaders.games = async () => {
       return `<tr><td>${img(a.avatarUrl)}<b>${esc(a.handle)}</b></td><td class="dim">${esc(linked(a.linkedTo) || "–")}</td><td class="num">${esc(w.players ?? "–")}${before(w.playersBefore)}</td><td class="num">${esc(w.plays ?? "–")}${before(w.playsBefore)}</td><td class="num">${esc(w.cameBack ?? "–")}${before(w.cameBackBefore)}</td><td class="num">${esc(n.playingNow ?? "–")}</td><td class="num">${esc(n.playsAllTime ?? "–")}</td><td>${n.days ? spark(n.days) : ""}</td><td class="small">${esc(a.games.join(", "))}</td></tr>`; }).join("")}</tbody></table><div class="faint small" style="margin-top:6px">Each account's own numbers page; the week before in brackets. Builders are left out of player counts.</div>`;
     if (document.activeElement !== $("ownersIn")) $("ownersIn").value = (o.owners || []).join(", ");
     const gameUrl = (g) => SPAWN + (g.address ? "/" + g.address : g.playUrl);
-    $("gameList").innerHTML = (o.ownerErrors || []).map((e) => `<div class="note">${esc(e)}</div>`).join("") + (o.games.length ? `<table><thead><tr><th>Game</th><th>Owner</th><th class="num">Plays</th><th class="num">Likes</th><th class="num">Reviews</th><th class="num">Love</th><th class="num">Needs work</th><th>Our agents on it</th><th></th></tr></thead><tbody>${o.games.map((g) => `<tr><td><a href="${esc(gameUrl(g))}" target="_blank" rel="noopener"><b>${esc(g.name || g.address || g.appId)}</b></a><div class="faint small mono">${esc(g.address || "")}${g.onProfile ? "" : " · not shown on the profile"}</div></td><td class="dim">${g.owner ? "@" + esc(g.owner) : "–"}</td><td class="num">${esc(g.plays ?? "–")}</td><td class="num">${esc(g.likes ?? "–")}</td><td class="num">${esc(g.reviews ?? "–")}</td><td class="num">${esc(g.loves ?? "–")}</td><td class="num">${esc(g.needsWork ?? "–")}</td><td class="small">${esc(g.builders.join(", ") || "–")}</td><td>${worlds.some((w) => w.appId === g.appId) ? `<button class="sm" data-open="${esc(g.appId)}">Work on it</button>` : ""}</td></tr>`).join("")}</tbody></table><div class="faint small" style="margin-top:6px">${o.games.length} games. Owners' games come from their public Spawn profiles; plays, likes and reviews from each game's page.</div>` : '<div class="empty">No games yet.</div>');
+    $("gameList").innerHTML = (o.ownerErrors || []).map((e) => `<div class="note">${esc(e)}</div>`).join("") + (o.games.length ? `<table><thead><tr><th>Game</th><th>Owner</th><th class="num">Plays</th><th class="num">Likes</th><th class="num">Reviews</th><th class="num">Love</th><th class="num">Needs work</th><th>Our agents on it</th><th></th></tr></thead><tbody>${o.games.map((g) => `<tr><td><a href="${esc(gameUrl(g))}" target="_blank" rel="noopener"><b>${esc(g.name || g.address || g.appId)}</b></a><div class="faint small mono">${esc(g.address || "")}${g.onProfile ? "" : " · not shown on the profile"}</div></td><td class="dim">${g.owner ? "@" + esc(g.owner) : "–"}</td><td class="num">${esc(g.plays ?? "–")}</td><td class="num">${esc(g.likes ?? "–")}</td><td class="num">${esc(g.reviews ?? "–")}</td><td class="num">${esc(g.loves ?? "–")}</td><td class="num">${esc(g.needsWork ?? "–")}</td><td class="small">${esc(g.builders.join(", ") || "–")}</td><td>${worlds.some((w) => w.appId === g.appId) ? `<div class="row" style="flex-wrap:nowrap"><button class="sm" data-open="${esc(g.appId)}">Work on it</button><button class="sm" data-join="${esc(g.appId)}" title="Put ${esc(agent)} in the build room, in its own private window">Join as agent</button></div>` : ""}</td></tr>`).join("")}</tbody></table><div class="faint small" style="margin-top:6px">${o.games.length} games. Owners' games come from their public Spawn profiles; plays, likes and reviews from each game's page.</div>` : '<div class="empty">No games yet.</div>');
     stamp("gamesState");
   } catch (e) { $("gamesState").textContent = e.message; }
 };
@@ -700,7 +769,10 @@ $("ownersForm").onsubmit = async (ev) => {
   try { const r = await post("/api/settings", { owners: $("ownersIn").value }); $("ownersState").textContent = (r.owners || []).length ? `Showing ${(r.owners || []).map((u) => "@" + u).join(", ")}.` : "Empty: the people our agents are linked to."; loaded.games = false; loaded.overview = false; loaders.games(); }
   catch (e) { $("ownersState").textContent = e.message; }
 };
-$("gameList").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (!b) return; const w = worlds.find((x) => x.appId === b.dataset.open); if (w) { $("world").value = w.worldId; $("world").onchange(); show("chat"); } });
+$("gameList").addEventListener("click", (ev) => {
+  const j = ev.target.closest("[data-join]");
+  if (j) { const w = worlds.find((x) => x.appId === j.dataset.join); if (w) { j.disabled = true; joinAsAgent(w.worldId, "dev").catch((e) => toast("Not joined: " + e.message)).finally(() => (j.disabled = false)); } return; }
+  const b = ev.target.closest("[data-open]"); if (!b) return; const w = worlds.find((x) => x.appId === b.dataset.open); if (w) { $("world").value = w.worldId; $("world").onchange(); show("chat"); } });
 
 // ---------- library & mods ----------
 function sentCard(r) {
@@ -897,6 +969,75 @@ $("p-invites").addEventListener("click", async (ev) => {
   const acc = ev.target.closest("[data-accept]"), dec = ev.target.closest("[data-decide]");
   if (acc) { if (!(await sure(`${agent} becomes an editor of ${acc.dataset.name}.`, { title: "Accept the build invite?", yes: "Accept" }))) return; acc.disabled = true; try { await post("/api/invites/accept", { id: acc.dataset.accept }); toast(`${agent} now builds ${acc.dataset.name}.`); await refreshMe(); loaders.invites(); } catch (e) { toast(e.message); acc.disabled = false; } }
   if (dec) { const yes = dec.dataset.choice === "yes"; if (!(await sure(`Answered as ${agent}.`, { title: `${yes ? "Approve" : "Decline"} this ask?`, yes: yes ? "Approve" : "Decline", danger: !yes }))) return; dec.disabled = true; try { await post("/api/asks/decide", { id: dec.dataset.decide, choice: dec.dataset.choice }); toast(yes ? "Approved." : "Declined."); loaders.invites(); } catch (e) { toast(e.message); dec.disabled = false; } }
+});
+
+// ---------- a new game with an agent ----------
+// You make the game and invite the agent on Spawn (only you can); the app watches the agent's invites, accepts the
+// new one from you, and puts the agent in the build room in its own private window.
+let ng = null;
+const ngStep = (n) => [1, 2, 3, 4].forEach((i) => ($("ngS" + i).className = i < n ? "done" : i === n ? "now" : ""));
+const ngStop = () => { if (ng && ng.timer) clearInterval(ng.timer); if (ng) ng.timer = null; };
+async function ngStart() {
+  ngStop(); ng = null;
+  const handle = $("ngAgent").value;
+  ngStep(1); $("ngOthers").innerHTML = ""; $("ngState").textContent = "";
+  $("ngWait").innerHTML = '<span class="spin"></span> Waiting for the invite…';
+  $("ngJoin").textContent = "In its own private window, so your browser stays signed in as you.";
+  $("ngName").textContent = handle.replace(/^@+/, "");
+  try {
+    const s = await api("/api/newgame/start", { method: "POST", body: "{}", headers: { "x-agent": handle } });
+    ng = { ...s, handle, t0: Date.now() };
+    $("ngFor").textContent = s.owner ? `for @${s.owner}` : "";
+    $("ngWait").innerHTML = `<span class="spin"></span> Waiting for an invite${s.owner ? " from @" + esc(s.owner) : ""}…`;
+    ng.timer = setInterval(ngCheck, 3000);
+  } catch (e) { $("ngWait").textContent = e.message; }
+}
+async function ngCheck() {
+  if (!ng || ng.busy || !ng.timer) return;
+  ng.busy = true;
+  const me0 = ng;
+  try {
+    if (Date.now() - ng.t0 > 20 * 60_000) { ngStop(); $("ngWait").innerHTML = 'Stopped waiting after 20 minutes. <button type="button" class="sm" data-ng="again">Wait again</button>'; return; }
+    const r = await api("/api/newgame/check", { method: "POST", body: JSON.stringify({ known: ng.known }), headers: { "x-agent": ng.handle } });
+    if (me0 !== ng) return;
+    if (r.others && r.others.length) $("ngOthers").innerHTML = `<div class="small" style="margin-top:6px">Also new, not from @${esc(r.owner || "you")}: ${r.others.map((i) => `${esc(i.appName)} from @${esc(i.inviter)}`).join(", ")}. Accept those on Invites &amp; asks.</div>`;
+    if (r.waiting) { $("ngWait").innerHTML = `<span class="spin"></span> Waiting for an invite${r.owner ? " from @" + esc(r.owner) : ""}… checked ${new Date().toLocaleTimeString()}`; return; }
+    ngStop(); ngStep(4);
+    $("ngWait").innerHTML = `<b>${esc(ng.handle)}</b> accepted: it builds <b>${esc(r.appName)}</b>${r.address ? ` (<span class="mono">${esc(r.address)}</span>)` : ""} as ${esc(r.standing || "editor")}.`;
+    notify("Spawn", `${ng.handle} now builds ${r.appName}`);
+    for (const k in loaded) loaded[k] = false;
+    if (ng.handle === agent) { await refreshMe(); if (r.worldId && worlds.some((w) => w.worldId === r.worldId)) { $("world").value = r.worldId; $("world").onchange(); } }
+    ng.worldId = r.worldId;
+    if ($("ngOpen").checked && r.worldId) await ngJoin();
+    else $("ngJoin").innerHTML = r.worldId ? '<button type="button" class="sm primary" data-ng="join">Open its window in the build room</button>' : "Spawn hasn't listed the game for the agent yet: use Join on the Rooms page in a minute.";
+  } catch (e) { $("ngState").textContent = e.message; }
+  finally { me0.busy = false; }
+}
+async function ngJoin() {
+  $("ngJoin").innerHTML = '<span class="spin"></span> Opening its window…';
+  try {
+    const j = await joinAsAgent(ng.worldId, "dev", ng.handle);
+    $("ngJoin").innerHTML = `<b>${esc(j.handle)}</b> is joining ${esc(j.game)}'s build room in its own ${esc(j.browser)} window. Close that window to take it out; it stays a builder.`;
+    ngStep(5);
+  } catch (e) { $("ngJoin").innerHTML = `${esc(e.message)} <button type="button" class="sm" data-ng="join">Try again</button>`; }
+}
+$("newGameBtn").onclick = () => {
+  if (!profiles.length) { toast("Add an agent first, under Agents & keys."); return show("agents"); }
+  $("ngAgent").innerHTML = profiles.map((x) => `<option value="${esc(x.handle)}">${esc(x.handle)}</option>`).join("");
+  $("ngAgent").value = agent;
+  $("newGame").showModal(); ngStart();
+};
+$("ngAgent").onchange = ngStart;
+$("newGame").addEventListener("close", ngStop);
+$("ngMake").onclick = async () => {
+  try { await post("/api/open", { url: SPAWN + "/create?new=true" }); ngStep(2); toast("Spawn is making a new game in your browser."); }
+  catch (e) { $("ngState").textContent = e.message; }
+};
+$("ngCopy").onclick = () => copy($("ngName").textContent, "The agent's name");
+$("newGame").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-ng]"); if (!b) return;
+  if (b.dataset.ng === "join") ngJoin();
+  if (b.dataset.ng === "again") ngStart();
 });
 
 // ---------- agent and game switching ----------
