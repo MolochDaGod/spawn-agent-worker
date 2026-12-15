@@ -304,7 +304,7 @@
             <div class="row">
               <label>Service<select id="askSvc"><option value="forge">Forge free-ai (no key)</option><option value="gruda">GRUDA AI router (no key)</option><option value="legion">Legion agent (GRUDGE_AI_KEY)</option><option value="hermes">Hermes (HERMES_API_KEY)</option><option value="ollama">Ollama on this PC</option></select></label>
               <label id="askRoleL">Legion role<input id="askRole" value="companion"></label>
-              <label id="askModelL" hidden>Ollama model<input id="askModel" value="qwen2.5:3b"></label>
+              <label id="askModelL" hidden>Ollama model<input id="askModel" value="" placeholder="the first one installed"></label>
             </div>
             <label>Question<textarea id="askText" style="min-height:80px" placeholder="What should a new Grudge Lords player do first?"></textarea></label>
             <div class="row"><button class="primary" type="submit">Ask</button><span class="faint small" id="askState"></span></div>
@@ -520,7 +520,10 @@ loaders.overview = async () => {
       + g.repos.slice(0, 5).map((r) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="faint small">pushed ${ago(r.pushed)}</span></div>`).join("");
   }).catch((e) => ($("ovGithub").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
 };
-function sysBadge(sys) { const down = sys.filter((s) => !s.ok && !s.optional).length; badge("b-sys", down); }   // (an optional one, like Ollama on this PC, being off is no fault)
+function sysBadge(sys) {   // the count of systems down (an optional one, like Ollama on this PC, being off is no fault), and which, on hover
+  const down = sys.filter((s) => !s.ok && !s.optional); badge("b-sys", down.length);
+  $("b-sys").parentElement.title = down.length ? `Down: ${down.map((s) => s.name).join(", ")}` : "Every system answers";
+}   // (an optional one, like Ollama on this PC, being off is no fault)
 
 // ---------- chat ----------
 let cursor = null, seen = new Set(), unread = 0, polling = false;
@@ -781,8 +784,10 @@ loaders.systems = async () => {
   try {
     const sys = await api("/api/systems"); sysBadge(sys);
     const groups = {}; for (const s of sys) (groups[s.group] = groups[s.group] || []).push(s);
-    $("sysGroups").innerHTML = Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div><div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span><span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}</div></div>`).join("")}</div>`).join("");
-    const down = sys.filter((s) => !s.ok).map((s) => s.name), was = saw("down");
+    const bad = sys.filter((s) => !s.ok && !s.optional), off = sys.filter((s) => !s.ok && s.optional);
+    const head = bad.length ? `<div class="note" style="border-color:var(--bad)"><b>${bad.length} down:</b> ${bad.map((s) => `<b>${esc(s.name)}</b>${s.why ? ` · ${esc(s.why)}` : ""}`).join("<br>")}</div>` : `<div class="note"><b>Every system answers.</b>${off.length ? ` Off on this PC (optional): ${esc(off.map((s) => s.name).join(", "))}.` : ""}</div>`;
+    $("sysGroups").innerHTML = head + Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div>${!s.ok && s.why ? `<div class="small" style="margin-top:4px">${esc(s.why)}</div>` : ""}<div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span><span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    const down = sys.filter((s) => !s.ok && !s.optional).map((s) => s.name), was = saw("down");
     if (was !== null && down.length > +was) notify("Systems", `Down: ${down.join(", ")}`);
     saw("down", down.length);
     stamp("sysState");
@@ -790,7 +795,7 @@ loaders.systems = async () => {
 };
 $("sysGroups").addEventListener("click", async (ev) => { const b = ev.target.closest("[data-sysrm]"); if (!b) return; await post("/api/systems/remove", { id: b.dataset.sysrm }); loaders.systems(); });
 $("sysForm").onsubmit = async (ev) => { ev.preventDefault(); try { await post("/api/systems/add", { name: $("sysName").value, url: $("sysUrl").value, group: $("sysGroup").value }); $("sysForm").reset(); $("sysGroup").value = "Ours"; loaders.systems(); } catch (e) { $("sysAddState").textContent = e.message; } };
-$("askSvc").onchange = () => { $("askRoleL").hidden = $("askSvc").value !== "legion"; $("askModelL").hidden = $("askSvc").value !== "ollama"; };
+$("askSvc").onchange = () => { $("askRoleL").hidden = $("askSvc").value !== "legion"; $("askModelL").hidden = $("askSvc").value !== "ollama"; $("askState").textContent = $("askSvc").value === "ollama" ? "Ollama runs on this PC: the first answer can take a few minutes while the model loads." : ""; };
 $("askForm").onsubmit = async (ev) => {
   ev.preventDefault(); const b = ev.submitter; b.disabled = true; spin("askState"); $("askOut").hidden = true;
   try { const r = await post("/api/ask", { service: $("askSvc").value, prompt: $("askText").value, role: $("askRole").value, model: $("askModel").value }); $("askOut").textContent = r.text; $("askOut").hidden = false; $("askState").textContent = `${r.status ? "HTTP " + r.status + " · " : ""}${(r.ms / 1000).toFixed(1)} s`; }

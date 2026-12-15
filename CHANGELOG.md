@@ -1,6 +1,18 @@
 # Changelog
 
-Each `## vX.Y.Z` section becomes that GitHub release's notes.
+Each `## v2.2.2 — 2026-12-15
+
+- **Systems & AI says what's wrong.** The sidebar count now names what's down when you hover it, and the page opens with
+  a line naming each system that's down and why (not deployed, needs a key, not running on this PC, unreachable). Each
+  down card carries the same reason. An optional system (Ollama on this PC) being off no longer counts or notifies.
+- **Health answers read in full.** A long health answer (Legion's) was cut before it was read and showed only
+  "answers"; it now shows its status, service and version.
+- **Ollama asks work with the models you have.** The fixed `qwen2.5:3b` default is gone: the app asks the model you
+  name if it's installed, else the first one installed, and waits up to 4 minutes (a local model can take that long to
+  load or answer on a busy PC).
+- The GRUDA AI router is live again on grudge-api (`/api/ai/models`, `/api/ai/health`, `/api/ai/chat`); Ask can use it.
+
+## vX.Y.Z` section becomes that GitHub release's notes.
 
 ## v2.2.1 — 2026-12-15
 
