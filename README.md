@@ -42,8 +42,12 @@ default browser when Edge isn't installed.
 ## Update
 
 The version shows under the app's name. When a newer release is out, **Update to vX.Y.Z** appears above your agent:
-the app downloads it (straight from GitHub while the repository is public, through gh while it is private), checks its SHA-256 against the release's sums, closes, and opens again on the new
-version. Running from source, `git pull` instead.
+the app downloads it (straight from GitHub while the repository is public, through gh while it is private), checks
+its SHA-256 against the release's sums, closes, and opens again on the new version. Running from source, `git pull`
+instead.
+
+Copies on 2.1.0 or 2.2.0 can't install an update themselves (their button downloads and checks it, then nothing
+happens): install 2.2.1 or later once with `install.ps1`, as above. From 2.2.1 on, the button works.
 
 ## Build and run from source
 

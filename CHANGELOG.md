@@ -2,6 +2,14 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.2.1 — 2026-12-15
+
+- **Fix: Update to vX.Y.Z now installs.** In 2.1.0 and 2.2.0 the button downloaded the new version and checked its
+  SHA-256, the app closed, and then nothing happened: the swap ran in a detached PowerShell, which has no console and
+  exits at once without running its script. The swap now starts through `Start-Process`, takes its paths from the
+  environment (folders with spaces work), and the app reports an error and stays open if it can't start. A test runs
+  the real swap on every build. Copies on 2.1.0 or 2.2.0 need this version installed once by hand (`install.ps1`).
+
 ## v2.2.0 — 2026-12-15
 
 - **All your games.** Games & accounts lists every game the owners have on their public Spawn profiles, not only the

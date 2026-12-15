@@ -122,3 +122,18 @@ test("a person's games from their profile page", async () => {
   expect(slugs.sort()).toEqual(["grudge-lords", "grudge-warlords"]);
   expect(parseProfile("<html></html>", "racalvin").names.size).toBe(0);
 });
+
+test("the update swap runs on its own, after the launcher has ended", async () => {
+  const { SWAP, startSwap } = await import("./lib/update.js");
+  const { psEnv } = await import("./lib/vault.js");
+  const { existsSync, mkdirSync } = await import("node:fs");
+  const dir = join(mkdtempSync(join(tmpdir(), "swap-test-")), "a folder with spaces");
+  mkdirSync(dir);
+  const ps1 = join(dir, "swap.ps1"), from = join(dir, "new.bin"), to = join(dir, "old.bin");
+  writeFileSync(ps1, SWAP); writeFileSync(from, "new version"); writeFileSync(to, "old version");
+  const env = { ...psEnv(), SWAP_PID: "999999", SWAP_NEW: from, SWAP_TARGET: to, SWAP_NO_START: "1" };
+  expect(await startSwap(ps1, env)).toBe(true); // the launcher is gone; the swap itself keeps going
+  for (let i = 0; i < 100 && !existsSync(join(dir, "swap.log")); i++) await Bun.sleep(200);
+  expect(readFileSync(join(dir, "swap.log"), "utf8").trim()).toBe("copied: True");
+  expect(readFileSync(to, "utf8")).toBe("new version");
+}, 60000);
