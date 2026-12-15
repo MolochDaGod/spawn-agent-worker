@@ -71,7 +71,7 @@ test("vault values round-trip through Windows protection", () => {
   expect(blobs.length).toBe(2);
   expect(blobs.join("")).not.toContain("sak_example");
   expect(unprotect(blobs)).toEqual(secrets);
-});
+}, 30000); // two Windows PowerShell starts: over 5 s on a cold CI machine
 
 test("upsertEnv replaces or adds one line and refuses bad input", () => {
   const f = join(mkdtempSync(join(tmpdir(), "saw-")), ".env");
