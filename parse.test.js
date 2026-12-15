@@ -43,3 +43,53 @@ test("finds a new agent's token wherever the answer puts it", () => {
   expect(findToken({ ok: false, error: "code_required" })).toBe("");
   expect(findToken({ note: "sak_ is your token prefix" })).toBe("");
 });
+
+import { parseMods } from "./server.js";
+import { protect, unprotect, upsertEnv } from "./lib/vault.js";
+import { pickText } from "./lib/systems.js";
+import { cdnPath, extOf } from "./lib/library.js";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("reads spawn mod list", () => {
+  const p = parseMods(`note: 14 commits landed
+Installed mods:
+
+  grudge-codex-7@workshop: mods/grudge-codex-7/: a workshop folder, not published: \`spawn mod publish grudge-codex-7\` makes 1.0.0
+  grudge-heroes@1.0.0: mods/grudge-heroes/: update available (1.2.0: \`spawn mod install grudge-heroes@1.2.0\`), except 1 file edited here
+  tidy@2.0.1: mods/tidy/: current
+
+Your Spawn 6 mods (\`spawn mod info <name>\` lays one's files on the box to read): grudge-codex, spawn-poker-door, alecore`);
+  expect(p.installed.map((m) => [m.name, m.version, m.workshop, m.update])).toEqual([["grudge-codex-7", "workshop", true, ""], ["grudge-heroes", "1.0.0", false, "1.2.0"], ["tidy", "2.0.1", false, ""]]);
+  expect(p.accountMods).toEqual(["grudge-codex", "spawn-poker-door", "alecore"]);
+});
+
+test("vault values round-trip through Windows protection", () => {
+  const secrets = ["sak_example_token_123", "gsk_another=value/+"];
+  const blobs = protect(secrets);
+  expect(blobs.length).toBe(2);
+  expect(blobs.join("")).not.toContain("sak_example");
+  expect(unprotect(blobs)).toEqual(secrets);
+});
+
+test("upsertEnv replaces or adds one line and refuses bad input", () => {
+  const f = join(mkdtempSync(join(tmpdir(), "saw-")), ".env");
+  writeFileSync(f, "# keep me\nBOT_TOKEN=1:a\nOTHER=x\n");
+  upsertEnv(f, "BOT_TOKEN", "2:b");
+  upsertEnv(f, "SPAWN_TOKEN", "sak_x");
+  expect(readFileSync(f, "utf8")).toBe("# keep me\nBOT_TOKEN=2:b\nOTHER=x\nSPAWN_TOKEN=sak_x\n");
+  expect(() => upsertEnv(f, "bad name", "v")).toThrow();
+  expect(() => upsertEnv(f, "OK", "two\nlines")).toThrow();
+});
+
+test("answers and CDN paths", () => {
+  expect(pickText('{"text":"hi"}')).toBe("hi");
+  expect(pickText('{"choices":[{"message":{"content":"yo"}}]}')).toBe("yo");
+  expect(pickText("plain words")).toBe("plain words");
+  expect(cdnPath("https://assets.grudge-studio.com/models/a/b.glb")).toBe("models/a/b.glb");
+  expect(cdnPath("/icons/x.png")).toBe("icons/x.png");
+  expect(() => cdnPath("../etc/passwd")).toThrow();
+  expect(() => cdnPath("https://evil.example/x.glb")).toThrow();
+  expect(extOf("models/tree.GLB?v=2")).toBe("glb");
+});

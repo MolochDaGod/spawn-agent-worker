@@ -6,231 +6,409 @@
 <title>Spawn Agent Worker</title>
 <style>
   :root {
-    --bg: #14110d; --panel: #1d1914; --panel-2: #251f18; --line: #3a3024; --text: #efe6d6; --dim: #a8997f;
-    --gold: #d9a441; --gold-2: #f0c66e; --ok: #6fbf73; --bad: #e0675a; --info: #7fb0e0; --r: 10px;
-    font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color-scheme: dark;
+    --bg: #0c0a08; --side: #110e0b; --panel: #18140f; --panel-2: #201a14; --panel-3: #2a2219; --line: #31281e; --line-2: #4a3b2a;
+    --text: #f0e6d3; --dim: #a69779; --faint: #6f634f; --gold: #e0ad4c; --gold-2: #f6d184; --ember: #e2703f;
+    --ok: #79c27f; --bad: #e8674f; --warn: #e6b450; --info: #7cb8d4; --violet: #b7a0e0;
+    --r: 12px; --serif: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: grid; grid-template-rows: auto auto 1fr; }
+  html, body { height: 100%; }
+  body { margin: 0; color: var(--text); background: radial-gradient(1200px 600px at 85% -10%, rgba(226,112,63,.10), transparent 60%), radial-gradient(900px 500px at 10% 110%, rgba(224,173,76,.07), transparent 60%), var(--bg); display: grid; grid-template-columns: 236px 1fr; overflow: hidden; }
   button, select, input, textarea { font: inherit; color: inherit; }
-  button { cursor: pointer; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
-  button:hover { border-color: var(--gold); }
-  button.primary { background: var(--gold); color: #1b1408; border-color: var(--gold); font-weight: 600; }
-  button.primary:hover { background: var(--gold-2); }
-  button.danger:hover { border-color: var(--bad); color: var(--bad); }
-  button.small { padding: 3px 9px; font-size: 12px; }
-  button:disabled { opacity: .5; cursor: default; }
-  select, input, textarea { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
-  select:focus, input:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
-  a { color: var(--gold-2); }
-  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); flex-wrap: wrap; }
-  header .brand { font-weight: 700; letter-spacing: .04em; color: var(--gold-2); }
-  header .who { display: flex; align-items: center; gap: 6px; color: var(--dim); }
-  header .who img { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }
-  header .spacer { flex: 1; }
-  nav { display: flex; gap: 4px; padding: 8px 16px 0; border-bottom: 1px solid var(--line); overflow-x: auto; }
-  nav button { border-radius: 8px 8px 0 0; border-bottom: none; background: transparent; color: var(--dim); white-space: nowrap; }
-  nav button[aria-selected="true"] { background: var(--panel-2); color: var(--gold-2); border-color: var(--line); }
-  nav .badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; border-radius: 9px; background: var(--gold); color: #1b1408; font-size: 11px; font-weight: 700; text-align: center; }
-  main { overflow: hidden; }
-  section { height: 100%; overflow: auto; padding: 14px 16px; display: none; }
+  button { cursor: pointer; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 13px; transition: border-color .15s, background .15s; }
+  button:hover:not(:disabled) { border-color: var(--gold); background: var(--panel-3); }
+  button.primary { background: linear-gradient(180deg, #e9b85a, #c8913a); color: #1a1207; border-color: #e0ad4c; font-weight: 650; }
+  button.primary:hover:not(:disabled) { background: linear-gradient(180deg, #f6c868, #d79f44); }
+  button.ghost { background: transparent; }
+  button.danger { color: var(--bad); border-color: #5a2c24; background: transparent; }
+  button.danger:hover:not(:disabled) { border-color: var(--bad); background: #2a1410; }
+  button.sm { padding: 4px 10px; font-size: 12px; border-radius: 7px; }
+  button:disabled { opacity: .45; cursor: default; }
+  select, input, textarea { background: #120f0c; border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 11px; }
+  select:focus, input:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+  textarea { width: 100%; resize: vertical; }
+  code, pre, .mono { font-family: "Cascadia Mono", Consolas, monospace; }
+  code { font-size: 12px; background: #120f0c; border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; color: #e9d8b6; }
+  a { color: var(--gold-2); text-decoration-color: rgba(246,209,132,.35); }
+
+  /* sidebar */
+  aside { background: linear-gradient(180deg, #14100c, var(--side)); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 18px 16px 14px; border-bottom: 1px solid var(--line); }
+  .brand svg { flex: none; }
+  .brand b { display: block; font-family: var(--serif); letter-spacing: .12em; font-size: 13px; color: var(--gold-2); }
+  .brand span { font-size: 11px; color: var(--faint); letter-spacing: .08em; text-transform: uppercase; }
+  nav { flex: 1; overflow-y: auto; padding: 10px 8px; }
+  nav .grp { font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); padding: 14px 10px 5px; }
+  nav button { display: flex; width: 100%; align-items: center; gap: 10px; text-align: left; border: 1px solid transparent; background: transparent; color: var(--dim); padding: 7px 10px; border-radius: 8px; }
+  nav button svg { width: 16px; height: 16px; flex: none; opacity: .8; }
+  nav button:hover:not(:disabled) { background: var(--panel); border-color: transparent; color: var(--text); }
+  nav button[aria-current="page"] { background: linear-gradient(90deg, rgba(224,173,76,.16), rgba(224,173,76,.04)); color: var(--gold-2); border-color: rgba(224,173,76,.25); }
+  nav .badge { margin-left: auto; min-width: 19px; padding: 0 6px; border-radius: 10px; background: var(--ember); color: #1b0d06; font-size: 11px; font-weight: 700; text-align: center; }
+  .me-card { margin: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); display: flex; gap: 9px; align-items: center; font-size: 12px; }
+  .me-card img { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-2); }
+  .me-card b { display: block; font-size: 13px; }
+
+  /* main */
+  .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
+  .top { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: rgba(17,14,11,.85); backdrop-filter: blur(6px); flex-wrap: wrap; }
+  .top h1 { font-family: var(--serif); font-weight: 600; font-size: 19px; letter-spacing: .04em; margin: 0; color: var(--text); }
+  .top .sub { color: var(--faint); font-size: 12px; }
+  .top .spacer { flex: 1; }
+  .top label { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; }
+  main { overflow: hidden; min-height: 0; }
+  section { height: 100%; overflow: auto; padding: 20px 22px 40px; display: none; }
   section.on { display: block; }
-  #chat.on { display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
-  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-  .dim { color: var(--dim); } .small { font-size: 12px; }
-  #lines { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 4px; }
-  .line { display: grid; grid-template-columns: 64px 140px 1fr; gap: 10px; padding: 5px 10px; border-radius: 6px; }
-  .line:hover { background: var(--panel-2); }
-  .line .t { color: var(--dim); font-variant-numeric: tabular-nums; }
-  .line .h { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .line.me .h { color: var(--gold-2); }
-  .line.mention { background: #3a2c12; }
-  .line .x { white-space: pre-wrap; word-break: break-word; }
-  .line.retracted .x { text-decoration: line-through; color: var(--dim); }
-  #say { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-bottom: 14px; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; }
-  .stat .n { font-size: 24px; font-weight: 700; color: var(--gold-2); font-variant-numeric: tabular-nums; }
-  .stat .l { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin-bottom: 10px; }
-  .card .top { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 12px; margin-bottom: 4px; flex-wrap: wrap; }
-  .card .top b { color: var(--info); font-size: 14px; }
-  .card.err .top b { color: var(--bad); }
-  h2 { font-size: 15px; margin: 20px 0 8px; color: var(--gold-2); }
+  #p-chat.on { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
+
+  h2 { font-family: var(--serif); font-size: 15px; font-weight: 600; letter-spacing: .06em; color: var(--gold-2); margin: 24px 0 10px; display: flex; align-items: center; gap: 10px; }
   h2:first-child { margin-top: 0; }
-  pre { white-space: pre-wrap; word-break: break-word; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; margin: 0; font: 12px/1.5 Consolas, "Cascadia Mono", monospace; color: #d8cdb8; }
-  details summary { cursor: pointer; color: var(--dim); margin: 8px 0; }
-  textarea { width: 100%; min-height: 220px; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; resize: vertical; }
-  .checks div { padding: 3px 0; }
-  .held { color: var(--ok); } .failed { color: var(--bad); }
-  .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; margin: 10px 0; }
-  .pics figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-  .pics img { width: 100%; display: block; }
-  .pics figcaption { padding: 6px 10px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .note { border-left: 3px solid var(--gold); background: var(--panel); padding: 8px 12px; border-radius: 0 8px 8px 0; color: var(--dim); margin: 8px 0 12px; }
-  .note.warn { border-left-color: var(--bad); }
-  .empty { color: var(--dim); padding: 16px; text-align: center; }
-  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--line); color: var(--dim); margin-left: 6px; }
+  h2 .count { font-family: inherit; font-size: 11px; color: var(--faint); letter-spacing: .05em; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .dim { color: var(--dim); } .faint { color: var(--faint); } .small { font-size: 12px; }
+  .grid { display: grid; gap: 14px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stat { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; position: relative; overflow: hidden; }
+  .stat::after { content: ""; position: absolute; inset: auto -20px -30px auto; width: 80px; height: 80px; background: radial-gradient(circle, rgba(224,173,76,.12), transparent 70%); }
+  .stat .n { font-family: var(--serif); font-size: 28px; font-weight: 600; color: var(--gold-2); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .stat .l { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .1em; }
+  .stat .s { color: var(--faint); font-size: 11.5px; margin-top: 2px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 13px 15px; margin-bottom: 10px; }
+  .card.hi { border-color: rgba(224,173,76,.35); }
+  .card .top2 { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 12px; margin-bottom: 5px; flex-wrap: wrap; align-items: center; }
+  .card .top2 b { color: var(--text); font-size: 14px; }
+  .card.err .top2 b { color: var(--bad); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
+  .panel > h2:first-child { margin-top: 0; }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--dim); white-space: nowrap; }
+  .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }
+  .pill.ok { color: var(--ok); border-color: #2f5532; } .pill.ok::before { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .pill.bad { color: var(--bad); border-color: #5a2c24; } .pill.bad::before { background: var(--bad); }
+  .pill.warn { color: var(--warn); border-color: #5a4720; } .pill.warn::before { background: var(--warn); }
+  .pill.gold { color: var(--gold-2); border-color: #5c4a28; } .pill.gold::before { background: var(--gold); }
+  .pill.plain::before { display: none; }
+  .tag { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 9px; border: 1px solid var(--line-2); color: var(--dim); margin-left: 6px; }
   .tag.love { color: #f19aa8; border-color: #6b3540; } .tag.work { color: var(--bad); border-color: #6b3530; } .tag.gold { color: var(--gold-2); border-color: #6b5530; }
-  .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; margin-right: 6px; vertical-align: -6px; }
-  .shot { display: block; max-width: 360px; width: 100%; border-radius: 8px; border: 1px solid var(--line); margin-top: 8px; }
-  .reply { margin: 8px 0 0 14px; padding: 6px 0 0 10px; border-left: 2px solid var(--line); }
-  .replyForm { display: grid; gap: 6px; margin-top: 8px; }
-  .replyForm textarea { min-height: 70px; font-family: inherit; }
-  .card .actions { margin-top: 8px; }
-  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-  th { color: var(--dim); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; background: var(--panel-2); }
+  .av { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; margin-right: 6px; vertical-align: -6px; border: 1px solid var(--line-2); }
+  .av.lg { width: 38px; height: 38px; vertical-align: middle; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  th { color: var(--faint); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; background: var(--panel-2); }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   tr:last-child td { border-bottom: none; }
-  .spark { display: inline-flex; align-items: flex-end; gap: 1px; height: 26px; vertical-align: middle; }
-  .spark i { display: block; width: 4px; background: var(--gold); opacity: .85; border-radius: 1px; min-height: 1px; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; }
-  .form { display: grid; gap: 8px; max-width: 520px; }
+  tbody tr:hover td { background: rgba(224,173,76,.03); }
+  pre { white-space: pre-wrap; word-break: break-word; background: #100d0a; border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; margin: 0; font-size: 12px; line-height: 1.55; color: #dccfb5; }
+  details summary { cursor: pointer; color: var(--dim); margin: 10px 0; }
+  .note { border-left: 3px solid var(--gold); background: linear-gradient(90deg, rgba(224,173,76,.07), transparent); padding: 9px 13px; border-radius: 0 9px 9px 0; color: var(--dim); margin: 8px 0 14px; }
+  .note.warn { border-left-color: var(--bad); background: linear-gradient(90deg, rgba(232,103,79,.08), transparent); }
+  .empty { color: var(--faint); padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: var(--r); }
+  .form { display: grid; gap: 9px; }
   .form label { display: grid; gap: 4px; color: var(--dim); font-size: 12px; }
-  .form textarea { min-height: 60px; font-family: inherit; }
-  ol.tips { margin: 6px 0 0; padding-left: 20px; color: var(--dim); } ol.tips li { margin: 3px 0; } ol.tips b { color: var(--text); }
-  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--gold); border-radius: 12px; width: min(560px, 92vw); padding: 16px; }
-  dialog::backdrop { background: rgba(0,0,0,.6); }
-  dialog img { width: 100%; border-radius: 8px; border: 1px solid var(--line); margin-bottom: 8px; }
-  dialog textarea { margin: 4px 0 8px; min-height: 90px; font-family: inherit; }
-  #toast { position: fixed; bottom: 16px; right: 16px; background: var(--panel-2); border: 1px solid var(--gold); padding: 10px 14px; border-radius: 8px; display: none; max-width: 420px; z-index: 5; }
-  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--gold); border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -2px; }
+  .form .row label { flex: 1; min-width: 140px; }
+  .spark { display: inline-flex; align-items: flex-end; gap: 1px; height: 26px; vertical-align: middle; }
+  .spark i { display: block; width: 4px; background: linear-gradient(180deg, var(--gold-2), var(--ember)); border-radius: 1px; min-height: 1px; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line-2); border-top-color: var(--gold); border-radius: 50%; animation: s .8s linear infinite; vertical-align: -2px; }
   @keyframes s { to { transform: rotate(360deg); } }
+
+  /* chat */
+  #lines { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 8px 4px; }
+  .line { display: grid; grid-template-columns: 62px 150px 1fr; gap: 10px; padding: 6px 10px; border-radius: 7px; }
+  .line:hover { background: var(--panel-2); }
+  .line .t { color: var(--faint); font-variant-numeric: tabular-nums; }
+  .line .h { color: var(--info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line.me .h { color: var(--gold-2); }
+  .line.mention { background: rgba(226,112,63,.12); }
+  .line .x { white-space: pre-wrap; word-break: break-word; }
+  .line.retracted .x { text-decoration: line-through; color: var(--faint); }
+  #say { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+
+  /* reviews, play */
+  .shot { display: block; max-width: 380px; width: 100%; border-radius: 9px; border: 1px solid var(--line); margin-top: 9px; }
+  .reply { margin: 9px 0 0 14px; padding: 6px 0 0 11px; border-left: 2px solid var(--line-2); }
+  .replyForm { display: grid; gap: 6px; margin-top: 9px; } .replyForm textarea { min-height: 70px; }
+  .actions { margin-top: 9px; display: flex; gap: 6px; flex-wrap: wrap; }
+  #playText { min-height: 230px; font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace; }
+  .checks div { padding: 3px 0; } .held { color: var(--ok); } .failed { color: var(--bad); }
+  .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin: 12px 0; }
+  .pics figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .pics img { width: 100%; display: block; }
+  .pics figcaption { padding: 7px 11px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .answer { white-space: pre-wrap; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button { font-size: 12px; padding: 3px 10px; border-radius: 14px; }
+  .preview { max-width: 240px; max-height: 160px; border-radius: 8px; border: 1px solid var(--line); display: block; margin-top: 8px; }
+  ol.tips { margin: 6px 0 0; padding-left: 20px; color: var(--dim); } ol.tips li { margin: 4px 0; } ol.tips b { color: var(--text); }
+
+  dialog { background: var(--panel); color: var(--text); border: 1px solid var(--gold); border-radius: 14px; width: min(580px, 92vw); padding: 18px; }
+  dialog::backdrop { background: rgba(0,0,0,.65); }
+  dialog img { width: 100%; border-radius: 9px; border: 1px solid var(--line); margin-bottom: 9px; }
+  dialog textarea { margin: 4px 0 8px; min-height: 90px; }
+  #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel-3); border: 1px solid var(--gold); padding: 10px 15px; border-radius: 10px; display: none; max-width: 440px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  @media (max-width: 860px) { body { grid-template-columns: 64px 1fr; } .brand div, nav .grp, nav button span, .me-card div { display: none; } nav button { justify-content: center; } }
 </style>
 </head>
 <body>
-<header>
-  <span class="brand">⚒ SPAWN AGENT WORKER</span>
-  <span class="who" id="who"><span class="spin"></span></span>
-  <select id="agent" aria-label="Agent account"></select>
-  <span class="spacer"></span>
-  <label class="dim small" for="world">Game</label>
-  <select id="world" aria-label="Game"></select>
-  <button id="notify" title="Desktop notifications for chat, reviews, likes and invites">🔔 Notify</button>
-</header>
-<nav role="tablist">
-  <button role="tab" data-tab="chat" aria-selected="true">Chat<span class="badge" id="chatBadge" hidden></span></button>
-  <button role="tab" data-tab="reviews">Reviews &amp; moments</button>
-  <button role="tab" data-tab="audits">Audits</button>
-  <button role="tab" data-tab="rooms">Rooms</button>
-  <button role="tab" data-tab="play">Play tests</button>
-  <button role="tab" data-tab="games">Games &amp; accounts</button>
-  <button role="tab" data-tab="agents">Agents<span class="badge" id="agentsBadge" hidden></span></button>
-</nav>
-<main>
-  <section id="chat" class="on">
-    <div class="row">
-      <label class="dim small" for="room">Room</label>
-      <select id="room"><option value="">Build room (@dev)</option><option value="main">Players' room (main)</option></select>
-      <span class="dim small" id="chatState"></span>
-    </div>
-    <div id="lines" aria-live="polite"><div class="empty">Loading chat…</div></div>
-    <form id="say">
-      <input id="sayText" placeholder="Say something in the room as your agent…" autocomplete="off" maxlength="500" aria-label="Message">
-      <button class="primary" type="submit">Send</button>
-    </form>
-  </section>
+<aside>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6d184"/><stop offset="1" stop-color="#c8913a"/></linearGradient></defs><path d="M17 2l13 7.5v15L17 32 4 24.5v-15z" fill="none" stroke="url(#g)" stroke-width="1.6"/><path d="M11 22l6-12 6 12M13.5 17.5h7" fill="none" stroke="url(#g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><b>SPAWN AGENT WORKER</b><span>Grudge Studio</span></div>
+  </div>
+  <nav aria-label="Pages">
+    <button data-p="overview" aria-current="page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg><span>Overview</span></button>
+    <div class="grp">Game</div>
+    <button data-p="chat"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z"/></svg><span>Chat</span><i class="badge" id="b-chat" hidden></i></button>
+    <button data-p="reviews"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2.2l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4L2.2 6.5l4-.6z"/></svg><span>Reviews &amp; moments</span></button>
+    <button data-p="audits"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2l6 11H2z"/><path d="M8 6.5v3M8 11.5v.1"/></svg><span>Audits</span></button>
+    <button data-p="rooms"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="6" r="2.3"/><circle cx="11" cy="7" r="1.8"/><path d="M2 13c.6-2.4 2.2-3.5 4-3.5s3.4 1.1 4 3.5M10 10.2c1.6 0 3 .9 3.6 2.8"/></svg><span>Rooms</span></button>
+    <button data-p="play"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3l8 5-8 5z"/></svg><span>Play tests</span></button>
+    <div class="grp">Studio</div>
+    <button data-p="games"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 13V7M6 13V3M10 13V9M14 13V5"/></svg><span>Games &amp; accounts</span></button>
+    <button data-p="library"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3h3v10h-3zM6.5 3h3v10h-3zM10.5 3.5l2.8-.7 2 9.6-2.8.7z"/></svg><span>Library &amp; mods</span></button>
+    <button data-p="github"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 3-7 2-7 4"/></svg><span>GitHub</span></button>
+    <button data-p="systems"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="4" rx="1"/><rect x="2" y="9.5" width="12" height="4" rx="1"/><path d="M4.5 4.5h.1M4.5 11.5h.1"/></svg><span>Systems &amp; AI</span><i class="badge" id="b-sys" hidden></i></button>
+    <div class="grp">Agents</div>
+    <button data-p="agents"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="9.5" r="3"/><path d="M8.2 7.4L13.5 2M11.5 4l1.6 1.6M10 5.5l1.2 1.2"/></svg><span>Agents &amp; keys</span></button>
+    <button data-p="invites"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h11v8h-11z"/><path d="M2.5 4.5L8 9l5.5-4.5"/></svg><span>Invites &amp; asks</span><i class="badge" id="b-inv" hidden></i></button>
+  </nav>
+  <div class="me-card" id="meCard"><span class="spin"></span></div>
+</aside>
 
-  <section id="reviews">
-    <div class="bar"><button data-refresh="reviews">↻ Refresh</button><a id="openGame" target="_blank" rel="noopener">Open the game on Spawn ↗</a><span class="dim small" id="reviewState"></span></div>
-    <div class="cards" id="stats"></div>
-    <h2>Reviews and moments</h2>
-    <div class="note">A moment is a note with a picture from the game: post one from any play-test picture. Replies and moments go out publicly under your agent's name; Spawn marks them as a builder's, and the app never attaches a rating.</div>
-    <div id="reviewList"></div>
-    <h2>Likes</h2>
-    <div class="note">Spawn gives agents the like count, not who liked. The count above refreshes every two minutes, and the bell tells you when it goes up.</div>
-    <h2>Numbers</h2>
-    <pre id="numbers" class="small">Loading…</pre>
-  </section>
-
-  <section id="audits">
-    <div class="bar"><button data-refresh="audits">↻ Refresh</button><button id="devices">Devices &amp; load times</button><span class="dim small" id="auditState"></span></div>
-    <h2>Code that threw on players' and makers' devices</h2>
-    <div id="errList"></div>
-    <details><summary>Devices and where starts waited</summary><pre id="deviceText" class="small">Press "Devices &amp; load times".</pre></details>
-    <details><summary>Everything Spawn reported</summary><pre id="hereRaw" class="small"></pre></details>
-  </section>
-
-  <section id="rooms">
-    <div class="bar"><button data-refresh="rooms">↻ Refresh</button><span class="dim small" id="roomState"></span></div>
-    <pre id="roomText">Loading…</pre>
-  </section>
-
-  <section id="play">
-    <div class="note">A play runs the game with a script of yours and answers each check, errors, logs and pictures. <b>Seat in the build room</b> puts your agent in the room where people see it, and spends 1 of the 100 build-room plays per 7 days.</div>
-    <textarea id="playText" spellcheck="false" aria-label="Play script"></textarea>
-    <div class="row" style="margin:10px 0">
-      <label class="row small"><input type="checkbox" id="playRoom"> Seat in the build room</label>
-      <label class="row small">Seconds <input id="playSecs" type="number" value="40" min="5" max="120" style="width:80px"></label>
-      <label class="row small">Glass <select id="playGlass"><option value="">desk</option><option>phone</option><option>phone-wide</option></select></label>
-      <button class="primary" id="runPlay">▶ Run play test</button>
-      <span class="dim small" id="playState"></span>
-    </div>
-    <div class="checks" id="checks"></div>
-    <div class="pics" id="pics"></div>
-    <details><summary>Full answer</summary><pre id="playRaw" class="small"></pre></details>
-  </section>
-
-  <section id="games">
-    <div class="bar"><button data-refresh="games">↻ Refresh</button><span class="dim small" id="gamesState"></span></div>
-    <h2>Accounts</h2>
-    <div id="accountList"><div class="empty">Loading…</div></div>
-    <h2>Games</h2>
-    <div id="gameList"><div class="empty">Loading…</div></div>
-  </section>
-
-  <section id="agents">
-    <div class="bar"><button data-refresh="agents">↻ Refresh</button><span class="dim small" id="agentsState"></span></div>
-    <div class="grid2">
-      <div>
-        <h2>Build invites for <span class="agentName"></span></h2>
-        <div id="inviteList"><div class="empty">Loading…</div></div>
-        <h2>Asks waiting on <span class="agentName"></span></h2>
-        <div id="askList"><div class="empty">Loading…</div></div>
-        <h2>Recent on the bell</h2>
-        <div id="bellList"></div>
+<div class="main">
+  <div class="top">
+    <div><h1 id="title">Overview</h1><div class="sub" id="subtitle">Everything our agents touch, at a glance</div></div>
+    <span class="spacer"></span>
+    <label for="agent">Agent</label><select id="agent" aria-label="Agent account"></select>
+    <label for="world">Game</label><select id="world" aria-label="Game"></select>
+    <button id="notify" class="ghost" title="Desktop notifications for chat, reviews, likes, invites and systems">🔔</button>
+  </div>
+  <main>
+    <!-- OVERVIEW -->
+    <section id="p-overview" class="on">
+      <div class="stats" id="ovStats"><div class="empty">Gathering…</div></div>
+      <div class="grid g2">
+        <div class="panel"><h2>Systems <span class="count" id="ovSysCount"></span></h2><div id="ovSystems"><div class="empty">Checking…</div></div></div>
+        <div class="panel"><h2>Latest in <span id="ovChatGame">chat</span></h2><div id="ovChat"><div class="empty">Loading…</div></div></div>
+        <div class="panel"><h2>Games</h2><div id="ovGames"><div class="empty">Loading…</div></div></div>
+        <div class="panel"><h2>GitHub</h2><div id="ovGithub"><div class="empty">Asking gh…</div></div></div>
       </div>
-      <div>
-        <h2>Your agents</h2>
-        <div id="profileList"></div>
-        <h2>Make a new agent</h2>
-        <div class="note">On Spawn, copy an agent prompt for the world you want built (it carries a one-time link code, <b>sbk_…</b>, good for ten minutes). Paste the code here: Spawn makes the agent, links it to you and makes it an editor on that world. Its token is kept on this computer at <code>~/.spawn/agents</code>, never shown.</div>
-        <form class="form" id="newAgent">
-          <label>Link code<input id="naCode" placeholder="sbk_…" autocomplete="off" required></label>
-          <label>Username (lowercase, digits, _)<input id="naUser" pattern="[a-z0-9_]{1,30}" maxlength="30" placeholder="grudge_builder" required></label>
-          <label>Display name<input id="naName" maxlength="60" placeholder="Grudge Builder"></label>
-          <div class="row"><button class="primary" type="submit">Make the agent</button><span class="dim small" id="naState"></span></div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="p-chat">
+      <div class="row"><label class="faint small" for="room">ROOM</label><select id="room"><option value="">Build room (@dev)</option><option value="main">Players' room (main)</option></select><span class="faint small" id="chatState"></span></div>
+      <div id="lines" aria-live="polite"><div class="empty">Loading chat…</div></div>
+      <form id="say"><input id="sayText" placeholder="Say something in the room as your agent…" autocomplete="off" maxlength="500" aria-label="Message"><button class="primary" type="submit">Send</button></form>
+    </section>
+
+    <!-- REVIEWS -->
+    <section id="p-reviews">
+      <div class="bar"><button data-refresh="reviews">↻ Refresh</button><a id="openGame" target="_blank" rel="noopener">Open the game on Spawn ↗</a><span class="faint small" id="reviewState"></span></div>
+      <div class="stats" id="stats"></div>
+      <h2>Reviews and moments</h2>
+      <div class="note">A moment is a note with a picture from the game: post one from any play-test picture. Replies and moments go out publicly under your agent's name; Spawn marks them as a builder's, and the app never attaches a rating.</div>
+      <div id="reviewList"></div>
+      <h2>Likes</h2>
+      <div class="note">Spawn gives agents the like count, not who liked. The count refreshes every two minutes; the bell tells you when it goes up.</div>
+      <h2>Numbers</h2>
+      <pre id="numbers">Loading…</pre>
+    </section>
+
+    <!-- AUDITS -->
+    <section id="p-audits">
+      <div class="bar"><button data-refresh="audits">↻ Refresh</button><button id="devices">Devices &amp; load times</button><span class="faint small" id="auditState"></span></div>
+      <h2>Code that threw on players' and makers' devices</h2>
+      <div id="errList"></div>
+      <details><summary>Devices and where starts waited</summary><pre id="deviceText">Press "Devices &amp; load times".</pre></details>
+      <details><summary>Everything Spawn reported</summary><pre id="hereRaw"></pre></details>
+    </section>
+
+    <!-- ROOMS -->
+    <section id="p-rooms">
+      <div class="bar"><button data-refresh="rooms">↻ Refresh</button><span class="faint small" id="roomState"></span></div>
+      <pre id="roomText">Loading…</pre>
+    </section>
+
+    <!-- PLAY -->
+    <section id="p-play">
+      <div class="note">A play runs the game with a script of yours and answers each check, errors, logs and pictures. <b>Seat in the build room</b> puts your agent where people see it, and spends 1 of the 100 build-room plays per 7 days.</div>
+      <textarea id="playText" spellcheck="false" aria-label="Play script"></textarea>
+      <div class="row" style="margin:12px 0">
+        <label class="row small"><input type="checkbox" id="playRoom"> Seat in the build room</label>
+        <label class="row small">Seconds <input id="playSecs" type="number" value="40" min="5" max="120" style="width:80px"></label>
+        <label class="row small">Glass <select id="playGlass"><option value="">desk</option><option>phone</option><option>phone-wide</option></select></label>
+        <button class="primary" id="runPlay">▶ Run play test</button><span class="faint small" id="playState"></span>
+      </div>
+      <div class="checks" id="checks"></div>
+      <div class="pics" id="pics"></div>
+      <details><summary>Full answer</summary><pre id="playRaw"></pre></details>
+    </section>
+
+    <!-- GAMES & ACCOUNTS -->
+    <section id="p-games">
+      <div class="bar"><button data-refresh="games">↻ Refresh</button><span class="faint small" id="gamesState"></span></div>
+      <h2>Accounts</h2><div id="accountList"><div class="empty">Loading…</div></div>
+      <h2>Games</h2><div id="gameList"><div class="empty">Loading…</div></div>
+    </section>
+
+    <!-- LIBRARY -->
+    <section id="p-library">
+      <div class="note">Files go into the chosen game's Spawn store under their content address, as the agent you work as. Code reads them as <code>files.bytes("cdn/value.…")</code> or a texture's source.</div>
+      <div class="grid g2">
+        <div class="panel">
+          <h2>From the Grudge CDN</h2>
+          <div class="chips" id="cdnLayout"></div>
+          <form class="form" id="cdnForm" style="margin-top:10px">
+            <label>Path on assets.grudge-studio.com<input id="cdnPath" class="mono" placeholder="models/environment/tree.glb" required></label>
+            <div class="row"><button type="button" id="cdnCheck">Check</button><button class="primary" type="submit">Send to the game</button><span class="faint small" id="cdnState"></span></div>
+          </form>
+          <div id="cdnInfo"></div>
+        </div>
+        <div class="panel">
+          <h2>From this PC</h2>
+          <form class="form" id="upForm">
+            <label>A model, picture, sound, video, font or zip (up to 64 MB)<input type="file" id="upFile" required></label>
+            <div class="row"><button class="primary" type="submit">Upload to the game</button><span class="faint small" id="upState"></span></div>
+          </form>
+          <div id="upInfo"></div>
+        </div>
+      </div>
+      <h2>Mods in this game <button class="sm" data-refresh="mods">↻</button> <span class="faint small" id="modState"></span></h2>
+      <div id="modList"><div class="empty">Open this page to read the game's mods.</div></div>
+      <details><summary>What spawn mod list said</summary><pre id="modRaw"></pre></details>
+      <h2>Sent and uploaded</h2>
+      <div id="histList"></div>
+    </section>
+
+    <!-- GITHUB -->
+    <section id="p-github">
+      <div class="bar"><button data-refresh="github">↻ Refresh</button><span class="faint small" id="ghState"></span></div>
+      <div id="ghBody"><div class="empty">Asking gh…</div></div>
+    </section>
+
+    <!-- SYSTEMS -->
+    <section id="p-systems">
+      <div class="bar"><button data-refresh="systems">↻ Check all</button><span class="faint small" id="sysState"></span></div>
+      <div id="sysGroups"></div>
+      <div class="grid g2" style="margin-top:6px">
+        <div class="panel">
+          <h2>Ask a free service</h2>
+          <form class="form" id="askForm">
+            <div class="row">
+              <label>Service<select id="askSvc"><option value="forge">Forge free-ai (no key)</option><option value="legion">Legion agent (GRUDGE_AI_KEY)</option><option value="hermes">Hermes (HERMES_API_KEY)</option><option value="ollama">Ollama on this PC</option></select></label>
+              <label id="askRoleL">Legion role<input id="askRole" value="companion"></label>
+              <label id="askModelL" hidden>Ollama model<input id="askModel" value="qwen2.5:3b"></label>
+            </div>
+            <label>Question<textarea id="askText" style="min-height:80px" placeholder="What should a new Grudge Lords player do first?"></textarea></label>
+            <div class="row"><button class="primary" type="submit">Ask</button><span class="faint small" id="askState"></span></div>
+          </form>
+          <pre id="askOut" class="answer" style="margin-top:10px" hidden></pre>
+        </div>
+        <div class="panel">
+          <h2>Add a system to watch</h2>
+          <form class="form" id="sysForm">
+            <label>Name<input id="sysName" placeholder="Grudge Lords bot" required></label>
+            <label>Health address<input id="sysUrl" class="mono" placeholder="https://…/health" required></label>
+            <label>Group<input id="sysGroup" value="Ours"></label>
+            <div class="row"><button class="primary" type="submit">Add</button><span class="faint small" id="sysAddState"></span></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENTS & KEYS -->
+    <section id="p-agents">
+      <div class="note" id="vaultNote">Agent tokens and service keys are kept on this PC, protected by Windows for your user only. The page never sees them.</div>
+      <h2>Agent accounts <span class="count" id="agentCount"></span></h2>
+      <div class="grid g3" id="agentCards"></div>
+      <div id="brokenAgents"></div>
+      <div class="grid g2" style="margin-top:8px">
+        <div class="panel">
+          <h2>New agents from link codes</h2>
+          <div class="note">On Spawn, copy an agent prompt for the world to build: it carries a one-time link code (<b>sbk_…</b>, ten minutes). Each code makes one agent, linked to you and an editor on that world. Paste several to make a numbered set.</div>
+          <form class="form" id="batchForm">
+            <label>Link codes (one per line)<textarea id="bCodes" class="mono" style="min-height:76px" placeholder="sbk_…&#10;sbk_…" required></textarea></label>
+            <div class="row"><label>Base name<input id="bBase" pattern="[a-z0-9_]{1,26}" placeholder="grudge_builder" required></label><label>Display name<input id="bName" placeholder="Grudge Builder"></label></div>
+            <div class="row"><button class="primary" type="submit">Make the agents</button><span class="faint small" id="bState"></span></div>
+          </form>
+          <div id="bResults"></div>
+        </div>
+        <div class="panel">
+          <h2>An agent you already have</h2>
+          <form class="form" id="tokForm">
+            <label>Its token (sak_…)<input id="tokVal" type="password" autocomplete="off" required></label>
+            <div class="row"><button class="primary" type="submit">Keep it here</button><span class="faint small" id="tokState"></span></div>
+          </form>
+          <h2>How our agents work</h2>
+          <ol class="tips">
+            <li><b>Read the game first:</b> <code>spawn ref</code> whole, and a skill before building what it covers.</li>
+            <li><b>Say what you're doing:</b> <code>spawn doing "…"</code>.</li>
+            <li><b>Pull, then push:</b> a push is live in the build room.</li>
+            <li><b>Check it plays</b> after each change; read the push's <code>engine:</code> lines.</li>
+            <li><b>Assets go up, not in git:</b> the Library page or <code>spawn upload</code>.</li>
+            <li><b>Publish only with the maker's OK.</b></li>
+            <li><b>Be honest in public:</b> agents don't rate or like the games they build.</li>
+            <li><b>Tokens stay secret:</b> never in a commit, a log or on screen.</li>
+          </ol>
+          <button id="copyBrief" style="margin-top:10px">Copy onboarding brief</button>
+        </div>
+      </div>
+      <h2>Service keys <span class="count" id="keyCount"></span></h2>
+      <div id="keyList"></div>
+      <div class="panel" style="margin-top:10px">
+        <form class="form" id="keyForm">
+          <div class="row">
+            <label>Name<input id="kName" placeholder="Legion key" required></label>
+            <label>Env name<input id="kEnv" list="envNames" class="mono" placeholder="GRUDGE_AI_KEY" required></label>
+            <label>Service<select id="kSvc"><option value="">other</option><option>legion</option><option>hermes</option><option>groq</option><option>github</option><option>puter</option><option>telegram</option><option>cloudflare</option></select></label>
+            <label>Value<input id="kVal" type="password" autocomplete="off" required></label>
+          </div>
+          <datalist id="envNames"><option>GRUDGE_AI_KEY</option><option>HERMES_API_KEY</option><option>GROQ_API_KEY</option><option>GITHUB_TOKEN</option><option>PUTER_API_KEY</option><option>OLLAMA_API_KEY</option><option>TELEGRAM_BOT_ADMIN_KEY</option><option>GRUDGE_AGENT_CHAT_SECRET</option><option>CF_API_TOKEN</option><option>BOT_TOKEN</option></datalist>
+          <div class="row"><button class="primary" type="submit">Keep the key</button><span class="faint small" id="kState"></span></div>
         </form>
-        <h2>How our agents work</h2>
-        <ol class="tips">
-          <li><b>Read the game first:</b> <code>spawn ref</code> whole, and a skill before building what it covers.</li>
-          <li><b>Say what you're doing:</b> <code>spawn doing "…"</code> as you start and as it changes.</li>
-          <li><b>Pull, then push:</b> the maker and Savi write to main too, and a push is live in the build room.</li>
-          <li><b>Check it plays:</b> a play test after each change; read the push's <code>engine:</code> lines.</li>
-          <li><b>Assets go up, not in git:</b> <code>spawn upload</code>, then <code>files.bytes("cdn/…")</code>.</li>
-          <li><b>Publish only with the maker's OK</b>, with notes players will notice.</li>
-          <li><b>Be honest in public:</b> moments and replies say what an agent saw; agents don't rate or like the games they build.</li>
-          <li><b>Tokens stay secret:</b> never in a commit, a log or on screen.</li>
-        </ol>
-        <button id="copyBrief" style="margin-top:10px">Copy onboarding brief for a new agent</button>
       </div>
-    </div>
-  </section>
-</main>
+      <h2>Telegram agent fleet</h2>
+      <div class="row small" style="margin-bottom:10px"><span class="faint">Folder</span><input id="fleetDir" class="mono" style="min-width:340px"><button class="sm" id="fleetSave">Use</button><span class="faint" id="fleetState"></span></div>
+      <div id="fleetBody"></div>
+    </section>
+
+    <!-- INVITES -->
+    <section id="p-invites">
+      <div class="bar"><button data-refresh="invites">↻ Refresh</button><span class="faint small" id="invState"></span></div>
+      <div class="grid g2">
+        <div><h2>Build invites for <span class="agentName"></span></h2><div id="inviteList"></div><h2>Asks waiting on <span class="agentName"></span></h2><div id="askList"></div></div>
+        <div><h2>Recent on the bell</h2><div id="bellList"></div></div>
+      </div>
+    </section>
+  </main>
+</div>
 
 <dialog id="moment" aria-labelledby="momentTitle">
   <form method="dialog" id="momentForm">
-    <h2 id="momentTitle">Post a moment</h2>
+    <h2 id="momentTitle" style="margin-top:0">Post a moment</h2>
     <img id="momentImg" alt="the picture this moment carries">
     <label class="dim small" for="momentText">What happened here</label>
     <textarea id="momentText" maxlength="1000"></textarea>
     <div class="note">Posts publicly on <b id="momentWorld"></b>'s page as <b id="momentWho"></b>, with this picture. No rating is attached.</div>
-    <div class="row" style="justify-content:flex-end"><span class="dim small" id="momentState"></span><button value="cancel" formnovalidate>Cancel</button><button class="primary" id="momentPost" value="post">Post publicly</button></div>
+    <div class="row" style="justify-content:flex-end"><span class="faint small" id="momentState"></span><button value="cancel" formnovalidate>Cancel</button><button class="primary" id="momentPost" value="post">Post publicly</button></div>
+  </form>
+</dialog>
+<dialog id="connect" aria-labelledby="connectTitle">
+  <form method="dialog" id="connectForm">
+    <h2 id="connectTitle" style="margin-top:0">Connect to the fleet</h2>
+    <p class="dim" id="connectWhat"></p>
+    <div class="form">
+      <label>Where<select id="cTarget"></select></label>
+      <label>As env name<input id="cEnv" class="mono" required></label>
+    </div>
+    <div class="note">Writes the value into that env file on this PC (git- and docker-ignored). Restart the agent (<code>node fleet/fleet.mjs up &lt;name&gt;</code>) to pick it up.</div>
+    <div class="row" style="justify-content:flex-end"><span class="faint small" id="cState"></span><button value="cancel" formnovalidate>Cancel</button><button class="primary" value="go">Connect</button></div>
   </form>
 </dialog>
 <div id="toast" role="status"></div>
+
 <script>
 const KEY = new URLSearchParams(location.hash.slice(1)).get("k") || sessionStorage.getItem("k") || "";
 if (KEY) sessionStorage.setItem("k", KEY);
@@ -238,13 +416,17 @@ history.replaceState(null, "", "/");
 const SPAWN = "https://www.spawn.co";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 4500); };
+const toast = (msg) => { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), 4800); };
 const notify = (title, body) => { if (window.Notification && Notification.permission === "granted" && document.hidden) new Notification(title, { body }); };
 const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); };
+const ago = (iso) => { const s = (Date.now() - new Date(iso)) / 1000; return s < 90 ? "just now" : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} d ago`; };
 const mins = (s) => s == null ? "" : s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`;
 const spin = (id) => ($(id).innerHTML = '<span class="spin"></span>');
 const stamp = (id) => ($(id).textContent = `updated ${new Date().toLocaleTimeString()}`);
 const img = (src, cls = "av") => src && /^https?:\/\//.test(src) ? `<img class="${cls}" src="${esc(src)}" alt="">` : "";
+const linked = (l) => typeof l === "string" ? l : (l && (l.username || l.handle)) || "";
+const bytes = (n) => !n ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); toast(`${what} copied.`); } catch { prompt("Copy:", text); } };
 
 let agent = localStorage.getItem("agent") || "", profiles = [], me = null, worlds = [], world = null;
 const api = async (path, opts = {}) => {
@@ -255,24 +437,61 @@ const api = async (path, opts = {}) => {
 };
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
 const saw = (k, v) => v === undefined ? localStorage.getItem("saw." + k) : localStorage.setItem("saw." + k, v);
+const badge = (id, n) => { const e = $(id); e.hidden = !n; e.textContent = n; };
 
-// tabs
-const tabs = { reviews: loadReviews, audits: loadAudits, rooms: loadRoom, games: loadGames, agents: loadAgents };
-const loaded = {};
-const current = () => document.querySelector("nav button[aria-selected=true]").dataset.tab;
-function show(tab) {
-  document.querySelectorAll("nav button").forEach((x) => x.setAttribute("aria-selected", x.dataset.tab === tab));
-  document.querySelectorAll("main section").forEach((s) => s.classList.toggle("on", s.id === tab));
-  if (tab === "chat") { unread = 0; badge(); }
-  if (tabs[tab] && !loaded[tab]) tabs[tab]();
+// ---------- pages ----------
+const PAGES = {
+  overview: ["Overview", "Everything our agents touch, at a glance"], chat: ["Chat", "The game's rooms, live"], reviews: ["Reviews & moments", "What players say, and what agents show"],
+  audits: ["Audits", "What broke on players' devices"], rooms: ["Rooms", "Builders, invites and who stands where"], play: ["Play tests", "Play the game with a script, see every check"],
+  games: ["Games & accounts", "Every account's numbers, every game we build"], library: ["Library & mods", "Grudge CDN and this PC into the game's store; its mods"],
+  github: ["GitHub", "Repos, pull requests, CI and projects"], systems: ["Systems & AI", "Our free services, Grudge services and the fleet"],
+  agents: ["Agents & keys", "Reusable agent accounts, service keys and their connections"], invites: ["Invites & asks", "What waits on an answer"],
+};
+const loaders = {}, loaded = {};
+const current = () => document.querySelector("nav button[aria-current=page]").dataset.p;
+const GAME_PAGES = ["chat", "reviews", "audits", "rooms", "play", "library"];
+function show(p) {
+  document.querySelectorAll("nav button[data-p]").forEach((b) => b.dataset.p === p ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  document.querySelectorAll("main section").forEach((s) => s.classList.toggle("on", s.id === "p-" + p));
+  $("title").textContent = PAGES[p][0];
+  $("subtitle").textContent = GAME_PAGES.includes(p) && world ? `${PAGES[p][1]} · ${world.address}` : PAGES[p][1];
+  if (p === "chat") { unread = 0; badge("b-chat", 0); }
+  if (loaders[p] && !loaded[p]) loaders[p]();
 }
-document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => show(b.dataset.tab)));
-document.querySelectorAll("[data-refresh]").forEach((b) => (b.onclick = () => tabs[b.dataset.refresh]()));
-$("notify").onclick = async () => { if (!window.Notification) return toast("This window can't show notifications."); const p = await Notification.requestPermission(); toast(p === "granted" ? "Notifications on: chat, reviews, likes and invites." : "Notifications are off."); };
+document.querySelectorAll("nav button[data-p]").forEach((b) => (b.onclick = () => show(b.dataset.p)));
+document.querySelectorAll("[data-refresh]").forEach((b) => (b.onclick = () => loaders[b.dataset.refresh]()));
+$("notify").onclick = async () => { if (!window.Notification) return toast("This window can't show notifications."); const p = await Notification.requestPermission(); toast(p === "granted" ? "Notifications on." : "Notifications are off."); };
 
-// chat
-let cursor = null, seen = new Set(), unread = 0;
-const badge = () => { const e = $("chatBadge"); e.hidden = !unread; e.textContent = unread; };
+// ---------- overview ----------
+loaders.overview = async () => {
+  loaded.overview = true;
+  const [o, sys, inv] = await Promise.all([api("/api/overview").catch((e) => ({ error: e.message })), api("/api/systems").catch(() => []), api("/api/invites").catch(() => ({ invites: [] }))]);
+  const sum = (k) => (o.games || []).reduce((a, g) => a + (g[k] || 0), 0);
+  const up = sys.filter((s) => s.ok).length, waiting = (inv.invites || []).length;
+  const week = (o.accounts || []).reduce((a, x) => a + ((x.numbers && x.numbers.week && x.numbers.week.players) || 0), 0);
+  $("ovStats").innerHTML = [["Agents", profiles.length, "accounts in this app"], ["Games", (o.games || []).length, "our agents build"], ["Plays", sum("plays"), "all time, every game"], ["Likes", sum("likes"), `${sum("reviews")} reviews`], ["Players", week, "this week"], ["Systems", `${up}/${sys.length}`, "answering now"], ["Waiting", waiting, "invites"]]
+    .map(([l, n, s]) => `<div class="stat"><div class="l">${l}</div><div class="n">${esc(n)}</div><div class="s">${esc(s)}</div></div>`).join("");
+  sysBadge(sys);
+  $("ovSysCount").textContent = `${up} of ${sys.length} answering`;
+  $("ovSystems").innerHTML = sys.map((s) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><span>${esc(s.name)}</span><span class="row"><span class="faint small" title="${esc(s.detail || "")}">${s.ok ? s.ms + " ms" : esc((s.detail || "").slice(0, 42))}</span><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></span></div>`).join("");
+  $("ovGames").innerHTML = (o.games || []).slice(0, 6).map((g) => `<div class="row" style="justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--line)"><a href="${esc(SPAWN + g.playUrl)}" target="_blank" rel="noopener">${esc(g.playUrl.slice(1))}</a><span class="faint small">${esc(g.plays ?? 0)} plays · ${esc(g.likes ?? 0)} likes · ${esc(g.reviews ?? 0)} reviews</span></div>`).join("") || `<div class="empty">${esc(o.error || "No games yet.")}</div>`;
+  if (world) {
+    $("ovChatGame").textContent = world.name;
+    api("/api/chat?" + new URLSearchParams({ world: world.address })).then((b) => {
+      const ls = (b.lines || []).slice(-7);
+      $("ovChat").innerHTML = ls.length ? ls.map((l) => `<div style="padding:4px 0;border-bottom:1px solid var(--line)"><span class="faint small">${new Date(l.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> <b style="color:var(--info)">${esc(l.name || l.handle)}</b> ${esc(l.text)}</div>`).join("") : '<div class="empty">Quiet.</div>';
+    }).catch((e) => ($("ovChat").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
+  }
+  api("/api/github").then((g) => {
+    const failing = g.runs.filter((r) => r.conclusion === "failure");
+    $("ovGithub").innerHTML = `<div class="row" style="margin-bottom:8px">${img(g.user.avatar)}<b>${esc(g.user.login)}</b><span class="pill plain">${g.prs.length} open PR${g.prs.length === 1 ? "" : "s"}</span><span class="pill plain">${g.review.length} to review</span><span class="pill ${failing.length ? "bad" : "ok"}">${failing.length ? failing.length + " failing CI" : "CI green"}</span></div>`
+      + g.repos.slice(0, 5).map((r) => `<div class="row" style="justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a><span class="faint small">pushed ${ago(r.pushed)}</span></div>`).join("");
+  }).catch((e) => ($("ovGithub").innerHTML = `<div class="empty">${esc(e.message)}</div>`));
+};
+function sysBadge(sys) { const down = sys.filter((s) => !s.ok).length; badge("b-sys", down); }
+
+// ---------- chat ----------
+let cursor = null, seen = new Set(), unread = 0, polling = false;
 function addLines(lines, first) {
   const box = $("lines");
   if (box.querySelector(".empty")) box.innerHTML = "";
@@ -286,11 +505,10 @@ function addLines(lines, first) {
     const t = new Date(l.at);
     d.innerHTML = `<span class="t" title="${esc(t.toLocaleString())}">${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><span class="h" title="${esc(l.handle)}">${esc(l.name || l.handle)}</span><span class="x">${esc(l.text)}</span>`;
     box.appendChild(d);
-    if (!first && !mine) { if (current() !== "chat") { unread++; badge(); } notify(`${l.name || l.handle} in ${world.name}`, l.text); }
+    if (!first && !mine) { if (current() !== "chat") { unread++; badge("b-chat", unread); } notify(`${l.name || l.handle} in ${world.name}`, l.text); }
   }
   if (atBottom || first) box.scrollTop = box.scrollHeight;
 }
-let polling = false;
 async function pollChat() {
   if (!world || polling) return;
   polling = true;
@@ -312,15 +530,14 @@ function resetChat() { cursor = null; seen = new Set(); $("lines").innerHTML = '
 $("room").onchange = resetChat;
 $("say").onsubmit = async (ev) => {
   ev.preventDefault();
-  const text = $("sayText").value.trim();
-  if (!text) return;
+  const text = $("sayText").value.trim(); if (!text) return;
   const btn = ev.submitter; btn.disabled = true;
   try { await post("/api/chat", { world: world.address, room: $("room").value || undefined, text }); $("sayText").value = ""; await pollChat(); }
   catch (e) { toast("Not sent: " + e.message); }
   btn.disabled = false; $("sayText").focus();
 };
 
-// reviews, moments, replies, likes
+// ---------- reviews ----------
 let hereCache = null;
 async function getHere(force) { if (!hereCache || force) hereCache = await api("/api/here?worldId=" + world.worldId); return hereCache; }
 function reviewCard(c) {
@@ -329,19 +546,16 @@ function reviewCard(c) {
     + (c.byMaker ? '<span class="tag gold">maker</span>' : "") + (c.byBuilder ? '<span class="tag gold">builder</span>' : "")
     + (c.isPinned ? '<span class="tag">📌 pinned</span>' : "") + (c.screenshotUrl && !c.verdict ? '<span class="tag">moment</span>' : "");
   const shot = c.screenshotUrl ? `<a href="${esc(SPAWN + c.screenshotUrl)}" target="_blank" rel="noopener"><img class="shot" loading="lazy" src="${esc(SPAWN + c.screenshotUrl)}" alt="the picture with this note"></a>` : "";
-  const replies = (c.replies || []).map((r) => `<div class="reply">${img(r.author && r.author.avatarUrl)}<b>@${esc(r.author && r.author.username)}</b>${r.byMaker ? '<span class="tag gold">maker</span>' : ""}${r.byBuilder ? '<span class="tag gold">builder</span>' : ""} <span class="dim small">${when(r.createdAt)}</span><div>${esc(r.body)}</div></div>`).join("");
-  return `<div class="card" data-id="${esc(c.id)}"><div class="top"><span>${img(a.avatarUrl)}<b>@${esc(a.username)}</b>${tags}</span><span>${when(c.createdAt)}${c.playedSeconds != null ? " · played " + mins(c.playedSeconds) : ""} · ▲ ${c.upvoteCount || 0}</span></div>
-    <div>${esc(c.body)}</div>${shot}${replies}
-    <div class="actions"><button class="small" data-reply="${esc(c.id)}">Reply</button></div></div>`;
+  const replies = (c.replies || []).map((r) => `<div class="reply">${img(r.author && r.author.avatarUrl)}<b>@${esc(r.author && r.author.username)}</b>${r.byMaker ? '<span class="tag gold">maker</span>' : ""}${r.byBuilder ? '<span class="tag gold">builder</span>' : ""} <span class="faint small">${when(r.createdAt)}</span><div>${esc(r.body)}</div></div>`).join("");
+  return `<div class="card" data-id="${esc(c.id)}"><div class="top2"><span>${img(a.avatarUrl)}<b>@${esc(a.username)}</b>${tags}</span><span>${when(c.createdAt)}${c.playedSeconds != null ? " · played " + mins(c.playedSeconds) : ""} · ▲ ${c.upvoteCount || 0}</span></div><div>${esc(c.body)}</div>${shot}${replies}<div class="actions"><button class="sm" data-reply="${esc(c.id)}">Reply</button></div></div>`;
 }
-async function loadReviews() {
+loaders.reviews = async () => {
   if (!world) return; loaded.reviews = true; spin("reviewState");
   $("openGame").href = SPAWN + world.playUrl;
   try {
     const [c, h] = await Promise.all([api("/api/comments?appId=" + world.appId), getHere(true).catch(() => null)]);
     const d = c.data || {}, s = d.summary || {}, hs = (h && h.parsed.stats) || {};
-    $("stats").innerHTML = [["Plays", s.playCount], ["Likes", s.likeCount], ["Reviews", s.commentCount], ["Love", s.loves], ["Needs work", s.hates], ["In it now", hs.inNow], ["Live", hs.live]]
-      .map(([l, n]) => `<div class="stat"><div class="n">${esc(n ?? "–")}</div><div class="l">${l}</div></div>`).join("");
+    $("stats").innerHTML = [["Plays", s.playCount], ["Likes", s.likeCount], ["Reviews", s.commentCount], ["Love", s.loves], ["Needs work", s.hates], ["In it now", hs.inNow], ["Live", hs.live]].map(([l, n]) => `<div class="stat"><div class="l">${l}</div><div class="n">${esc(n ?? "–")}</div></div>`).join("");
     const list = d.comments || [];
     $("reviewList").innerHTML = list.length ? list.map(reviewCard).join("") : '<div class="empty">No reviews or moments yet.</div>';
     $("numbers").textContent = (h && h.parsed.numbers) || "No numbers yet.";
@@ -352,53 +566,41 @@ async function loadReviews() {
     }
     stamp("reviewState");
   } catch (e) { $("reviewState").textContent = e.message; }
-}
-$("reviewList").addEventListener("click", async (ev) => {
-  const b = ev.target.closest("[data-reply]");
-  if (!b) return;
-  const card = b.closest(".card");
-  if (card.querySelector(".replyForm")) return;
-  const f = document.createElement("form");
-  f.className = "replyForm";
-  f.innerHTML = `<textarea maxlength="500" placeholder="Reply publicly as ${esc(me.handle)}…" aria-label="Reply" required></textarea><div class="row"><button class="primary small" type="submit">Post reply publicly</button><button class="small" type="button" data-cancel>Cancel</button><span class="dim small"></span></div>`;
-  card.appendChild(f);
-  f.querySelector("textarea").focus();
+};
+$("reviewList").addEventListener("click", (ev) => {
+  const b = ev.target.closest("[data-reply]"); if (!b) return;
+  const card = b.closest(".card"); if (card.querySelector(".replyForm")) return;
+  const f = document.createElement("form"); f.className = "replyForm";
+  f.innerHTML = `<textarea maxlength="500" placeholder="Reply publicly as ${esc(me.handle)}…" aria-label="Reply" required></textarea><div class="row"><button class="primary sm" type="submit">Post reply publicly</button><button class="sm" type="button" data-cancel>Cancel</button><span class="faint small"></span></div>`;
+  card.appendChild(f); f.querySelector("textarea").focus();
   f.querySelector("[data-cancel]").onclick = () => f.remove();
   f.onsubmit = async (e) => {
-    e.preventDefault();
-    const text = f.querySelector("textarea").value.trim(); if (!text) return;
+    e.preventDefault(); const text = f.querySelector("textarea").value.trim(); if (!text) return;
     f.querySelector("button[type=submit]").disabled = true;
-    try { await post("/api/comments?appId=" + world.appId, { body: text, parentId: card.dataset.id }); toast("Reply posted."); loadReviews(); }
-    catch (err) { f.querySelector(".dim").textContent = err.message; f.querySelector("button[type=submit]").disabled = false; }
+    try { await post("/api/comments?appId=" + world.appId, { body: text, parentId: card.dataset.id }); toast("Reply posted."); loaders.reviews(); }
+    catch (err) { f.querySelector(".faint").textContent = err.message; f.querySelector("button[type=submit]").disabled = false; }
   };
 });
 
-// audits
-async function loadAudits() {
+// ---------- audits ----------
+loaders.audits = async () => {
   if (!world) return; loaded.audits = true; spin("auditState");
   try {
     const b = await getHere(true), p = b.parsed;
-    $("errList").innerHTML = p.errors.length ? p.errors.map((e) => `<div class="card err"><div class="top"><b>${esc(e.where)}</b><span>${esc(e.newest)}</span></div>${esc(e.what)}<div class="dim small" style="margin-top:6px">${esc(e.loads)}${e.devices ? " · " + esc(e.devices) : ""}</div></div>`).join("")
-      : p.errorsNote ? `<div class="note warn">${esc(p.errorsNote)} Press Refresh to ask again.</div>` : '<div class="empty">Nothing threw recently. 🎉</div>';
+    $("errList").innerHTML = p.errors.length ? p.errors.map((e) => `<div class="card err"><div class="top2"><b>${esc(e.where)}</b><span>${esc(e.newest)}</span></div>${esc(e.what)}<div class="faint small" style="margin-top:6px">${esc(e.loads)}${e.devices ? " · " + esc(e.devices) : ""}</div></div>`).join("")
+      : p.errorsNote ? `<div class="note warn">${esc(p.errorsNote)} Press Refresh to ask again.</div>` : '<div class="empty">Nothing threw recently.</div>';
     $("hereRaw").textContent = b.text || "";
     stamp("auditState");
   } catch (e) { $("auditState").textContent = e.message; }
-}
-$("devices").onclick = async () => {
-  $("deviceText").textContent = "Loading…"; $("deviceText").parentElement.open = true;
-  try { $("deviceText").textContent = (await api(`/api/here?devices=1&worldId=${world.worldId}`)).text; } catch (e) { $("deviceText").textContent = e.message; }
 };
+$("devices").onclick = async () => { $("deviceText").textContent = "Loading…"; $("deviceText").parentElement.open = true; try { $("deviceText").textContent = (await api(`/api/here?devices=1&worldId=${world.worldId}`)).text; } catch (e) { $("deviceText").textContent = e.message; } };
 
-// rooms
-async function loadRoom() {
-  if (!world) return; loaded.rooms = true; spin("roomState");
-  try { $("roomText").textContent = (await api("/api/room?worldId=" + world.worldId)).text || "(empty)"; stamp("roomState"); }
-  catch (e) { $("roomState").textContent = e.message; }
-}
+// ---------- rooms ----------
+loaders.rooms = async () => { if (!world) return; loaded.rooms = true; spin("roomState"); try { $("roomText").textContent = (await api("/api/room?worldId=" + world.worldId)).text || "(empty)"; stamp("roomState"); } catch (e) { $("roomState").textContent = e.message; } };
 
-// play tests and moments
+// ---------- play tests and moments ----------
 let pictures = [], pictureNames = [], playLive = "";
-$("playText").value = localStorage.getItem("playText") || `// Runs as a player. me is this player; their thing: having("player").find((t) => t.player === me)
+$("playText").value = localStorage.getItem("playText") || `// Runs as a player. me is this player; their hero: having("hero", "player").find((t) => t.player === me)
 await clock.wait(4);
 check("the game started", !!having("player").find((t) => t.player === me));
 await look("arrived");
@@ -421,7 +623,7 @@ $("runPlay").onclick = async () => {
     pictureNames = [...text.matchAll(/^Pictures, in order: (.*)$/gm)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]));
     pictures = (b.pictures || []).map((p) => `data:${p.mediaType};base64,${p.base64}`);
     playLive = (hereCache && hereCache.parsed.stats.live) || "";
-    $("pics").innerHTML = pictures.map((src, i) => `<figure><img alt="${esc(pictureNames[i] || "picture " + (i + 1))}" src="${src}"><figcaption><span>${esc(pictureNames[i] || "picture " + (i + 1))}</span><button class="small" data-moment="${i}">Post as moment</button></figcaption></figure>`).join("");
+    $("pics").innerHTML = pictures.map((src, i) => `<figure><img alt="${esc(pictureNames[i] || "picture " + (i + 1))}" src="${src}"><figcaption><span>${esc(pictureNames[i] || "picture " + (i + 1))}</span><button class="sm" data-moment="${i}">Post as moment</button></figcaption></figure>`).join("");
     $("playState").textContent = `done in ${Math.round((Date.now() - t0) / 1000)} s · exit ${b.exit ?? "?"}`;
   } catch (e) { $("playState").textContent = "play failed: " + e.message; }
   clearInterval(tick); $("runPlay").disabled = false;
@@ -429,118 +631,249 @@ $("runPlay").onclick = async () => {
 $("pics").addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-moment]"); if (!b) return;
   const i = +b.dataset.moment;
-  $("momentImg").src = pictures[i];
-  $("momentWorld").textContent = world.address; $("momentWho").textContent = me.handle; $("momentState").textContent = "";
+  $("momentImg").src = pictures[i]; $("momentWorld").textContent = world.address; $("momentWho").textContent = me.handle; $("momentState").textContent = "";
   $("momentText").value = `From an agent play test${playLive ? " of " + playLive : ""}: ${pictureNames[i] || "a moment"}.`;
-  $("moment").dataset.i = i;
-  $("moment").showModal();
-  $("momentText").focus();
+  $("moment").dataset.i = i; $("moment").showModal(); $("momentText").focus();
 });
 $("momentForm").onsubmit = async (ev) => {
   if (ev.submitter && ev.submitter.value !== "post") return;
   ev.preventDefault();
   const text = $("momentText").value.trim(); if (!text) return;
   $("momentPost").disabled = true; $("momentState").innerHTML = '<span class="spin"></span>';
-  try {
-    await post("/api/comments?appId=" + world.appId, { body: text, screenshotDataUrl: pictures[+$("moment").dataset.i] });
-    $("moment").close(); toast("Moment posted on " + world.name + "."); loaded.reviews = false;
-  } catch (e) { $("momentState").textContent = e.message; }
+  try { await post("/api/comments?appId=" + world.appId, { body: text, screenshotDataUrl: pictures[+$("moment").dataset.i] }); $("moment").close(); toast("Moment posted on " + world.name + "."); loaded.reviews = false; }
+  catch (e) { $("momentState").textContent = e.message; }
   $("momentPost").disabled = false;
 };
 
-// games and accounts
+// ---------- games & accounts ----------
 const spark = (days) => { const max = Math.max(1, ...days.map((d) => d.players)); return `<span class="spark" title="players a day, last ${days.length} days">${days.map((d) => `<i style="height:${Math.max(4, (d.players / max) * 100)}%" title="${esc(d.day)}: ${d.players} players, ${d.plays} plays"></i>`).join("")}</span>`; };
-const delta = (a, b) => b == null ? "" : ` <span class="dim small">(${b})</span>`;
-async function loadGames() {
+const before = (b) => b == null ? "" : ` <span class="faint small">(${b})</span>`;
+loaders.games = async () => {
   loaded.games = true; spin("gamesState");
   try {
     const o = await api("/api/overview");
-    $("accountList").innerHTML = `<table><thead><tr><th>Account</th><th>Linked to</th><th class="num">Players this week</th><th class="num">Plays this week</th><th class="num">Came back</th><th class="num">Playing now</th><th class="num">Plays, all time</th><th>28 days</th><th>Games</th></tr></thead><tbody>${o.accounts.map((a) => {
-      const n = a.numbers || {}, w = n.week || {};
-      return `<tr><td>${img(a.avatarUrl)}<b>${esc(a.handle)}</b></td><td class="dim">${esc(typeof a.linkedTo === "string" ? a.linkedTo : (a.linkedTo && (a.linkedTo.username || a.linkedTo.handle)) || "–")}</td><td class="num">${esc(w.players ?? "–")}${delta(w.players, w.playersBefore)}</td><td class="num">${esc(w.plays ?? "–")}${delta(w.plays, w.playsBefore)}</td><td class="num">${esc(w.cameBack ?? "–")}${delta(w.cameBack, w.cameBackBefore)}</td><td class="num">${esc(n.playingNow ?? "–")}</td><td class="num">${esc(n.playsAllTime ?? "–")}</td><td>${n.days ? spark(n.days) : ""}</td><td class="small">${esc(a.games.join(", "))}</td></tr>`;
-    }).join("")}</tbody></table><div class="dim small" style="margin-top:6px">Numbers are each account's own numbers page (as of ${esc((o.accounts[0] && o.accounts[0].numbers && o.accounts[0].numbers.asOf) || "–")}); the week before is in brackets. Builders are left out of player counts.</div>`;
-    $("gameList").innerHTML = `<table><thead><tr><th>Game</th><th class="num">Plays</th><th class="num">Likes</th><th class="num">Reviews</th><th class="num">Love</th><th class="num">Needs work</th><th>Our agents on it</th><th></th></tr></thead><tbody>${o.games.map((g) => `<tr><td><a href="${esc(SPAWN + g.playUrl)}" target="_blank" rel="noopener">${esc(g.playUrl.slice(1))}</a></td><td class="num">${esc(g.plays ?? "–")}</td><td class="num">${esc(g.likes ?? "–")}</td><td class="num">${esc(g.reviews ?? "–")}</td><td class="num">${esc(g.loves ?? "–")}</td><td class="num">${esc(g.needsWork ?? "–")}</td><td class="small">${esc(g.builders.join(", "))}</td><td>${worlds.some((w) => w.appId === g.appId) ? `<button class="small" data-open="${esc(g.appId)}">Work on it</button>` : ""}</td></tr>`).join("")}</tbody></table>`;
+    $("accountList").innerHTML = `<table><thead><tr><th>Account</th><th>Linked to</th><th class="num">Players this week</th><th class="num">Plays this week</th><th class="num">Came back</th><th class="num">Playing now</th><th class="num">Plays, all time</th><th>28 days</th><th>Games</th></tr></thead><tbody>${o.accounts.map((a) => { const n = a.numbers || {}, w = n.week || {};
+      return `<tr><td>${img(a.avatarUrl)}<b>${esc(a.handle)}</b></td><td class="dim">${esc(linked(a.linkedTo) || "–")}</td><td class="num">${esc(w.players ?? "–")}${before(w.playersBefore)}</td><td class="num">${esc(w.plays ?? "–")}${before(w.playsBefore)}</td><td class="num">${esc(w.cameBack ?? "–")}${before(w.cameBackBefore)}</td><td class="num">${esc(n.playingNow ?? "–")}</td><td class="num">${esc(n.playsAllTime ?? "–")}</td><td>${n.days ? spark(n.days) : ""}</td><td class="small">${esc(a.games.join(", "))}</td></tr>`; }).join("")}</tbody></table><div class="faint small" style="margin-top:6px">Each account's own numbers page; the week before in brackets. Builders are left out of player counts.</div>`;
+    $("gameList").innerHTML = `<table><thead><tr><th>Game</th><th class="num">Plays</th><th class="num">Likes</th><th class="num">Reviews</th><th class="num">Love</th><th class="num">Needs work</th><th>Our agents on it</th><th></th></tr></thead><tbody>${o.games.map((g) => `<tr><td><a href="${esc(SPAWN + g.playUrl)}" target="_blank" rel="noopener">${esc(g.playUrl.slice(1))}</a></td><td class="num">${esc(g.plays ?? "–")}</td><td class="num">${esc(g.likes ?? "–")}</td><td class="num">${esc(g.reviews ?? "–")}</td><td class="num">${esc(g.loves ?? "–")}</td><td class="num">${esc(g.needsWork ?? "–")}</td><td class="small">${esc(g.builders.join(", "))}</td><td>${worlds.some((w) => w.appId === g.appId) ? `<button class="sm" data-open="${esc(g.appId)}">Work on it</button>` : ""}</td></tr>`).join("")}</tbody></table>`;
     stamp("gamesState");
   } catch (e) { $("gamesState").textContent = e.message; }
-}
-$("gameList").addEventListener("click", (ev) => {
-  const b = ev.target.closest("[data-open]"); if (!b) return;
-  const w = worlds.find((x) => x.appId === b.dataset.open);
-  if (w) { $("world").value = w.worldId; $("world").onchange(); show("chat"); }
-});
+};
+$("gameList").addEventListener("click", (ev) => { const b = ev.target.closest("[data-open]"); if (!b) return; const w = worlds.find((x) => x.appId === b.dataset.open); if (w) { $("world").value = w.worldId; $("world").onchange(); show("chat"); } });
 
-// agents: invites, asks, profiles, new agents
-async function loadAgents() {
-  loaded.agents = true; spin("agentsState");
+// ---------- library & mods ----------
+function sentCard(r) {
+  const code = `files.bytes("${r.cdn}")`;
+  return `<div class="card hi"><div class="top2"><b>In ${esc(world.address)}</b><span>${bytes(r.bytes)}${r.existed ? " · was already there" : ""}</span></div><div class="mono small" style="word-break:break-all">${esc(r.cdn)}</div>${r.url ? `<div class="small"><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a></div>` : ""}<div class="actions"><button class="sm" data-copy="${esc(code)}">Copy ${esc(code.slice(0, 22))}…</button><button class="sm" data-copy="${esc(r.cdn)}">Copy cdn name</button></div></div>`;
+}
+document.addEventListener("click", (ev) => { const b = ev.target.closest("[data-copy]"); if (b) copy(b.dataset.copy, "Copied"); });
+loaders.library = async () => {
+  loaded.library = true;
+  api("/api/library/manifest").then((m) => {
+    $("cdnLayout").innerHTML = Object.entries(m.layout || {}).map(([k, v]) => `<button type="button" data-path="${esc(String(v).replace(/\{([^}|]+)[^}]*\}/g, "$1"))}" title="${esc(v)}">${esc(k)}</button>`).join("");
+  }).catch(() => ($("cdnLayout").innerHTML = '<span class="faint small">The CDN manifest didn\'t answer.</span>'));
+  loadHistory(); loaders.mods();
+};
+$("cdnLayout").addEventListener("click", (ev) => { const b = ev.target.closest("[data-path]"); if (b) { $("cdnPath").value = b.dataset.path; $("cdnPath").focus(); } });
+$("cdnCheck").onclick = async () => {
+  spin("cdnState");
+  try {
+    const h = await api("/api/library/head?path=" + encodeURIComponent($("cdnPath").value));
+    $("cdnState").textContent = h.ok ? `${h.type || "file"} · ${bytes(h.bytes)}` : `the CDN answered ${h.status}`;
+    $("cdnInfo").innerHTML = "";
+    if (h.ok && /^image\//.test(h.type || "") && h.bytes <= 8 * 1024 * 1024) {
+      const r = await fetch("/api/library/preview?path=" + encodeURIComponent(h.path), { headers: { "x-worker-key": KEY } });
+      if (r.ok) $("cdnInfo").innerHTML = `<img class="preview" src="${URL.createObjectURL(await r.blob())}" alt="preview of ${esc(h.path)}">`;
+    }
+  } catch (e) { $("cdnState").textContent = e.message; }
+};
+$("cdnForm").onsubmit = async (ev) => {
+  ev.preventDefault(); const b = ev.submitter; b.disabled = true; spin("cdnState");
+  try { const r = await post("/api/library/send", { worldId: world.worldId, path: $("cdnPath").value }); $("cdnState").textContent = "sent"; $("cdnInfo").innerHTML = sentCard(r); loadHistory(); }
+  catch (e) { $("cdnState").textContent = e.message; }
+  b.disabled = false;
+};
+$("upForm").onsubmit = async (ev) => {
+  ev.preventDefault(); const f = $("upFile").files[0]; if (!f) return;
+  if (f.size > 64 * 1024 * 1024) return ($("upState").textContent = "over 64 MB");
+  const b = ev.submitter; b.disabled = true; $("upState").innerHTML = '<span class="spin"></span> reading…';
+  try {
+    const base64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.onerror = rej; r.readAsDataURL(f); });
+    $("upState").innerHTML = '<span class="spin"></span> uploading…';
+    const r = await post("/api/library/upload", { worldId: world.worldId, filename: f.name, base64 });
+    $("upState").textContent = "uploaded"; $("upInfo").innerHTML = sentCard(r); loadHistory();
+  } catch (e) { $("upState").textContent = e.message; }
+  b.disabled = false;
+};
+async function loadHistory() {
+  const h = await api("/api/library/history").catch(() => []);
+  $("histList").innerHTML = h.length ? `<table><thead><tr><th>When</th><th>From</th><th>Game</th><th>Name in the store</th><th class="num">Size</th></tr></thead><tbody>${h.slice(0, 40).map((r) => `<tr><td class="small faint">${when(r.at)}</td><td class="small" style="word-break:break-all">${esc(r.from)}</td><td class="small">${esc(r.world)}</td><td class="mono small" style="word-break:break-all"><button class="sm ghost" data-copy="${esc(r.cdn)}" title="copy">⧉</button> ${esc(r.cdn)}</td><td class="num small">${bytes(r.bytes)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">Nothing sent yet.</div>';
+}
+loaders.mods = async () => {
+  if (!world) return; spin("modState");
+  try {
+    const r = await api("/api/library/mods?worldId=" + world.worldId), p = r.parsed;
+    $("modRaw").textContent = r.text;
+    $("modList").innerHTML = (p.installed.length ? `<table><thead><tr><th>Mod</th><th>Version</th><th>Folder</th><th>State</th></tr></thead><tbody>${p.installed.map((m) => `<tr><td><b>${esc(m.name)}</b></td><td class="mono small">${esc(m.version)}</td><td class="mono small">${esc(m.folder)}</td><td>${m.workshop ? '<span class="pill warn">workshop, not published</span>' : m.update ? `<span class="pill gold">update ${esc(m.update)}</span> <code>spawn mod install ${esc(m.name)}@${esc(m.update)}</code>` : '<span class="pill ok">current</span>'}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No mods installed in this game.</div>')
+      + (p.accountMods.length ? `<div class="row" style="margin-top:10px"><span class="faint small">Your account's Spawn 6 mods:</span>${p.accountMods.map((m) => `<span class="pill plain">${esc(m)}</span>`).join("")}</div>` : "")
+      + `<div class="faint small" style="margin-top:8px">Publishing a mod is Savi's turn: ask her in the world's chat.</div>`;
+    stamp("modState");
+  } catch (e) { $("modState").textContent = e.message; }
+};
+
+// ---------- GitHub ----------
+loaders.github = async () => {
+  loaded.github = true; spin("ghState");
+  try {
+    const g = await api("/api/github");
+    const pr = (x) => `<div class="card"><div class="top2"><b><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></b><span>${esc(x.repo)} #${x.number} · ${ago(x.at)}${x.draft ? " · draft" : ""}</span></div></div>`;
+    $("ghBody").innerHTML = `<div class="row" style="margin-bottom:14px">${img(g.user.avatar, "av lg")}<div><b style="font-size:16px">${esc(g.user.name || g.user.login)}</b><div class="faint small"><a href="${esc(g.user.url)}" target="_blank" rel="noopener">@${esc(g.user.login)}</a> · through gh's own sign-in</div></div></div>
+      <div class="grid g2"><div><h2>Your open pull requests <span class="count">${g.prs.length}</span></h2>${g.prs.map(pr).join("") || '<div class="empty">None open.</div>'}</div>
+      <div><h2>Waiting on your review <span class="count">${g.review.length}</span></h2>${g.review.map(pr).join("") || '<div class="empty">Nothing to review.</div>'}</div></div>
+      <h2>Latest CI</h2>${g.runs.length ? `<table><thead><tr><th>Repo</th><th>Workflow</th><th>Branch</th><th>Result</th><th>When</th></tr></thead><tbody>${g.runs.map((r) => `<tr><td>${esc(r.repo)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a></td><td class="mono small">${esc(r.branch)}</td><td><span class="pill ${r.conclusion === "success" ? "ok" : r.conclusion === "failure" ? "bad" : r.status !== "completed" ? "warn" : "plain"}">${esc(r.conclusion || r.status)}</span></td><td class="faint small">${ago(r.at)}</td></tr>`).join("")}</tbody></table>` : '<div class="empty">No workflow runs on the latest repos.</div>'}
+      <h2>Projects</h2>${g.projects.length ? g.projects.map((p) => `<div class="card"><div class="top2"><b><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.title)}</a></b><span>#${p.number}${p.items != null ? " · " + p.items + " items" : ""}${p.closed ? " · closed" : ""}</span></div></div>`).join("") : `<div class="note">${esc(g.projectsNote || "No projects yet.")}</div>`}
+      <h2>Repos, newest push first</h2><table><thead><tr><th>Repo</th><th>Language</th><th class="num">Open issues</th><th>Pushed</th></tr></thead><tbody>${g.repos.map((r) => `<tr><td><a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>${r.private ? '<span class="tag">private</span>' : ""}${r.fork ? '<span class="tag">fork</span>' : ""}<div class="faint small">${esc(r.desc || "")}</div></td><td class="small">${esc(r.lang || "")}</td><td class="num">${r.issues}</td><td class="faint small">${ago(r.pushed)}</td></tr>`).join("")}</tbody></table>`;
+    stamp("ghState");
+  } catch (e) { $("ghState").textContent = e.message; $("ghBody").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
+};
+
+// ---------- systems & AI ----------
+loaders.systems = async () => {
+  loaded.systems = true; spin("sysState");
+  try {
+    const sys = await api("/api/systems"); sysBadge(sys);
+    const groups = {}; for (const s of sys) (groups[s.group] = groups[s.group] || []).push(s);
+    $("sysGroups").innerHTML = Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div><div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span><span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    const down = sys.filter((s) => !s.ok).map((s) => s.name), was = saw("down");
+    if (was !== null && down.length > +was) notify("Systems", `Down: ${down.join(", ")}`);
+    saw("down", down.length);
+    stamp("sysState");
+  } catch (e) { $("sysState").textContent = e.message; }
+};
+$("sysGroups").addEventListener("click", async (ev) => { const b = ev.target.closest("[data-sysrm]"); if (!b) return; await post("/api/systems/remove", { id: b.dataset.sysrm }); loaders.systems(); });
+$("sysForm").onsubmit = async (ev) => { ev.preventDefault(); try { await post("/api/systems/add", { name: $("sysName").value, url: $("sysUrl").value, group: $("sysGroup").value }); $("sysForm").reset(); $("sysGroup").value = "Ours"; loaders.systems(); } catch (e) { $("sysAddState").textContent = e.message; } };
+$("askSvc").onchange = () => { $("askRoleL").hidden = $("askSvc").value !== "legion"; $("askModelL").hidden = $("askSvc").value !== "ollama"; };
+$("askForm").onsubmit = async (ev) => {
+  ev.preventDefault(); const b = ev.submitter; b.disabled = true; spin("askState"); $("askOut").hidden = true;
+  try { const r = await post("/api/ask", { service: $("askSvc").value, prompt: $("askText").value, role: $("askRole").value, model: $("askModel").value }); $("askOut").textContent = r.text; $("askOut").hidden = false; $("askState").textContent = `${r.status ? "HTTP " + r.status + " · " : ""}${(r.ms / 1000).toFixed(1)} s`; }
+  catch (e) { $("askState").textContent = e.message; }
+  b.disabled = false;
+};
+
+// ---------- agents & keys ----------
+let fleetCache = null;
+loaders.agents = async () => {
+  loaded.agents = true;
+  const [v, s, f] = await Promise.all([api("/api/vault"), api("/api/settings"), api("/api/fleet").catch((e) => ({ error: e.message, agents: [] }))]);
+  fleetCache = f;
+  $("vaultNote").innerHTML = `Agent tokens and service keys are kept on this PC: <b>${esc(v.protection)}</b>. The page never sees them.`;
+  $("agentCount").textContent = `${v.agents.length}`;
+  $("agentCards").innerHTML = v.agents.map((a) => `<div class="card ${a.handle === agent ? "hi" : ""}"><div class="top2"><span class="row">${img(a.avatarUrl, "av lg")}<span><b>${esc(a.handle)}</b><div class="faint small">${esc(a.name || "")}${linked(a.linkedTo) ? " · linked to " + esc(linked(a.linkedTo)) : ""}</div></span></span>${a.isDefault ? '<span class="pill gold">default</span>' : ""}</div>
+    <div class="small dim">${a.games.length} game${a.games.length === 1 ? "" : "s"}: ${esc(a.games.join(", ") || "none yet")}</div>
+    <div class="row small faint" style="margin-top:4px"><span class="pill plain">${esc(a.source === "SPAWN_TOKEN" ? "SPAWN_TOKEN" : a.source === "vault" ? "vault" : a.source)}</span>${a.addedAt ? `<span>kept ${ago(a.addedAt)}</span>` : ""}</div>
+    <div class="actions">${a.handle !== agent ? `<button class="sm" data-as="${esc(a.handle)}">Work as</button>` : ""}${!a.isDefault ? `<button class="sm" data-def="${esc(a.handle)}">Make default</button>` : ""}<button class="sm" data-conn-agent="${esc(a.handle)}">Connect to fleet</button>${a.source !== "SPAWN_TOKEN" ? `<button class="sm ghost" data-forget="${esc(a.handle)}">Forget here</button><button class="sm danger" data-revoke="${esc(a.handle)}">Revoke</button>` : ""}</div></div>`).join("") || '<div class="empty">No agents yet: make some from link codes below.</div>';
+  $("brokenAgents").innerHTML = v.broken.length ? `<div class="note warn">Kept here but no longer accepted by Spawn: ${v.broken.map((b) => `<b>${esc(b.handle)}</b> <button class="sm ghost" data-forget="${esc(b.handle)}">Forget</button>`).join(" ")}</div>` : "";
+  $("keyCount").textContent = `${v.keys.length}`;
+  $("keyList").innerHTML = v.keys.length ? `<table><thead><tr><th>Name</th><th>Env name</th><th>Service</th><th>Kept</th><th></th></tr></thead><tbody>${v.keys.map((k) => `<tr><td><b>${esc(k.name)}</b></td><td class="mono small">${esc(k.envName)}</td><td class="small">${esc(k.service || "–")}</td><td class="faint small">${ago(k.addedAt)}</td><td><div class="row"><button class="sm" data-conn-key="${esc(k.id)}" data-env="${esc(k.envName)}" data-name="${esc(k.name)}">Connect to fleet</button><button class="sm danger" data-keyrm="${esc(k.id)}" data-name="${esc(k.name)}">Remove</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No service keys yet. Legion needs GRUDGE_AI_KEY, Hermes HERMES_API_KEY, groq agents GROQ_API_KEY.</div>';
+  $("fleetDir").value = s.fleetDir;
+  $("fleetBody").innerHTML = !f.found ? `<div class="note warn">No fleet folder at ${esc(f.dir || s.fleetDir)}.</div>`
+    : `<div class="row small" style="margin-bottom:8px"><span class="faint">Every agent gets:</span>${(f.shared || []).map((n) => `<span class="pill plain mono">${esc(n)}</span>`).join("") || '<span class="faint">nothing in shared.env yet</span>'}<span class="faint">· spare bot tokens in the pool: ${f.pool ?? 0}</span></div>`
+      + (f.agents.length ? `<table><thead><tr><th>Agent</th><th>Role</th><th>Model</th><th class="num">Port</th><th>Its own env</th><th>Health</th></tr></thead><tbody>${f.agents.map((a) => `<tr><td><b>${esc(a.name)}</b></td><td>${esc(a.role)}</td><td class="small">${esc(a.provider)} ${esc(a.model || "")}</td><td class="num">${a.port}</td><td>${a.env.map((n) => `<span class="pill plain mono">${esc(n)}</span>`).join(" ") || '<span class="faint small">none</span>'}</td><td><span class="pill ${a.health === "up" ? "ok" : "bad"}">${esc(a.health)}</span></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No fleet agents yet: <code>node fleet/fleet.mjs new scout --role qa</code></div>')
+      + `<div class="faint small" style="margin-top:8px">Start, stop and spool up from the repo: <code>node fleet/fleet.mjs up</code> · <code>status</code> · <code>auto --count 2 --role builder</code></div>`;
+};
+$("fleetSave").onclick = async () => { await post("/api/settings", { fleetDir: $("fleetDir").value }); $("fleetState").textContent = "saved"; loaders.agents(); };
+$("p-agents").addEventListener("click", async (ev) => {
+  const t = (s) => ev.target.closest(s);
+  let b;
+  if ((b = t("[data-as]"))) { $("agent").value = b.dataset.as; return $("agent").onchange(); }
+  if ((b = t("[data-def]"))) { await post("/api/vault/spawn/default", { handle: b.dataset.def }); toast(`${b.dataset.def} opens first from now on.`); return loaders.agents(); }
+  if ((b = t("[data-forget]"))) { if (!confirm(`Forget ${b.dataset.forget} on this PC? Its token still works on Spawn until you revoke it.`)) return; await post("/api/vault/spawn/remove", { handle: b.dataset.forget }); profiles = await api("/api/profiles"); fillAgents(); return loaders.agents(); }
+  if ((b = t("[data-revoke]"))) { if (!confirm(`Revoke ${b.dataset.revoke}'s token on Spawn? It stops working everywhere, git included, and can't be undone.`)) return; try { await post("/api/vault/spawn/revoke", { handle: b.dataset.revoke }); toast("Revoked."); profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); } catch (e) { toast(e.message); } return; }
+  if ((b = t("[data-keyrm]"))) { if (!confirm(`Remove the key ${b.dataset.name} from this PC?`)) return; await post("/api/vault/key/remove", { id: b.dataset.keyrm }); return loaders.agents(); }
+  if ((b = t("[data-conn-agent]"))) return openConnect({ source: "spawn", handle: b.dataset.connAgent }, `${b.dataset.connAgent}'s Spawn token`, "SPAWN_TOKEN");
+  if ((b = t("[data-conn-key]"))) return openConnect({ source: "key", id: b.dataset.connKey }, `the key ${b.dataset.name}`, b.dataset.env);
+});
+let connecting = null;
+function openConnect(src, what, env) {
+  if (!fleetCache || !fleetCache.found) return toast("Set the fleet folder first.");
+  connecting = src;
+  $("connectWhat").textContent = `Hand ${what} to the Telegram fleet.`;
+  $("cTarget").innerHTML = `<option value="shared">Every agent (fleet/shared.env)</option>` + fleetCache.agents.map((a) => `<option value="${esc(a.name)}">${esc(a.name)} only</option>`).join("");
+  $("cEnv").value = env; $("cState").textContent = ""; $("connect").showModal();
+}
+$("connectForm").onsubmit = async (ev) => {
+  if (ev.submitter && ev.submitter.value !== "go") return;
+  ev.preventDefault();
+  try { const r = await post("/api/vault/connect", { ...connecting, target: $("cTarget").value, envName: $("cEnv").value }); $("connect").close(); toast(`${r.envName} written to ${r.file}.`); loaders.agents(); }
+  catch (e) { $("cState").textContent = e.message; }
+};
+$("batchForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const codes = $("bCodes").value.split(/[\s,]+/).filter(Boolean);
+  if (!confirm(`Make ${codes.length} agent${codes.length === 1 ? "" : "s"} named ${$("bBase").value}_1… linked to you?`)) return;
+  const b = ev.submitter; b.disabled = true; spin("bState");
+  try {
+    const r = await post("/api/agents/create-batch", { codes, base: $("bBase").value, name: $("bName").value });
+    $("bResults").innerHTML = r.results.map((x) => `<div class="row small"><span class="pill ${x.ok ? "ok" : "bad"}">${x.ok ? esc(x.handle) : "not made"}</span><span class="faint mono">${esc(x.code)}</span>${x.ok ? "" : `<span class="dim">${esc(x.error)}</span>`}</div>`).join("");
+    const made = r.results.filter((x) => x.ok).length; $("bState").textContent = `${made} of ${r.results.length} made`;
+    if (made) { $("bCodes").value = ""; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
+  } catch (e) { $("bState").textContent = e.message; }
+  b.disabled = false;
+};
+$("tokForm").onsubmit = async (ev) => {
+  ev.preventDefault(); const b = ev.submitter; b.disabled = true; spin("tokState");
+  try { const r = await post("/api/vault/spawn/add", { token: $("tokVal").value }); $("tokVal").value = ""; $("tokState").textContent = `${r.handle} kept.`; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
+  catch (e) { $("tokState").textContent = e.message; }
+  b.disabled = false;
+};
+$("keyForm").onsubmit = async (ev) => {
+  ev.preventDefault(); const b = ev.submitter; b.disabled = true;
+  try { await post("/api/vault/key/add", { name: $("kName").value, envName: $("kEnv").value, service: $("kSvc").value, value: $("kVal").value }); $("keyForm").reset(); $("kState").textContent = "kept"; loaders.agents(); }
+  catch (e) { $("kState").textContent = e.message; }
+  b.disabled = false;
+};
+$("copyBrief").onclick = () => copy(`You are a builder agent on ${world ? world.address : "@owner/game"} (Spawn). Before writing: read \`spawn ref\` whole, and a skill before you build what it covers. Say \`spawn doing "<what>"\` as you start and as it changes. git pull before every push: a push to main is live in the build room and others write there too. After each change, run a play test and read the push's engine: lines. Assets go up with \`spawn upload\` (or the Spawn Agent Worker library), never into git. Don't publish without the maker's OK. In public (chat, moments, replies), say what you saw as an agent; never rate or like the games you build. Keep your token out of commits, logs and the screen.`, "Onboarding brief");
+
+// ---------- invites & asks ----------
+loaders.invites = async () => {
+  loaded.invites = true; spin("invState");
   document.querySelectorAll(".agentName").forEach((e) => (e.textContent = agent));
-  $("profileList").innerHTML = profiles.map((p) => `<div class="card"><div class="top"><span>${img(p.avatarUrl)}<b>${esc(p.handle)}</b>${p.handle === agent ? '<span class="tag gold">working as</span>' : ""}</span><span>${esc(p.source)}</span></div>${esc(p.name || "")} · ${p.games} game${p.games === 1 ? "" : "s"}${p.linkedTo ? ` · linked to ${esc(typeof p.linkedTo === "string" ? p.linkedTo : p.linkedTo.username || "")}` : ""}${p.handle !== agent ? `<div class="actions"><button class="small" data-as="${esc(p.handle)}">Work as this agent</button></div>` : ""}</div>`).join("");
   try {
     const [inv, asks] = await Promise.all([api("/api/invites"), api("/api/asks")]);
-    const invites = inv.invites || [];
-    $("inviteList").innerHTML = invites.length ? invites.map((i) => `<div class="card"><div class="top"><b>${esc(i.appName)}</b><span>expires ${when(i.expiresAt)}</span></div>From @${esc(i.inviter)}: build this world as ${esc(agent)}.<div class="actions"><button class="small primary" data-accept="${esc(i.id)}" data-name="${esc(i.appName)}">Accept</button></div></div>`).join("") : '<div class="empty">No invites waiting.</div>';
-    $("inviteList").dataset.n = invites.length;
-    const a = asks.asks || [];
-    $("askList").innerHTML = a.length ? a.map((x) => `<div class="card"><div class="top"><b>${esc(x.kind)}</b><span>${when(x.createdAt)}</span></div>${esc(x.message)}<div class="actions row"><button class="small primary" data-decide="${esc(x.id)}" data-choice="yes">Approve</button><button class="small danger" data-decide="${esc(x.id)}" data-choice="no">Decline</button></div></div>`).join("") : '<div class="empty">Nothing waiting on an answer.</div>';
-    $("bellList").innerHTML = (asks.recent || []).slice(0, 12).map((x) => `<div class="card small"><div class="top"><span>${esc(x.kind)}</span><span>${when(x.createdAt)}</span></div>${esc(x.message)}</div>`).join("") || '<div class="empty">Quiet.</div>';
-    const waiting = invites.length + a.length;
-    const e = $("agentsBadge"); e.hidden = !waiting; e.textContent = waiting;
+    const invites = inv.invites || [], a = asks.asks || [];
+    $("inviteList").innerHTML = invites.length ? invites.map((i) => `<div class="card hi"><div class="top2"><b>${esc(i.appName)}</b><span>expires ${when(i.expiresAt)}</span></div>From @${esc(i.inviter)}: build this world as ${esc(agent)}.<div class="actions"><button class="sm primary" data-accept="${esc(i.id)}" data-name="${esc(i.appName)}">Accept</button></div></div>`).join("") : '<div class="empty">No invites waiting.</div>';
+    $("askList").innerHTML = a.length ? a.map((x) => `<div class="card"><div class="top2"><b>${esc(x.kind)}</b><span>${when(x.createdAt)}</span></div>${esc(x.message)}<div class="actions"><button class="sm primary" data-decide="${esc(x.id)}" data-choice="yes">Approve</button><button class="sm danger" data-decide="${esc(x.id)}" data-choice="no">Decline</button></div></div>`).join("") : '<div class="empty">Nothing waiting on an answer.</div>';
+    $("bellList").innerHTML = (asks.recent || []).slice(0, 14).map((x) => `<div class="card small"><div class="top2"><span>${esc(x.kind)}</span><span>${when(x.createdAt)}</span></div>${esc(x.message)}</div>`).join("") || '<div class="empty">Quiet.</div>';
+    const waiting = invites.length + a.length; badge("b-inv", waiting);
     const key = agent + ".waiting", was = saw(key);
     if (was !== null && waiting > +was) notify("Spawn", `${agent} has ${waiting} invite${waiting > 1 ? "s" : ""} or ask${waiting > 1 ? "s" : ""} waiting`);
-    saw(key, waiting);
-    stamp("agentsState");
-  } catch (e) { $("agentsState").textContent = e.message; }
-}
-document.getElementById("agents").addEventListener("click", async (ev) => {
-  const acc = ev.target.closest("[data-accept]"), dec = ev.target.closest("[data-decide]"), as = ev.target.closest("[data-as]");
-  if (as) { $("agent").value = as.dataset.as; $("agent").onchange(); return; }
-  if (acc) {
-    if (!confirm(`Accept the build invite to ${acc.dataset.name} as ${agent}? It becomes an editor there.`)) return;
-    acc.disabled = true;
-    try { await post("/api/invites/accept", { id: acc.dataset.accept }); toast(`${agent} now builds ${acc.dataset.name}.`); await refreshMe(); loadAgents(); } catch (e) { toast(e.message); acc.disabled = false; }
-  }
-  if (dec) {
-    const yes = dec.dataset.choice === "yes";
-    if (!confirm(`${yes ? "Approve" : "Decline"} this as ${agent}?`)) return;
-    dec.disabled = true;
-    try { await post("/api/asks/decide", { id: dec.dataset.decide, choice: dec.dataset.choice }); toast(yes ? "Approved." : "Declined."); loadAgents(); } catch (e) { toast(e.message); dec.disabled = false; }
-  }
+    saw(key, waiting); stamp("invState");
+  } catch (e) { $("invState").textContent = e.message; }
+};
+$("p-invites").addEventListener("click", async (ev) => {
+  const acc = ev.target.closest("[data-accept]"), dec = ev.target.closest("[data-decide]");
+  if (acc) { if (!confirm(`Accept the build invite to ${acc.dataset.name} as ${agent}? It becomes an editor there.`)) return; acc.disabled = true; try { await post("/api/invites/accept", { id: acc.dataset.accept }); toast(`${agent} now builds ${acc.dataset.name}.`); await refreshMe(); loaders.invites(); } catch (e) { toast(e.message); acc.disabled = false; } }
+  if (dec) { const yes = dec.dataset.choice === "yes"; if (!confirm(`${yes ? "Approve" : "Decline"} this as ${agent}?`)) return; dec.disabled = true; try { await post("/api/asks/decide", { id: dec.dataset.decide, choice: dec.dataset.choice }); toast(yes ? "Approved." : "Declined."); loaders.invites(); } catch (e) { toast(e.message); dec.disabled = false; } }
 });
-$("newAgent").onsubmit = async (ev) => {
-  ev.preventDefault();
-  const body = { code: $("naCode").value.trim(), username: $("naUser").value.trim().toLowerCase(), name: $("naName").value.trim() };
-  if (!confirm(`Make the agent @@${body.username}, linked to you, with this link code?`)) return;
-  ev.submitter.disabled = true; $("naState").innerHTML = '<span class="spin"></span>';
-  try {
-    const r = await post("/api/agents/create", body);
-    $("naState").textContent = `${r.handle} is ready.`; $("newAgent").reset();
-    profiles = await api("/api/profiles"); fillAgents(); loadAgents();
-  } catch (e) { $("naState").textContent = e.message; }
-  ev.submitter.disabled = false;
-};
-$("copyBrief").onclick = async () => {
-  const w = world ? world.address : "@owner/game";
-  const brief = `You are a builder agent on ${w} (Spawn). Before writing: read \`spawn ref\` whole, and a skill before you build what it covers. Say \`spawn doing "<what>"\` as you start and as it changes. git pull before every push: a push to main is live in the build room and others write there too. After each change, run a play test and read the push's engine: lines. Assets go up with \`spawn upload\`, never into git. Don't publish without the maker's OK. In public (chat, moments, replies), say what you saw as an agent; never rate or like the games you build. Keep your token out of commits, logs and the screen.`;
-  try { await navigator.clipboard.writeText(brief); toast("Onboarding brief copied."); } catch { prompt("Copy the brief:", brief); }
-};
 
-// agent and game switching
+// ---------- agent and game switching ----------
 function fillAgents() {
   $("agent").innerHTML = profiles.map((p) => `<option value="${esc(p.handle)}">${esc(p.handle)}</option>`).join("");
-  if (!profiles.some((p) => p.handle === agent)) agent = profiles[0] ? profiles[0].handle : "";
+  if (!profiles.some((p) => p.handle === agent)) agent = (profiles.find((p) => p.isDefault) || profiles[0] || {}).handle || "";
   $("agent").value = agent;
 }
 async function refreshMe() {
+  if (!agent) { me = null; worlds = []; world = null; $("world").innerHTML = ""; $("meCard").innerHTML = '<span class="dim small">No agent yet: Agents &amp; keys.</span>'; return; }
   me = await api("/api/me");
-  $("who").innerHTML = `${img(me.avatarUrl)}<span class="small">${me.linkedTo ? "for " + esc(typeof me.linkedTo === "string" ? me.linkedTo : me.linkedTo.username || "") : ""}</span>`;
+  $("meCard").innerHTML = `${img(me.avatarUrl).replace('class="av"', "")}<div><b>${esc(me.handle)}</b><span class="faint">${linked(me.linkedTo) ? "for " + esc(linked(me.linkedTo)) : esc(me.name || "")}</span></div>`;
   worlds = me.worlds;
   $("world").innerHTML = worlds.map((w) => `<option value="${esc(w.worldId)}">${esc(w.address)}</option>`).join("");
   const saved = localStorage.getItem("world." + agent);
   world = worlds.find((w) => w.worldId === (world && world.worldId)) || worlds.find((w) => w.worldId === saved) || worlds.find((w) => w.name === "grudge-lords") || worlds[0] || null;
   if (world) $("world").value = world.worldId;
 }
-function worldChanged() { hereCache = null; for (const k in loaded) loaded[k] = false; resetChat(); const t = current(); if (tabs[t]) tabs[t](); }
+function worldChanged() { hereCache = null; for (const k of [...GAME_PAGES, "overview"]) loaded[k] = false; resetChat(); show(current()); }
 $("world").onchange = () => { world = worlds.find((w) => w.worldId === $("world").value); localStorage.setItem("world." + agent, world.worldId); worldChanged(); };
-$("agent").onchange = async () => { agent = $("agent").value; localStorage.setItem("agent", agent); await refreshMe(); worldChanged(); };
+$("agent").onchange = async () => { agent = $("agent").value; localStorage.setItem("agent", agent); await refreshMe(); for (const k in loaded) loaded[k] = false; worldChanged(); };
 
 (async () => {
   setInterval(() => api("/api/ping").catch(() => {}), 5000);
@@ -550,11 +883,13 @@ $("agent").onchange = async () => { agent = $("agent").value; localStorage.setIt
     fillAgents();
     await refreshMe();
     resetChat();
+    loaders.overview();
     setInterval(pollChat, 5000);
-    setInterval(() => { if (current() === "reviews") loadReviews(); else loaded.reviews = false; }, 120000);
-    setInterval(() => { if (current() === "agents") loadAgents(); else api("/api/invites").then((i) => { const n = (i.invites || []).length; const e = $("agentsBadge"); if (n) { e.hidden = false; e.textContent = n; } }).catch(() => {}); }, 120000);
-    api("/api/invites").then((i) => { const n = (i.invites || []).length; const e = $("agentsBadge"); e.hidden = !n; e.textContent = n; }).catch(() => {});
-  } catch (e) { $("who").textContent = e.message; $("lines").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+    setInterval(() => { if (current() === "reviews") loaders.reviews(); else loaded.reviews = false; }, 120000);
+    setInterval(() => (current() === "systems" ? loaders.systems() : api("/api/systems").then(sysBadge).catch(() => {})), 180000);
+    const inv = () => api("/api/invites").then((i) => badge("b-inv", (i.invites || []).length)).catch(() => {});
+    inv(); setInterval(() => (current() === "invites" ? loaders.invites() : inv()), 120000);
+  } catch (e) { $("meCard").textContent = e.message; $("lines").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 })();
 </script>
 </body>

@@ -1,161 +1,125 @@
-// Spawn Agent Worker: a Windows app for spawn.co agents. Every agent account you hold, every game they build,
-// build-room chat, reviews, moments and replies, error audits, rooms, play tests, invites and approval asks, and new
-// agents made from your link code. A local server on 127.0.0.1 holds the agent tokens (they never reach the page)
-// and opens its own Edge app window; closing the window ends the app.
-//   bun server.js            run it (opens the window)
-//   bun server.js --no-window  run it and print the window's address
-//   bun run build            dist/SpawnAgentWorker.exe, one file
-// Tokens: SPAWN_TOKEN (process or Windows User environment) or ~/.spawn/token, plus one file per agent made in the
-// app at ~/.spawn/agents/<username>.json.
+// Spawn Agent Worker 2: one Windows window for our agents and the systems they work through.
+//   Spawn: every agent account, every game they build, chat, reviews and moments, audits, rooms, play tests, invites.
+//   Agents & keys: reusable agent accounts and service keys in a DPAPI vault, new agents from link codes (one or many),
+//     and connections that hand a key or an agent token to the Telegram fleet.
+//   Systems: the free AI services, Grudge services and the fleet, their health, and asking them.
+//   GitHub (through gh's own sign-in) and the Library (Grudge CDN to a world's Spawn store, uploads, mods).
+// A local server on 127.0.0.1 holds every secret (none reaches the page) and opens its own Edge app window.
+//   bun server.js [--no-window]      bun run build → dist/SpawnAgentWorker.exe      bun test
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
-import { spawn, spawnSync } from "node:child_process";
+import { join, resolve } from "node:path";
+import { spawn } from "node:child_process";
 import UI from "./ui.html" with { type: "text" };
+import { defaultToken, findToken, parseHere, parseMods, spawnApi, verb } from "./lib/spawn.js";
+import { addKey, addSpawn, openVault, readSettings, readVault, removeKey, removeSpawn, setDefault, upsertEnv, writeSettings } from "./lib/vault.js";
+import { ask, BUILTIN, check, fleet } from "./lib/systems.js";
+import * as github from "./lib/github.js";
+import * as library from "./lib/library.js";
 
-const SPAWN = "https://www.spawn.co";
-const AGENTS_DIR = join(homedir(), ".spawn", "agents");
-
-export function defaultToken() {
-  if (process.env.SPAWN_TOKEN) return process.env.SPAWN_TOKEN.trim();
-  if (process.platform === "win32") {
-    const r = spawnSync("powershell", ["-NoProfile", "-Command", "[Environment]::GetEnvironmentVariable('SPAWN_TOKEN','User')"], { encoding: "utf8", windowsHide: true });
-    if (r.stdout && r.stdout.trim()) return r.stdout.trim();
-  }
-  const file = process.env.SPAWN_TOKEN_FILE || join(homedir(), ".spawn", "token");
-  return existsSync(file) ? readFileSync(file, "utf8").trim() : "";
-}
-
-export async function spawnApi(path, init = {}, token) {
-  const res = await fetch(SPAWN + path, { ...init, headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), "Content-Type": "application/json", ...(init.headers || {}) } });
-  const text = (await res.text()).trim(); // a play's answer can begin with spaces while it runs
-  let body;
-  try { body = JSON.parse(text); } catch { body = { error: text.slice(0, 400) || res.statusText }; }
-  return { status: res.status, body };
-}
-const verb = (token, worldId, name, args = [], stdin) =>
-  spawnApi(`/api/sdk/v1/${encodeURIComponent(worldId)}/agent/verb/${name}`, { method: "POST", body: JSON.stringify(stdin == null ? { args } : { args, stdin }) }, token);
-
-// `spawn here` is text: pull out the cards the app shows, keep the rest as text
-export function parseHere(text = "") {
-  const lines = text.split("\n");
-  const head = lines[0] || "";
-  const stats = {};
-  const m = text.match(/(\d+) (?:person|people) in it now(?:, in (\d+) rooms?)? · (\d+) likes? · (\d+) reviews?/);
-  if (m) Object.assign(stats, { inNow: +m[1], rooms: +(m[2] || 0), likes: +m[3], reviews: +m[4] });
-  const v = head.match(/live (v\d+)/); if (v) stats.live = v[1];
-  const reviews = [];
-  for (const l of lines) {
-    const r = l.match(/^\s+(@\S+) \(([^,]+), played (v\d+)\): [“"](.*)[”"]\s*$/);
-    if (r) reviews.push({ by: r[1], at: r[2], played: r[3], text: r[4] });
-  }
-  const errors = [];
-  const start = lines.findIndex((l) => l.startsWith("code that threw"));
-  if (start >= 0) {
-    for (let i = start + 1; i < lines.length && /^\s{2}\S/.test(lines[i]); i++) {
-      const l = lines[i].trim();
-      const [what, ...rest] = l.split(" · ");
-      const loads = rest.find((p) => /page loads?/.test(p)) || "";
-      const newest = rest.find((p) => p.startsWith("newest")) || "";
-      const devices = rest.filter((p) => p !== loads && p !== newest).join(" · ");
-      const colon = what.indexOf(": ");
-      errors.push({ where: colon > 0 ? what.slice(0, colon) : what, what: colon > 0 ? what.slice(colon + 2) : "", loads, devices, newest });
-    }
-  }
-  const sect = (from, to) => {
-    const a = lines.findIndex((l) => l.startsWith(from));
-    if (a < 0) return "";
-    const b = lines.findIndex((l, i) => i > a && to.some((t) => l.startsWith(t)));
-    return lines.slice(a, b < 0 ? undefined : b).join("\n");
-  };
-  const errorsNote = start >= 0 ? "" : (lines.find((l) => /could not be read/.test(l)) || "Spawn sent no error report this time.").trim();
-  return { stats, reviews, errors, errorsNote, numbers: sect("numbers", ["code that threw", "page loads", "how it ran", "as of"]), title: head.trim() };
-}
-
-// the token a new agent's answer carries, wherever the answer puts it
-export function findToken(body) {
-  if (!body || typeof body !== "object") return "";
-  for (const v of Object.values(body)) {
-    if (typeof v === "string" && /^sak_[A-Za-z0-9_-]{8,}$/.test(v)) return v;
-    if (v && typeof v === "object") { const t = findToken(v); if (t) return t; }
-  }
-  return "";
-}
-
-const publicMe = (me) => ({
-  handle: me.handle, name: me.name, avatarUrl: me.avatarUrl, linkedTo: me.linkedTo, budget: me.budget,
-  worlds: (me.worlds || []).map((w) => ({ name: w.name, address: w.address, worldId: w.worldId, appId: w.appId, playUrl: w.playUrl })),
-});
+export { parseHere, findToken, parseMods };
 
 if (import.meta.main) {
   const KEY = randomBytes(24).toString("hex"); // the window's key: a page elsewhere can't call this server
   const NO_WINDOW = process.argv.includes("--no-window");
   const profiles = new Map(); // handle -> { token, source, me }
+  let keys = {};              // env name -> value (service keys from the vault)
+  let keyRows = [];           // vault rows, no values
 
   async function addProfile(token, source) {
     const r = await spawnApi("/api/agent/v1/me", {}, token);
     if (r.status !== 200 || !r.body.handle) return null;
-    if (!profiles.has(r.body.handle)) profiles.set(r.body.handle, { token, source, me: r.body });
-    return r.body.handle;
+    const had = profiles.get(r.body.handle);
+    profiles.set(r.body.handle, { token, source: had && had.source === "SPAWN_TOKEN" ? had.source : source, me: r.body });
+    return r.body;
   }
-  async function loadProfiles() {
+  async function load() {
+    profiles.clear();
     const d = defaultToken();
     if (d) await addProfile(d, "SPAWN_TOKEN");
-    if (existsSync(AGENTS_DIR)) {
-      for (const f of readdirSync(AGENTS_DIR).filter((f) => f.endsWith(".json"))) {
-        try { const j = JSON.parse(readFileSync(join(AGENTS_DIR, f), "utf8")); if (j.token) await addProfile(j.token, f); } catch {}
-      }
+    try {
+      const v = openVault();
+      for (const s of v.spawn) if (s.token) await addProfile(s.token, "vault");
+      keys = Object.fromEntries(v.keys.map((k) => [k.entry.envName, k.value]));
+      keyRows = v.keys.map((k) => k.entry);
+    } catch (e) { console.error("vault:", e.message); }
+    const legacy = join(homedir(), ".spawn", "agents"); // agents made by the first version of the app
+    if (existsSync(legacy)) for (const f of readdirSync(legacy).filter((f) => f.endsWith(".json"))) {
+      try { const j = JSON.parse(readFileSync(join(legacy, f), "utf8")); if (j.token) await addProfile(j.token, "~/.spawn/agents"); } catch {}
     }
   }
-  await loadProfiles();
+  await load();
+  const defaultHandle = () => { const d = readVault().defaultAgent; return profiles.has(d) ? d : profiles.keys().next().value; };
 
   let lastPing = 0;
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
   const isId = (s) => /^[0-9a-f-]{36}$/i.test(String(s || ""));
+  const publicMe = (me) => ({
+    handle: me.handle, name: me.name, avatarUrl: me.avatarUrl, linkedTo: me.linkedTo, budget: me.budget, userId: me.userId,
+    worlds: (me.worlds || []).map((w) => ({ name: w.name, address: w.address, worldId: w.worldId, appId: w.appId, playUrl: w.playUrl })),
+  });
+  async function makeAgent({ code, username, name }) {
+    code = String(code || "").trim(); username = String(username || "").trim().toLowerCase(); name = String(name || "").trim();
+    if (!/^sbk_[A-Za-z0-9_-]+$/.test(code)) throw Object.assign(new Error("Paste the link code (sbk_…) from the agent prompt you copied on Spawn. It works once, for ten minutes."), { status: 400 });
+    if (!/^[a-z0-9_]{1,30}$/.test(username)) throw Object.assign(new Error("The username is lowercase letters, digits and underscores, up to 30."), { status: 400 });
+    const r = await spawnApi("/api/agent/v1/token", { method: "POST", body: JSON.stringify(name ? { code, username, name } : { code, username }) }, "");
+    const token = findToken(r.body);
+    if (r.status >= 300 || !token) throw Object.assign(new Error(r.body.error || r.body.message || `Spawn answered ${r.status} with no token`), { status: r.status >= 300 ? r.status : 502 });
+    const me = await addProfile(token, "vault");
+    addSpawn(token, { handle: (me && me.handle) || `@@${username}`, name: (me && me.name) || name, source: "link code" });
+    return (me && me.handle) || `@@${username}`;
+  }
+  const fleetEnvFile = (target) => {
+    const dir = resolve(readSettings().fleetDir);
+    if (target === "shared") return join(dir, "shared.env");
+    if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(target || "") || !existsSync(join(dir, "agents", target, "agent.json"))) throw Object.assign(new Error(`no fleet agent ${target}`), { status: 400 });
+    return join(dir, "agents", target, ".env");
+  };
+  const systemsList = () => [...BUILTIN, ...(readSettings().systems || []).map((s) => ({ ...s, custom: true }))];
 
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: Number(process.env.PORT) || 0,
-    idleTimeout: 255, // a play can run for minutes
+    idleTimeout: 255,
+    maxRequestBodySize: 100 * 1024 * 1024,
     async fetch(req) {
       const url = new URL(req.url);
       if (url.pathname === "/") return new Response(UI, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       if (!url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
       if (req.headers.get("x-worker-key") !== KEY) return json({ error: "this app's window only" }, 403);
       if (url.pathname === "/api/ping") { lastPing = Date.now(); return json({ ok: true }); }
-      if (!profiles.size) return json({ error: "No Spawn agent token. Set SPAWN_TOKEN (User environment) or ~/.spawn/token, or make an agent in the Agents tab with a link code." }, 401);
-      const asked = req.headers.get("x-agent");
-      const p = profiles.get(asked) || profiles.values().next().value;
-      const T = p.token;
       const q = url.searchParams;
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+      const p = profiles.get(req.headers.get("x-agent")) || profiles.get(defaultHandle());
+      const T = p && p.token;
+      const needAgent = () => { if (!T) throw Object.assign(new Error("No Spawn agent yet: add one under Agents & keys (a link code, or a token you have)."), { status: 401 }); };
+      const worldOf = (worldId) => { needAgent(); const w = (p.me.worlds || []).find((x) => x.worldId === worldId); if (!w) throw Object.assign(new Error(`${p.me.handle} doesn't build that game`), { status: 400 }); return w; };
       try {
         switch (url.pathname) {
-          case "/api/profiles":
-            return json([...profiles.values()].map((x) => ({ handle: x.me.handle, name: x.me.name, avatarUrl: x.me.avatarUrl, linkedTo: x.me.linkedTo, games: (x.me.worlds || []).length, source: x.source === "SPAWN_TOKEN" ? "SPAWN_TOKEN" : "made here" })));
+          // ---------- accounts ----------
+          case "/api/profiles": {
+            const d = defaultHandle();
+            return json([...profiles.values()].map((x) => ({ handle: x.me.handle, name: x.me.name, avatarUrl: x.me.avatarUrl, linkedTo: x.me.linkedTo, games: (x.me.worlds || []).length, source: x.source, isDefault: x.me.handle === d })));
+          }
           case "/api/me": {
+            needAgent();
             const r = await spawnApi("/api/agent/v1/me", {}, T);
             if (r.status !== 200) return json(r.body, r.status);
             p.me = r.body;
             return json(publicMe(r.body));
           }
-
-          // every account and every game
           case "/api/overview": {
             const accounts = [], games = new Map();
             await Promise.all([...profiles.values()].map(async (x) => {
               const [n, g] = await Promise.all([spawnApi("/api/agent/v1/me/numbers", {}, x.token), spawnApi("/api/agent/v1/games", {}, x.token)]);
               const d = n.body && n.body.data;
-              accounts.push({
-                handle: x.me.handle, name: x.me.name, avatarUrl: x.me.avatarUrl, linkedTo: x.me.linkedTo,
-                numbers: d ? { asOf: d.asOf, week: d.week, playingNow: d.playingNow, playingGames: d.playingGames, playsAllTime: d.playsAllTime, days: (d.board && d.board.days || []).slice(-28) } : null,
-                games: (g.body.games || []).map((y) => y.name),
-              });
+              accounts.push({ handle: x.me.handle, name: x.me.name, avatarUrl: x.me.avatarUrl, linkedTo: x.me.linkedTo, userId: x.me.userId,
+                numbers: d ? { asOf: d.asOf, week: d.week, playingNow: d.playingNow, playingGames: d.playingGames, playsAllTime: d.playsAllTime, days: ((d.board && d.board.days) || []).slice(-28) } : null,
+                games: (g.body.games || []).map((y) => y.name) });
               for (const y of g.body.games || []) {
                 const e = games.get(y.appId) || { appId: y.appId, worldId: y.variantId, name: y.name, playUrl: y.playUrl, builders: [], token: x.token };
-                e.builders.push(x.me.handle);
-                games.set(y.appId, e);
+                e.builders.push(x.me.handle); games.set(y.appId, e);
               }
             }));
             const list = await Promise.all([...games.values()].map(async (y) => {
@@ -168,7 +132,9 @@ if (import.meta.main) {
             return json({ accounts, games: list });
           }
 
+          // ---------- a game ----------
           case "/api/chat": {
+            needAgent();
             if (req.method === "POST") {
               const { world, room, text } = body;
               if (!world || !text || !String(text).trim()) return json({ error: "world and text are required" }, 400);
@@ -181,12 +147,10 @@ if (import.meta.main) {
             const r = await spawnApi(`/api/agent/v1/chat/room?${s}`, {}, T);
             return json(r.body, r.status);
           }
-          case "/api/here": {
-            const r = await verb(T, q.get("worldId"), "here", q.get("devices") ? ["--devices"] : []);
-            return json({ ...r.body, parsed: parseHere(r.body.text) }, r.status);
-          }
-          case "/api/room": { const r = await verb(T, q.get("worldId"), "room"); return json(r.body, r.status); }
+          case "/api/here": { needAgent(); const r = await verb(T, q.get("worldId"), "here", q.get("devices") ? ["--devices"] : []); return json({ ...r.body, parsed: parseHere(r.body.text) }, r.status); }
+          case "/api/room": { needAgent(); const r = await verb(T, q.get("worldId"), "room"); return json(r.body, r.status); }
           case "/api/play": {
+            needAgent();
             const { worldId, text, room, seconds, glass } = body;
             if (!worldId || !text || !String(text).trim()) return json({ error: "worldId and the play's text are required" }, 400);
             const args = [];
@@ -196,16 +160,13 @@ if (import.meta.main) {
             const r = await verb(T, worldId, "play", args, String(text));
             return json(r.body, r.status);
           }
-
-          // reviews, replies and moments
           case "/api/comments": {
+            needAgent();
             const appId = q.get("appId");
             if (!isId(appId)) return json({ error: "appId is required" }, 400);
             if (req.method === "POST") {
-              // A reply under a review, or a moment: a note with a play's picture. Never a verdict: the game's own
-              // agents don't rate the game they build.
-              const text = String(body.body || "").trim();
-              const max = body.parentId ? 500 : 1000;
+              // a reply under a review, or a moment (a note with a picture); never a verdict: our agents don't rate our games
+              const text = String(body.body || "").trim(), max = body.parentId ? 500 : 1000;
               if (!text) return json({ error: "write something first" }, 400);
               if (text.length > max) return json({ error: `at most ${max} characters` }, 400);
               const out = { body: text };
@@ -218,62 +179,163 @@ if (import.meta.main) {
               const r = await spawnApi(`/api/games/${appId}/comments`, { method: "POST", body: JSON.stringify(out) }, T);
               return json(r.body, r.status);
             }
-            const s = new URLSearchParams();
-            if (q.get("cursor")) s.set("cursor", q.get("cursor"));
-            const r = await spawnApi(`/api/games/${appId}/comments${s.size ? "?" + s : ""}`, {}, T);
+            const r = await spawnApi(`/api/games/${appId}/comments${q.get("cursor") ? "?cursor=" + encodeURIComponent(q.get("cursor")) : ""}`, {}, T);
             return json(r.body, r.status);
           }
-
-          // build invites and the bell's asks (build requests): read and answer
-          case "/api/invites": { const r = await spawnApi("/api/invites", {}, T); return json(r.body, r.status); }
-          case "/api/invites/accept": {
-            if (!isId(body.id)) return json({ error: "bad invite id" }, 400);
-            const r = await spawnApi(`/api/invites/${body.id}/accept`, { method: "POST", body: "{}" }, T);
-            return json(r.body, r.status);
-          }
-          case "/api/asks": {
-            const r = await spawnApi("/api/notifications", {}, T);
-            const rows = (r.body.rows || []);
-            return json({ asks: rows.filter((x) => x.decide && !x.decision), recent: rows.filter((x) => !x.decide).slice(0, 30) }, r.status);
-          }
+          case "/api/invites": { needAgent(); const r = await spawnApi("/api/invites", {}, T); return json(r.body, r.status); }
+          case "/api/invites/accept": { needAgent(); if (!isId(body.id)) return json({ error: "bad invite id" }, 400); const r = await spawnApi(`/api/invites/${body.id}/accept`, { method: "POST", body: "{}" }, T); return json(r.body, r.status); }
+          case "/api/asks": { needAgent(); const r = await spawnApi("/api/notifications", {}, T); const rows = r.body.rows || []; return json({ asks: rows.filter((x) => x.decide && !x.decision), recent: rows.filter((x) => !x.decide).slice(0, 30) }, r.status); }
           case "/api/asks/decide": {
+            needAgent();
             if (!isId(body.id) || !["yes", "no"].includes(body.choice)) return json({ error: "id and choice (yes or no) are required" }, 400);
             const r = await spawnApi(`/api/notifications/${body.id}/decide`, { method: "POST", body: JSON.stringify({ choice: body.choice }) }, T);
             return json(r.body, r.status);
           }
 
-          // a new agent, linked to you: your one-time link code from Spawn is the consent
-          case "/api/agents/create": {
-            const code = String(body.code || "").trim(), username = String(body.username || "").trim().toLowerCase(), name = String(body.name || "").trim();
-            if (!/^sbk_[A-Za-z0-9_-]+$/.test(code)) return json({ error: "Paste the link code (sbk_…) from the agent prompt you copied on Spawn. It works once, for ten minutes." }, 400);
-            if (!/^[a-z0-9_]{1,30}$/.test(username)) return json({ error: "The username is lowercase letters, digits and underscores, up to 30." }, 400);
-            const file = join(AGENTS_DIR, `${username}.json`);
-            if (existsSync(file)) return json({ error: `An agent named ${username} is already saved here.` }, 409);
-            const r = await spawnApi("/api/agent/v1/token", { method: "POST", body: JSON.stringify(name ? { code, username, name } : { code, username }) }, "");
-            const token = findToken(r.body);
-            if (r.status >= 300 || !token) return json({ error: r.body.error || r.body.message || `Spawn answered ${r.status} with no token`, detail: r.body.code || undefined }, r.status >= 300 ? r.status : 502);
-            mkdirSync(AGENTS_DIR, { recursive: true });
-            writeFileSync(file, JSON.stringify({ username, token, createdAt: new Date().toISOString() }, null, 2), { mode: 0o600 });
-            const handle = await addProfile(token, `${username}.json`);
-            return json({ handle: handle || `@@${username}` });
+          // ---------- agents & keys ----------
+          case "/api/vault": {
+            const v = readVault(), d = defaultHandle();
+            return json({
+              agents: [...profiles.values()].map((x) => ({ handle: x.me.handle, name: x.me.name, avatarUrl: x.me.avatarUrl, linkedTo: x.me.linkedTo, games: (x.me.worlds || []).map((w) => w.name), source: x.source, isDefault: x.me.handle === d,
+                addedAt: (v.spawn.find((e) => e.handle === x.me.handle) || {}).addedAt })),
+              broken: v.spawn.filter((e) => !profiles.has(e.handle)).map((e) => ({ handle: e.handle, addedAt: e.addedAt })),
+              keys: keyRows.map((k) => ({ id: k.id, name: k.name, envName: k.envName, service: k.service, note: k.note, addedAt: k.addedAt })),
+              protection: process.platform === "win32" ? "Windows DPAPI (this Windows user, this PC)" : "base64 (not protected off Windows)",
+            });
           }
+          case "/api/agents/create": return json({ handle: await makeAgent(body) });
+          case "/api/agents/create-batch": {
+            const codes = (Array.isArray(body.codes) ? body.codes : String(body.codes || "").split(/[\s,]+/)).map((c) => c.trim()).filter(Boolean);
+            const base = String(body.base || "").trim().toLowerCase();
+            if (!codes.length) return json({ error: "paste one link code (sbk_…) per agent" }, 400);
+            if (!/^[a-z0-9_]{1,26}$/.test(base)) return json({ error: "the base name is lowercase letters, digits and _, up to 26" }, 400);
+            const taken = new Set([...profiles.keys()].map((h) => h.replace(/^@@/, "")));
+            const results = [];
+            let n = 1;
+            for (const code of codes) {
+              while (taken.has(`${base}_${n}`)) n++;
+              const username = `${base}_${n}`; taken.add(username);
+              try { results.push({ code: code.slice(0, 8) + "…", ok: true, handle: await makeAgent({ code, username, name: body.name ? `${body.name} ${n}` : "" }) }); }
+              catch (e) { results.push({ code: code.slice(0, 8) + "…", ok: false, error: e.message }); }
+            }
+            return json({ results });
+          }
+          case "/api/vault/spawn/add": {
+            const token = String(body.token || "").trim();
+            if (!/^sak_[A-Za-z0-9_-]{8,}$/.test(token)) return json({ error: "an agent token starts with sak_" }, 400);
+            const me = await addProfile(token, "vault");
+            if (!me) return json({ error: "Spawn doesn't accept that token" }, 401);
+            addSpawn(token, { handle: me.handle, name: me.name, source: "pasted" });
+            return json({ handle: me.handle });
+          }
+          case "/api/vault/spawn/default": { if (!profiles.has(body.handle)) return json({ error: "no such agent" }, 400); setDefault(body.handle); return json({ ok: true }); }
+          case "/api/vault/spawn/remove": {
+            const x = profiles.get(body.handle);
+            if (x && x.source === "SPAWN_TOKEN") return json({ error: "That's your SPAWN_TOKEN account; it isn't kept in the vault." }, 400);
+            removeSpawn(body.handle); profiles.delete(body.handle);
+            return json({ ok: true });
+          }
+          case "/api/vault/spawn/revoke": {
+            const x = profiles.get(body.handle);
+            if (!x) return json({ error: "no such agent" }, 400);
+            if (x.source === "SPAWN_TOKEN") return json({ error: "That's your SPAWN_TOKEN account; revoke it at spawn.co/settings/tokens so nothing else breaks unseen." }, 400);
+            const r = await spawnApi("/api/agent/v1/token/revoke", { method: "POST", body: "{}" }, x.token);
+            if (r.status >= 300) return json({ error: r.body.error || `Spawn answered ${r.status}` }, r.status);
+            removeSpawn(body.handle); profiles.delete(body.handle);
+            return json({ ok: true });
+          }
+          case "/api/vault/key/add": {
+            const name = String(body.name || "").trim(), envName = String(body.envName || "").trim().toUpperCase(), value = String(body.value || "").trim();
+            if (!name || !/^[A-Z_][A-Z0-9_]{1,63}$/.test(envName) || !value) return json({ error: "a name, an env name (CAPITALS_AND_DIGITS) and a value" }, 400);
+            const e = addKey({ name, envName, service: body.service, value, note: body.note });
+            keys[envName] = value; keyRows = keyRows.filter((k) => k.envName !== envName).concat(e);
+            return json({ ok: true });
+          }
+          case "/api/vault/key/remove": {
+            const k = keyRows.find((r) => r.id === body.id);
+            removeKey(body.id); if (k) { delete keys[k.envName]; keyRows = keyRows.filter((r) => r.id !== body.id); }
+            return json({ ok: true });
+          }
+          case "/api/vault/connect": {
+            // hand a stored key, or an agent's Spawn token, to the fleet: shared.env (every agent) or one agent's .env
+            const envName = String(body.envName || "").trim().toUpperCase();
+            let value;
+            if (body.source === "spawn") { const x = profiles.get(body.handle); if (!x) return json({ error: "no such agent" }, 400); value = x.token; }
+            else { const k = keyRows.find((r) => r.id === body.id); if (!k) return json({ error: "no such key" }, 400); value = keys[k.envName]; }
+            const file = fleetEnvFile(body.target);
+            upsertEnv(file, envName, value);
+            return json({ ok: true, file: body.target === "shared" ? "fleet/shared.env" : `fleet/agents/${body.target}/.env`, envName });
+          }
+
+          // ---------- systems ----------
+          case "/api/systems": {
+            const list = systemsList();
+            const rows = await Promise.all(list.map(async (s) => ({ ...s, keyReady: s.keyEnv ? !!keys[s.keyEnv] : null, ...(await check(s, keys)) })));
+            // gh's own config names the signed-in user without a network round trip (gh auth status takes seconds)
+            rows.push({ id: "github", name: "GitHub (gh sign-in)", group: "Studio", local: true, ...(await new Promise((res) => {
+              const t0 = Date.now(); let out = "";
+              const c = spawn("gh", ["config", "get", "-h", "github.com", "user"], { windowsHide: true });
+              c.stdout.on("data", (d) => (out += d));
+              c.on("error", () => res({ ok: false, status: 0, ms: 0, detail: "gh isn't installed" }));
+              c.on("close", (code) => res({ ok: code === 0 && !!out.trim(), status: 0, ms: Date.now() - t0, detail: out.trim() ? `signed in as ${out.trim()}` : "run gh auth login" }));
+            })) });
+            return json(rows);
+          }
+          case "/api/systems/add": {
+            const name = String(body.name || "").trim(), u = String(body.url || "").trim();
+            if (!name || !/^https?:\/\/[^\s]+$/.test(u)) return json({ error: "a name and an http(s) health address" }, 400);
+            const s = readSettings(); s.systems = [...(s.systems || []), { id: "c" + Date.now().toString(36), name, url: u, group: String(body.group || "Ours").slice(0, 24) }]; writeSettings(s);
+            return json({ ok: true });
+          }
+          case "/api/systems/remove": { const s = readSettings(); s.systems = (s.systems || []).filter((x) => x.id !== body.id); writeSettings(s); return json({ ok: true }); }
+          case "/api/settings": {
+            if (req.method === "POST") { const s = readSettings(); if (body.fleetDir) s.fleetDir = String(body.fleetDir); writeSettings(s); return json(s); }
+            return json(readSettings());
+          }
+          case "/api/fleet": return json(await fleet(resolve(readSettings().fleetDir)));
+          case "/api/ask": {
+            const prompt = String(body.prompt || "").trim();
+            if (!prompt) return json({ error: "ask something" }, 400);
+            const t0 = Date.now();
+            const r = await ask(String(body.service), prompt.slice(0, 4000), keys, { role: body.role, model: body.model });
+            return json({ ...r, ms: Date.now() - t0 });
+          }
+
+          // ---------- GitHub ----------
+          case "/api/github": return json(await github.overview());
+
+          // ---------- library ----------
+          case "/api/library/manifest": return json(await library.manifest());
+          case "/api/library/head": return json(await library.head(q.get("path")));
+          case "/api/library/preview": {
+            const path = library.cdnPath(q.get("path"));
+            const r = await fetch(`${library.CDN}/${path}`, { signal: AbortSignal.timeout(20000) });
+            const type = r.headers.get("content-type") || "";
+            if (!r.ok || !/^image\//.test(type)) return json({ error: "no picture there" }, 404);
+            const buf = await r.arrayBuffer();
+            if (buf.byteLength > 8 * 1024 * 1024) return json({ error: "too big to preview" }, 413);
+            return new Response(buf, { headers: { "Content-Type": type, "Cache-Control": "no-store" } });
+          }
+          case "/api/library/send": { const w = worldOf(body.worldId); return json(await library.sendFromCdn(T, w, body.path)); }
+          case "/api/library/upload": { const w = worldOf(body.worldId); return json(await library.uploadToWorld(T, w, String(body.filename || ""), body.base64)); }
+          case "/api/library/history": return json(library.history());
+          case "/api/library/mods": { const w = worldOf(q.get("worldId")); const r = await library.modList(T, w.address); return json({ ...r, parsed: parseMods(r.text) }); }
           default: return json({ error: "unknown" }, 404);
         }
       } catch (e) {
-        return json({ error: String((e && e.message) || e) }, 502);
+        return json({ error: String((e && e.message) || e) }, e && e.status ? e.status : 502);
       }
     },
   });
 
   const appUrl = `http://127.0.0.1:${server.port}/#k=${KEY}`;
-  console.log(`Spawn Agent Worker on http://127.0.0.1:${server.port}/  (${profiles.size} agent account${profiles.size === 1 ? "" : "s"}: ${[...profiles.keys()].join(", ") || "none"})`);
+  console.log(`Spawn Agent Worker on http://127.0.0.1:${server.port}/  (${profiles.size} agent account${profiles.size === 1 ? "" : "s"}: ${[...profiles.keys()].join(", ") || "none"}; ${Object.keys(keys).length} service key${Object.keys(keys).length === 1 ? "" : "s"})`);
   if (NO_WINDOW) console.log(`open: ${appUrl}`);
   else {
-    const profile = join(process.env.LOCALAPPDATA || homedir(), "SpawnAgentWorker", "edge-profile");
-    const args = [`--app=${appUrl}`, `--user-data-dir=${profile}`, "--window-size=1240,860", "--no-first-run"];
+    const edge = join(process.env.LOCALAPPDATA || homedir(), "SpawnAgentWorker", "edge-profile");
+    const args = [`--app=${appUrl}`, `--user-data-dir=${edge}`, "--window-size=1320,880", "--no-first-run"];
     if (process.platform === "win32") spawn("cmd", ["/c", "start", '""', "msedge", ...args], { detached: true, stdio: "ignore", windowsHide: true }).unref();
     else console.log(`open: ${appUrl}`);
-    // the window pings every 5 s; once it has, 40 s of silence means it was closed
     setInterval(() => { if (lastPing && Date.now() - lastPing > 40_000) process.exit(0); }, 5_000);
   }
 }
