@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { parseHere } from "./server.js";
+import { parseHere, botUsernames } from "./server.js";
 
 const sample = `Grudge Lords  @racalvin/grudge-lords  published · live v2721 · editing v2721
   1 person in it now, in 1 room · 5 likes · 2 reviews
@@ -248,4 +248,15 @@ test("browser keys by name", async () => {
   expect(keyInfo("KeyD").key).toBe("d");
   expect(keyInfo("F13")).toBe(null);
   expect(describe({ title: "T", url: "u", scrollY: 0, height: 10, view: 10, focus: "", els: [{ n: 1, tag: "a", type: "", label: "Explore" }], text: "hi" })).toContain('[1] a "Explore"');
+});
+
+test("bot usernames: the house name first, then free variants; a typed name alone", () => {
+  const seq = [0, 0.5];
+  let i = 0;
+  const names = botUsernames("", () => seq[i++ % seq.length]);
+  expect(names[0]).toBe("grudgebuild");
+  expect(names[1]).toBe("grudgebuild_1000");
+  expect(names[2]).toBe("grudgebuild_5500");
+  expect(names.every((n) => /^[a-z0-9_]{1,30}$/.test(n))).toBe(true);
+  expect(botUsernames("  My_Bot ")).toEqual(["my_bot"]);
 });

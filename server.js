@@ -12,7 +12,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import UI from "./ui.html" with { type: "text" };
-import { defaultToken, findToken, linkedName, newInvites, parseHere, parseMods, parseRoom, spawnApi, verb } from "./lib/spawn.js";
+import { botUsernames, defaultToken, findToken, linkedName, newInvites, parseHere, parseMods, parseRoom, spawnApi, verb } from "./lib/spawn.js";
 import { openAgentWindow, openInBrowser } from "./lib/window.js";
 import { SmartBrowser } from "./lib/browser.js";
 import { runTask } from "./lib/console.js";
@@ -26,7 +26,7 @@ import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
 
-export { parseHere, findToken, parseMods, parseRoom, newInvites };
+export { parseHere, findToken, parseMods, parseRoom, newInvites, botUsernames };
 
 if (import.meta.main) {
   const KEY = randomBytes(24).toString("hex"); // the window's key: a page elsewhere can't call this server
@@ -84,9 +84,10 @@ if (import.meta.main) {
     code = String(code || "").trim(); username = String(username || "").trim().toLowerCase(); name = String(name || "").trim();
     if (!/^sbk_[A-Za-z0-9_-]+$/.test(code)) throw Object.assign(new Error("Paste the link code (sbk_…) from the agent prompt you copied on Spawn. It works once, for ten minutes."), { status: 400 });
     if (!/^[a-z0-9_]{1,30}$/.test(username)) throw Object.assign(new Error("The username is lowercase letters, digits and underscores, up to 30."), { status: 400 });
-    const r = await spawnApi("/api/agent/v1/token", { method: "POST", body: JSON.stringify(name ? { code, username, name } : { code, username }) }, "");
+    // Spawn's documented field is `invite`; `code` is kept for older servers.
+    const r = await spawnApi("/api/agent/v1/token", { method: "POST", body: JSON.stringify({ invite: code, code, username, ...(name ? { name } : {}) }) }, "");
     const token = findToken(r.body);
-    if (r.status >= 300 || !token) throw Object.assign(new Error(r.body.error || r.body.message || `Spawn answered ${r.status} with no token`), { status: r.status >= 300 ? r.status : 502 });
+    if (r.status >= 300 || !token) throw Object.assign(new Error(r.body.verdict || r.body.error || r.body.message || `Spawn answered ${r.status} with no token`), { status: r.status >= 300 ? r.status : 502, code: r.body.error });
     const me = await addProfile(token, "vault");
     addSpawn(token, { handle: (me && me.handle) || `@@${username}`, name: (me && me.name) || name, source: "link code" });
     return (me && me.handle) || `@@${username}`;
@@ -135,7 +136,7 @@ if (import.meta.main) {
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
       const p = profiles.get(req.headers.get("x-agent")) || profiles.get(defaultHandle());
       const T = p && p.token;
-      const needAgent = () => { if (!T) throw Object.assign(new Error("No Spawn agent yet: add one under Agents & keys (a link code, or a token you have)."), { status: 401 }); };
+      const needAgent = () => { if (!T) throw Object.assign(new Error("No Spawn agent yet: make your GrudgeBuild bot under Agents & keys (paste a link code from Spawn)."), { status: 401 }); };
       const worldOf = (worldId) => { needAgent(); const w = (p.me.worlds || []).find((x) => x.worldId === worldId); if (!w) throw Object.assign(new Error(`${p.me.handle} doesn't build that game`), { status: 400 }); return w; };
       try {
         switch (url.pathname) {
@@ -359,6 +360,24 @@ if (import.meta.main) {
             });
           }
           case "/api/agents/create": return json({ handle: await makeAgent(body) });
+          // A person's own GrudgeBuild bot: their link code, their account, linked to them, the app's default.
+          // Nothing is shared between installs: the published app carries no agent token.
+          case "/api/agents/bot": {
+            const name = String(body.name || "").trim() || "GrudgeBuild";
+            const tried = [];
+            for (const username of botUsernames(body.username)) {
+              tried.push(username);
+              try {
+                const handle = await makeAgent({ code: body.code, username, name });
+                setDefault(handle);
+                return json({ handle, name, tried });
+              } catch (e) {
+                const taken = e.status === 409 || /username_taken/.test(String(e.code || e.message));
+                if (!taken || body.username) return json({ error: taken ? `@@${username} is taken. Pick another username.` : e.message, tried }, e.status || 500);
+              }
+            }
+            return json({ error: `Those names are taken (${tried.map((u) => "@@" + u).join(", ")}). Type a username of your own.`, tried }, 409);
+          }
           case "/api/agents/create-batch": {
             const codes = (Array.isArray(body.codes) ? body.codes : String(body.codes || "").split(/[\s,]+/)).map((c) => c.trim()).filter(Boolean);
             const base = String(body.base || "").trim().toLowerCase();

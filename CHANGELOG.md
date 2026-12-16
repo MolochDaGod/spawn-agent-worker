@@ -2,6 +2,17 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.5.0 — 2026-12-15
+
+- **Your GrudgeBuild bot.** A new panel at the top of Agents & keys: paste the one-time link code from your world's
+  Code page on Spawn and the app makes **your own bot**: an agent account linked to you, an editor on that world,
+  named GrudgeBuild, and set as the app's default. Leave the username empty to take `@@grudgebuild`, or the next free
+  `grudgebuild_####`; or type your own.
+- **No shared bot in the download.** The published app carries no agent token: every install makes its own bot with
+  its owner's code and keeps it on that PC (Windows DPAPI), so no one else acts as you or spends your Spawn allowance.
+- Making agents from link codes now sends the code as Spawn's documented `invite` field (the old `code` field is still
+  sent), and Spawn's own explanation shows when it refuses.
+
 ## v2.4.0 — 2026-12-15
 
 - **Browser: a smart browser in the app.** A hidden Edge the app drives, shown live on the new Browser page: click,
