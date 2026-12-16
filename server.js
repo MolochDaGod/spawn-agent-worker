@@ -14,7 +14,7 @@ import { spawn } from "node:child_process";
 import UI from "./ui.html" with { type: "text" };
 import { botUsernames, defaultToken, findToken, linkedName, newInvites, parseHere, parseMods, parseRoom, spawnApi, verb } from "./lib/spawn.js";
 import { openAgentWindow, openInBrowser } from "./lib/window.js";
-import { SmartBrowser } from "./lib/browser.js";
+import { SmartBrowser, sweepOrphans } from "./lib/browser.js";
 import { runTask } from "./lib/console.js";
 import { addKey, addSpawn, openVault, readSettings, readVault, removeKey, removeSpawn, setDefault, upsertEnv, writeSettings } from "./lib/vault.js";
 import { ask, BUILTIN, check, fleet } from "./lib/systems.js";
@@ -22,6 +22,8 @@ import * as github from "./lib/github.js";
 import * as library from "./lib/library.js";
 import * as update from "./lib/update.js";
 import { ownerGames } from "./lib/owners.js";
+import { approvedFacts, canonFor, canonOp, checkPrompt, helperPrompt, makeCard, parseHelper, pushMessage, readConv, saviLook, saviSend, updateCard } from "./lib/studio.js";
+import { checkWork, claudeTrouble, MODEL as CLAUDE_MODEL } from "./lib/claude.js";
 import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
@@ -59,6 +61,9 @@ if (import.meta.main) {
   }
   await load();
   const defaultHandle = () => { const d = readVault().defaultAgent; return profiles.has(d) ? d : profiles.keys().next().value; };
+  // a game's address, however it's written (a link, /@a/b, @a/b@dev): "@owner/slug", or "" if it isn't one
+  const gameAddr = (s) => { const m = String(s || "").trim().replace(/^https?:\/\/(www\.)?spawn\.co/i, "").replace(/^\/+/, "").match(/^(@[\w.-]+\/[\w.-]+?)(@dev)?\/?$/); return m ? m[1] : ""; };
+  const studioBusy = new Set(); // games whose helper is answering or checking right now
 
   // ---------- the smart browser and the command deck, streamed to the window over one WebSocket ----------
   const clients = new Set();
@@ -69,6 +74,8 @@ if (import.meta.main) {
     onPointer: (x, y) => broadcast({ t: "pointer", x, y }),
   });
   process.on("exit", () => { try { browser.child && browser.child.kill(); } catch {} });
+  for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"]) process.on(sig, () => process.exit(0)); // so the exit hook runs
+  sweepOrphans().then((ended) => { if (ended.length) console.log(`ended ${ended.length} hidden browser${ended.length === 1 ? "" : "s"} an earlier copy left running (pid ${ended.join(", ")})`); });
   const deckLog = []; // the last events, for a window that opens (or reloads) mid-task
   let task = null;    // the one task running: { id, abort, approvals }
   const deck = (ev) => { const e = { ...ev, task: task && task.id, at: Date.now() }; deckLog.push(e); if (deckLog.length > 300) deckLog.shift(); broadcast({ t: "console", ev: e }); };
@@ -346,6 +353,90 @@ if (import.meta.main) {
             if (!isId(body.id) || !["yes", "no"].includes(body.choice)) return json({ error: "id and choice (yes or no) are required" }, 400);
             const r = await spawnApi(`/api/notifications/${body.id}/decide`, { method: "POST", body: JSON.stringify({ choice: body.choice }) }, T);
             return json(r.body, r.status);
+          }
+
+          // ---------- the studio: your helper on the left, your build room with Savi in the middle ----------
+          // A game is named by its address (@owner/slug): yours may not be one our agent builds.
+          case "/api/studio": {
+            const w = gameAddr(q.get("world"));
+            return json({ world: w, canon: canonFor(w), messages: readConv(w).messages, browser: browser.status(), busy: studioBusy.has(w),
+              claude: { ready: !!(keys.ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY), model: CLAUDE_MODEL },
+              helper: p ? { handle: p.me.handle, name: p.me.name || p.me.handle.replace(/^@+/, ""), avatarUrl: p.me.avatarUrl } : null });
+          }
+          case "/api/studio/open": {
+            // Savi talks with people only, so the build room opens signed in as you (you sign in once, yourself)
+            const w = gameAddr(body.world);
+            if (!w) return json({ error: "Pick a game first." }, 400);
+            await browser.start("you");
+            await browser.open(`https://www.spawn.co/${w}@dev`);
+            return json(browser.status());
+          }
+          case "/api/studio/say": {
+            const w = gameAddr(body.world), text = String(body.text || "").trim();
+            if (!text) return json({ error: "Say something first." }, 400);
+            if (studioBusy.has(w)) return json({ error: "Your helper is still on the last one." }, 409);
+            studioBusy.add(w);
+            try {
+              const history = readConv(w).messages;
+              const you = pushMessage(w, { role: "you", text: text.slice(0, 2000) });
+              const look = browser.identity === "you" ? await saviLook(browser) : { text: "" };
+              const name = p ? (p.me.name || p.me.handle.replace(/^@+/, "")) : "Helper";
+              const brain = ["gruda", "forge", "ollama"].includes(body.brain) ? body.brain : "gruda";
+              const r = await ask(brain, helperPrompt({ name, game: w, facts: approvedFacts(w), savi: look.text, history, text }), keys, { tier: "balanced" });
+              const ok = r.status >= 200 && r.status < 300 && r.text;
+              const { say, cards } = ok ? parseHelper(r.text) : { say: `I couldn't think just now (${brain} answered ${r.status || "nothing"}). Try again in a moment.`, cards: [] };
+              const msg = pushMessage(w, { role: "helper", text: say, cards, brain, ...(ok ? {} : { error: true }) });
+              return json({ you, msg });
+            } finally { studioBusy.delete(w); }
+          }
+          case "/api/studio/check": {
+            const w = gameAddr(body.world);
+            if (!w) return json({ error: "Pick a game first." }, 400);
+            if (studioBusy.has(w)) return json({ error: "Your helper is still on the last one." }, 409);
+            studioBusy.add(w);
+            try {
+              const look = browser.identity === "you" ? await saviLook(browser) : { text: "" };
+              const shot = browser.session ? await browser.shot().catch(() => null) : null;
+              if (!look.text && !shot) return json({ error: "Open your build room first, so I can see what Savi did." }, 400);
+              const sent = readConv(w).messages.flatMap((m) => (m.cards || []).filter((c) => c.kind === "savi" && c.state === "sent").map((c) => c.text)).slice(-6);
+              // the game's script log, when our agent builds this game (any standing reads it)
+              let logs = "";
+              const mine = p && (p.me.worlds || []).find((x) => gameAddr(x.address) === w);
+              if (mine) { const r = await spawnApi(`/api/sdk/v1/${encodeURIComponent(mine.worldId)}/agent/logs`, {}, T).catch(() => null); if (r && r.status === 200) logs = JSON.stringify(r.body).slice(0, 4000); }
+              let out;
+              try { out = await checkWork({ key: keys.ANTHROPIC_API_KEY || "", prompt: checkPrompt({ game: w, facts: approvedFacts(w), savi: look.text, sent, logs }), screenshot: shot }); }
+              catch (e) { return json({ error: claudeTrouble(e) }, 502); }
+              const cards = [...out.toSavi.slice(0, 2).map((t) => makeCard("savi", t)), ...out.remember.slice(0, 2).map((t) => makeCard("remember", t))].filter((c) => c.text);
+              const msg = pushMessage(w, { role: "check", text: out.summary, findings: out.findings.slice(0, 12), cards, model: out.model, usage: out.usage });
+              return json({ msg });
+            } finally { studioBusy.delete(w); }
+          }
+          // only your tap on a card sends to Savi: the command deck has no tool for this
+          case "/api/studio/savi": {
+            const w = gameAddr(body.world);
+            let text = "";
+            updateCard(w, String(body.cardId), (c) => { if (c.kind !== "savi") throw Object.assign(new Error("That card isn't a message for Savi."), { status: 400 }); text = String(body.text ?? c.text).trim().slice(0, 1500); });
+            if (!text) return json({ error: "The message is empty." }, 400);
+            const r = await saviSend(browser, text);
+            if (r.ok) updateCard(w, String(body.cardId), (c) => { c.text = text; c.state = "sent"; c.sentAt = Date.now(); });
+            // not sent is an answer, not a failure: the window shows why, and offers the copy
+            return json({ ...r, text });
+          }
+          case "/api/studio/card": {
+            const w = gameAddr(body.world), cid = String(body.cardId);
+            if (body.action === "dismiss") return json(updateCard(w, cid, (c) => { c.state = "dismissed"; }));
+            if (body.action === "keep") {
+              let t = ""; updateCard(w, cid, (c) => { if (c.kind !== "remember") throw Object.assign(new Error("Only a suggested fact can be kept."), { status: 400 }); t = String(body.text ?? c.text); });
+              const f = canonOp(w, { op: "add", text: t, by: "helper" });
+              return json({ card: updateCard(w, cid, (c) => { c.state = "kept"; c.text = f.text; c.factId = f.id; }), canon: canonFor(w) });
+            }
+            return json({ error: "action is keep or dismiss" }, 400);
+          }
+          case "/api/canon": {
+            const w = gameAddr(body.world || q.get("world"));
+            if (req.method !== "POST") return json(canonFor(w));
+            const fact = canonOp(w, { op: body.op, id: body.id, text: body.text, scope: body.scope === "studio" ? "studio" : "game" });
+            return json({ fact, canon: canonFor(w) });
           }
 
           // ---------- agents & keys ----------

@@ -2,6 +2,31 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.6.0 — 2026-12-16
+
+- **Studio: build a game with your helper and Savi, side by side.** The new first page, made for someone who has
+  never used an AI helper. Your helper chats on the left in plain words (type, or **🎤 Talk**; **🔈 Read aloud** reads
+  the answers). Your game's build room is live in the middle, signed in as you, with Savi, Spawn's builder, inside it.
+- **Your helper writes, you send.** Spawn's Savi talks with people only, so the helper never talks to her itself: it
+  writes each message for her as a card you can read and change, and only your tap on **Send to Savi** types it into
+  her box. If her box can't be reached, the message is copied for you to paste.
+- **What we agreed.** The facts about your game that you said yes to, per game and for every game. The helper writes
+  Savi's messages from them and suggests new ones; a suggestion joins the list only when you tap **Yes, keep it**.
+- **Check Savi's work (Claude, on your own key).** Claude reads Savi's chat, a picture of the build room and the
+  game's script log, and marks each point ✓ kept to what we agreed, ✗ went against it, or ? unclear, with corrections
+  written as new cards for Savi. Uses `claude-opus-5-5` through the official Anthropic SDK with refusal fallbacks on;
+  each check is paid on the Anthropic account behind your `ANTHROPIC_API_KEY` (Agents & keys) or this PC's `ant`
+  sign-in. Chat itself stays on the free GRUDA router.
+- **A new look: Argent and Or.** Silver is your helper and the app, gold is you (your own words), on blue-black steel;
+  red only for trouble. Headings in Bahnschrift, Windows' own engineered typeface; sentence case instead of small
+  capitals; the decorative glows are gone. Keyboard focus is a clear silver ring, and reduced motion is respected.
+- Fixed: a hidden browser could outlive the app. When the app was ended hard (Task Manager, a crash), its hidden Edge
+  kept running on its own, still in whatever game room it had open and playing that game's sound. Now the agent's and
+  a guest's browser are muted, the app closes its browser when Windows asks it to stop, and every start ends the
+  hidden browsers an earlier copy left behind (never one belonging to a copy of the app that is still open).
+- Fixed: the Studio's message cards no longer restyle the cards on every other page. The sidebar group that was also
+  called Studio is now **Tools**.
+
 ## v2.5.0 — 2026-12-15
 
 - **Your GrudgeBuild bot.** A new panel at the top of Agents & keys: paste the one-time link code from your world's

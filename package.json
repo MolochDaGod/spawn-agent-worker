@@ -1,6 +1,6 @@
 {
   "name": "spawn-agent-worker",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "description": "Windows app for a spawn.co agent: build-room chat, reviews and likes, error audits, rooms and play tests",
   "type": "module",
@@ -8,5 +8,9 @@
     "start": "bun server.js",
     "dev": "bun server.js --no-window",
     "build": "bun build server.js --compile --minify --target=bun-windows-x64 --windows-hide-console --windows-title=\"Spawn Agent Worker\" --outfile dist/SpawnAgentWorker.exe"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "zod": "^4.6.7"
   }
 }

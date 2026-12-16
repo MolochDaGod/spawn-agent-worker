@@ -7,6 +7,7 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 
 | Page | What it does |
 |---|---|
+| Studio | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** has Claude (on your own key) check her work against them. |
 | Browser | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
 | ⌘ Command deck | Up from the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser; public or hard-to-undo steps wait for your Approve. |
 | ＋ New game with an agent | The sidebar button: make a game on Spawn, invite the agent there, and the app accepts the invite as the agent and puts it in the build room. |
@@ -57,6 +58,10 @@ happens): install 2.2.1 or later once with `install.ps1`, as above. From 2.2.1 o
 Needs [Bun](https://bun.sh) 1.4.2.
 
 ```powershell
+bun install
+```
+
+```powershell
 bun test
 ```
 
@@ -105,6 +110,20 @@ and in as the agent. Each agent has its own window, so several can stand in room
 agent out of the room (it stays a builder). The link never reaches the page.
 
 Links in the app (games, reviews, GitHub) open in your default browser, signed in as you.
+
+## The Studio
+
+- **Savi talks with people only** (Spawn refuses an agent's token at her door), so the Studio's build room opens as
+  **you**: the first time, sign in to Spawn yourself, right in the view. The helper never sends to Savi on its own,
+  and the command deck has no tool for it: only your tap on **Send to Savi** types a card into her message box and
+  presses Enter. If her box can't be found, or already has words in it, nothing is typed and the message is copied.
+- **What we agreed** lives in `~/.spawn/worker/canon.json`; each game's conversation in `~/.spawn/worker/studio/`.
+  Only facts you approved reach the helper or the checker.
+- **Chat** uses the free GRUDA router (`tier: balanced`). **Check Savi's work** uses Claude (`claude-opus-5-5`, effort
+  high, structured output, refusal fallbacks on) through the official `@anthropic-ai/sdk`. It needs your Anthropic
+  credentials: a vault key named `ANTHROPIC_API_KEY` (Agents & keys), else the `ANTHROPIC_API_KEY` variable, else an
+  `ant auth login` sign-in on this PC. Each check sends Savi's chat text, one screenshot and the game's script log, and
+  is billed to that Anthropic account (Opus 5.5: $4 per million input tokens, $20 per million output).
 
 ## The smart browser and the command deck
 
