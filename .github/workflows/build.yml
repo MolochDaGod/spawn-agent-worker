@@ -42,6 +42,38 @@ jobs:
             $denied = try { Invoke-WebRequest http://127.0.0.1:4799/api/profiles -UseBasicParsing -TimeoutSec 5; $false } catch { $_.Exception.Response.StatusCode.value__ -eq 403 }
             if (-not $denied) { throw "the API answered without the window's key" }
           } finally { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+      - name: One copy at a time (a second --background launch ends at once; Quit stops it and clears the lock)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "saw-home"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          # nothing on its own: this checks the lock, not Autopilot
+          '{"autopilot":{"watch":false,"acceptInvites":false,"playtests":false,"updates":false}}' | Set-Content (Join-Path $dir "settings.json")
+          $env:SPAWN_WORKER_DIR = $dir; $env:PORT = "4798"
+          $first = Start-Process dist\SpawnAgentWorker.exe -ArgumentList "--background" -PassThru
+          try {
+            $lock = Join-Path $dir "service.json"
+            for ($i = 0; $i -lt 60 -and -not (Test-Path $lock); $i++) { Start-Sleep -Milliseconds 250 }
+            if (-not (Test-Path $lock)) { throw "the background copy wrote no lock" }
+            $l = Get-Content $lock -Raw | ConvertFrom-Json
+            if ($l.pid -ne $first.Id) { throw "the lock names pid $($l.pid), not $($first.Id)" }
+            if ($l.mode -ne "background") { throw "the lock says mode $($l.mode)" }
+            $env:PORT = "4796"
+            $t = [Diagnostics.Stopwatch]::StartNew()
+            $second = Start-Process dist\SpawnAgentWorker.exe -ArgumentList "--background" -PassThru
+            if (-not $second.WaitForExit(10000)) { $second.Kill(); throw "a second copy kept running" }
+            "a second copy ended in $($t.ElapsedMilliseconds) ms (exit $($second.ExitCode))"
+            if ($first.HasExited) { throw "the first copy stopped" }
+            $denied = try { Invoke-WebRequest "http://127.0.0.1:$($l.port)/api/service" -UseBasicParsing -TimeoutSec 5; $false } catch { $_.Exception.Response.StatusCode.value__ -eq 403 }
+            if (-not $denied) { throw "the service answered without its key" }
+            Invoke-RestMethod -Method Post "http://127.0.0.1:$($l.port)/api/service/quit" -Headers @{ "x-worker-key" = $l.key } -ContentType "application/json" -Body "{}" | Out-Null
+            if (-not $first.WaitForExit(10000)) { throw "the copy didn't stop when asked" }
+            if (Test-Path $lock) { throw "the lock stayed after it stopped" }
+            "the first copy stopped when asked and cleared its lock"
+          } finally {
+            Get-ChildItem (Join-Path $dir "logs") -Filter *.log -ErrorAction SilentlyContinue | Get-Content
+            Stop-Process -Id $first.Id -Force -ErrorAction SilentlyContinue
+          }
       - name: Checksums
         shell: pwsh
         run: |

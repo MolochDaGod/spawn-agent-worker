@@ -3,7 +3,9 @@
 [![build](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml/badge.svg)](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml)
 
 A Windows app for running Grudge Studio's agents: every Spawn agent account, every game they build, the free AI
-services and Telegram fleet they work through, GitHub, and the asset library, in one window.
+services and Telegram fleet they work through, GitHub, and the asset library, in one window. It keeps running when the
+window is closed: **Autopilot** watches every game's chat, reviews and invites, our systems and GitHub CI, plays every
+game once a day, installs new versions, and tells you on Telegram.
 
 | Page | What it does |
 |---|---|
@@ -12,17 +14,18 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 | ⌘ Command deck | Up from the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser; public or hard-to-undo steps wait for your Approve. |
 | ＋ New game with an agent | The sidebar button: make a game on Spawn, invite the agent there, and the app accepts the invite as the agent and puts it in the build room. |
 | Overview | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
-| Chat | A game's build room (or players' room), live every 5 s, with notifications; say lines as the agent. |
+| Chat | A game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | Reviews & moments | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
 | Audits | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. |
 | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
-| Play tests | Run a play script (alone, or seated in the build room), each check and picture; post a picture as a moment. |
+| Play tests | Run a play script (alone, or seated in the build room), each check and picture; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
 | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
 | Library & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
 | GitHub | Through gh's own sign-in: your open PRs, reviews waiting on you, the latest CI per repo, Projects, repos by newest push. |
 | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; ask a free service a question; add your own systems. |
 | Agents & keys | **Your GrudgeBuild bot**: paste a link code from your world's Code page on Spawn and get your own bot, linked to you and made the default (the app ships no shared token). Reusable agent accounts and service keys in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke; keep service keys; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
 | Invites & asks | Build invites (accept), approval asks (approve / decline), the bell. |
+| Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, the activity log, every play-test report with its pictures, and **Quit**. |
 
 ## Install
 
@@ -38,17 +41,27 @@ gh release download -R MolochDaGod/spawn-agent-worker -p SpawnAgentWorker.exe -p
 powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 ```
 
-`install.ps1` checks the exe against `SHA256SUMS.txt`, copies it to `%LOCALAPPDATA%\Programs\SpawnAgentWorker` and adds
-Desktop and Start menu shortcuts. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.1.0`) does the download
-too. The exe also runs on its own from any folder; it opens its window in Microsoft Edge's app mode, or in your
-default browser when Edge isn't installed.
+`install.ps1` checks the exe against `SHA256SUMS.txt`, stops a running copy (it asks it to quit first), copies the
+exe to `%LOCALAPPDATA%\Programs\SpawnAgentWorker`, adds Desktop and Start menu shortcuts, sets it to start with Windows
+and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.0`) does the download
+too.
+
+| Option | |
+|---|---|
+| `-NoAutostart` | don't start it with Windows (the Autopilot page can turn that on later) |
+| `-NoStart` | don't start it now |
+| `-Uninstall` | stop it and remove the app, its shortcuts and the sign-in task; your agents, keys and settings stay in `~/.spawn/worker` |
+
+The exe also runs on its own from any folder; it opens its window in Microsoft Edge's app mode, or in your default
+browser when Edge isn't installed.
 
 ## Update
 
 The version shows under the app's name. When a newer release is out, **Update to vX.Y.Z** appears above your agent:
 the app downloads it (straight from GitHub while the repository is public, through gh while it is private), checks
-its SHA-256 against the release's sums, closes, and opens again on the new version. Running from source, `git pull`
-instead.
+its SHA-256 against the release's sums, closes, and opens again on the new version. With **Install new versions** on
+(Autopilot), it does that by itself once the window has been closed for 10 minutes and nothing is running, and comes
+back in the background. Running from source, `git pull` instead.
 
 Copies on 2.1.0 or 2.2.0 can't install an update themselves (their button downloads and checks it, then nothing
 happens): install 2.2.1 or later once with `install.ps1`, as above. From 2.2.1 on, the button works.
@@ -69,8 +82,10 @@ bun test
 bun run build
 ```
 
-`bun run build` writes `dist\SpawnAgentWorker.exe`; `.\install.ps1` installs it. `bun server.js` runs from source
-(`--no-window` prints the address instead of opening a window).
+`bun run build` writes `dist\SpawnAgentWorker.exe`; `.\install.ps1` installs it. `bun server.js` runs from source.
+`--no-window` is a development copy: it prints the address instead of opening a window, takes no lock and runs no
+Autopilot (add `--autopilot` for that). `SPAWN_WORKER_DIR` points a copy at another data folder, to try things
+without touching `~/.spawn/worker`.
 
 ## Release
 
@@ -94,6 +109,73 @@ bun run build
   `F:/GitHub/grudge-agent-bot/fleet`); restart the agent with `node fleet/fleet.mjs up <name>`.
 - **Forget here** drops an agent from this PC; **Revoke** ends its token on Spawn everywhere (git included).
 - The local server listens on 127.0.0.1 only, and the window gets a per-launch key, so no other page can call it.
+
+## Always on
+
+| Start | What runs |
+|---|---|
+| `SpawnAgentWorker.exe` (the shortcuts) | starts the app if it isn't running, and opens a window onto it |
+| `SpawnAgentWorker.exe --background` | the app with no window (Start with Windows uses this) |
+| `bun server.js --no-window` | a development copy (above) |
+
+- **One copy per Windows user.** The running copy writes `~/.spawn/worker/service.json` (its port, process and key,
+  readable by you only). A later launch that finds it answering opens a window onto it, or ends at once in the
+  background; a lock left by a copy that died is taken over.
+- **Closing the window stops nothing.** **Quit the app** (sidebar, and the Autopilot page) stops it and its hidden
+  browsers until it starts again.
+- **Start with Windows** is a Task Scheduler task, `SpawnAgentWorker`, for your user only: at sign-in, then every 5
+  minutes, never a second copy, no time limit. So a copy that stopped is back within 5 minutes, and otherwise the task
+  does nothing. `install.ps1` makes it; the Autopilot page switches it on and off.
+- **Logs**: `~/.spawn/worker/logs/service-YYYY-MM-DD.log` (14 days kept). Everything Autopilot saw and did is in
+  `~/.spawn/worker/activity.jsonl` and on the Autopilot page; neither ever holds a token, key or sign-in link.
+
+## Autopilot
+
+While the app runs, window open or not:
+
+| Job | Every | What it does |
+|---|---|---|
+| Chat in every game | 1 min | new lines in every game our agents build, from anyone but our agents and the people they're linked to |
+| Invites and asks | 2 min | accepts build invites from the person each agent is linked to (when that's on); every other invite and approval ask is reported and waits on Invites & asks |
+| Systems | 5 min | a system is reported down after two failed checks in a row, and again when it answers |
+| Reviews, likes and plays | 10 min | new likes and reviews on every game, with each review's words |
+| GitHub CI | 15 min | a repository's latest run newly failing, and passing again |
+| Daily play tests | daily, from 04:00 | plays every game once, signed in as your first agent (below); one line for each game that didn't load or threw, and a summary |
+| App updates | 6 h | installs a newer release once the window has been closed for 10 minutes and nothing is running |
+
+A step on the command deck that waits for your Approve while no window is open is reported too. The first look at
+anything only sets the mark: Autopilot never reports what was already there.
+
+**What it never does on its own**: reply, chat, post a moment, like, rate, publish, or approve anything. Those wait for
+your Approve in the window, every time. Telegram tells you something is waiting; it can't answer for you.
+
+## Alerts on Telegram
+
+Alerts go through @grudagamebot (the Grudge agent bot): the app posts to the bot's `/telegram/notify` with the bot's
+`GRUDGE_AGENT_CHAT_SECRET`, and the bot sends them to you. At most one message a minute: what comes in the meantime is
+gathered into it; a failed send is tried again later.
+
+1. On the Autopilot page, **The bot's address**: the bot's public `https://…` address.
+2. **Your Telegram user id**: the digits the bot knows you by (its `ALLOWED_USERS`). Telegram lets a bot write only to
+   someone who has started a chat with it, so say /start to @grudagamebot once.
+3. The secret: if the bot already has one, add it under Agents & keys as `GRUDGE_AGENT_CHAT_SECRET`. Otherwise
+   **Make a secret** puts a new one in the vault and on your clipboard: paste it into the bot's Railway variables as
+   `GRUDGE_AGENT_CHAT_SECRET` (Railway redeploys the bot).
+4. **Send a test message**.
+
+## Play tests as a player
+
+A hidden, muted browser of its own (a temporary profile, deleted afterwards) opens a game's public page, takes
+pictures at 5, 20 and 40 s and writes down every error the game, its frames and its workers report. Spawn turns away
+browsers opened by an automated tool unless they sign in, so it signs in as an agent through Spawn's own one-use login
+link (the link is opened, never kept). It only listens: nothing is typed, liked or posted, and no script of ours runs
+in the game. Public pages only: never a build room (`@dev`) or an invite (`?join=`).
+
+- **Play as a player** (Play tests page) plays any public game, as the agent picked at the top.
+- **Daily play tests** (Autopilot) play every game the owners have and our agents build, as your first agent. A game
+  an agent builds also gets Spawn's own scripted play (unseated: none of the 100 seated plays).
+- Each visit may add a play to the game's count on Spawn, and the agent may show as a player there for a minute.
+- Reports and pictures: `~/.spawn/worker/playtests/<day>/<owner_game>/`, and on the Autopilot page.
 
 ## New games and agent windows
 

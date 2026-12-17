@@ -21,7 +21,7 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { height: 100%; }
-  body { margin: 0; color: var(--text); background: radial-gradient(1100px 560px at 82% -14%, rgba(143,182,216,.07), transparent 62%), var(--bg); display: grid; grid-template-columns: 236px 1fr; overflow: hidden; }
+  body { margin: 0; color: var(--text); background: radial-gradient(1100px 560px at 82% -14%, rgba(143,182,216,.07), transparent 62%), var(--bg); display: grid; grid-template-columns: 236px minmax(0, 1fr); overflow: hidden; }
   button, select, input, textarea { font: inherit; color: inherit; }
   button { cursor: pointer; background: var(--panel-2); border: 1px solid var(--line-2); border-radius: 9px; padding: 7px 13px; transition: border-color .15s, background .15s; }
   button:hover:not(:disabled) { border-color: var(--ac); background: var(--panel-3); }
@@ -59,11 +59,13 @@
   .me-card b { display: block; font-size: 13px; }
 
   /* main */
-  .main { display: grid; grid-template-rows: auto 1fr; min-width: 0; min-height: 0; }
+  .main { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
   .top { display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-bottom: 1px solid var(--line); background: rgba(13,16,21,.88); backdrop-filter: blur(6px); }
   .top > .ttl { flex: 1 1 auto; min-width: 0; }
   .top .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #world { max-width: 340px; }
+  #world { max-width: 340px; min-width: 0; flex: 0 1 auto; }
+  .top select { min-width: 0; }
+  #agent { min-width: 124px; }
   @media (max-width: 1000px) { .top { flex-wrap: wrap; } }
   .top h1 { font-family: var(--display); font-weight: 600; font-stretch: semi-condensed; font-size: 21px; letter-spacing: .01em; margin: 0; color: var(--ac-2); }
   .top .sub { color: var(--dim); font-size: 12.5px; }
@@ -120,6 +122,7 @@
   .form { display: grid; gap: 9px; }
   .form label { display: grid; gap: 4px; color: var(--dim); font-size: 12px; }
   .form .row label { flex: 1; min-width: 140px; }
+  .form label.tick { display: flex; align-items: center; gap: 8px; }
   .spark { display: inline-flex; align-items: flex-end; gap: 1px; height: 26px; vertical-align: middle; }
   .spark i { display: block; width: 4px; background: linear-gradient(180deg, var(--ac-2), var(--info)); border-radius: 1px; min-height: 1px; }
   .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line-2); border-top-color: var(--ac); border-radius: 50%; animation: s .8s linear infinite; vertical-align: -2px; }
@@ -160,6 +163,13 @@
   dialog textarea { margin: 4px 0 8px; min-height: 90px; }
   #sureText { white-space: pre-line; max-height: 50vh; overflow: auto; }
   aside .update { margin: 8px 8px 0; width: calc(100% - 16px); justify-content: center; border-color: var(--ac); color: var(--ac-2); }
+  aside .quit { margin: 0 8px 10px; width: calc(100% - 16px); justify-content: center; font-size: 12px; color: var(--faint); }
+  aside .quit:hover:not(:disabled) { color: var(--bad); }
+  .act { max-height: 360px; overflow: auto; }
+  .act-row { padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 12.5px; line-height: 1.45; }
+  .act-row:last-child { border-bottom: 0; }
+  .toggles label { padding: 4px 0; }
+  #jobRows td { vertical-align: top; }
   aside .newgame { margin: 12px 10px 2px; width: calc(100% - 20px); display: flex; align-items: center; justify-content: center; gap: 7px; }
   .steps { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
   .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -228,7 +238,7 @@
   .deckSide .bview { max-width: none; }
   .deckSide .chips button { font-size: 11.5px; text-align: left; border-radius: 9px; }
   @media (max-width: 860px) { #deck { left: 64px; } .deckBody { grid-template-columns: 1fr; } .deckSide { display: none; } }
-  @media (max-width: 860px) { body { grid-template-columns: 64px 1fr; } .brand div, nav .grp, nav button span, .me-card div { display: none; } nav button { justify-content: center; } }
+  @media (max-width: 860px) { body { grid-template-columns: 64px minmax(0, 1fr); } .brand div, nav .grp, nav button span, .me-card div { display: none; } nav button { justify-content: center; } }
 
   /* the studio: your helper on the left, your build room with Savi in the middle. Silver is the helper. */
   :root { --ag: var(--ac-2); --ag-2: var(--ac); --ag-3: #5d6878; --ag-line: var(--line); --ag-bg: #10141a; }
@@ -308,12 +318,14 @@
     <button data-p="library"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3h3v10h-3zM6.5 3h3v10h-3zM10.5 3.5l2.8-.7 2 9.6-2.8.7z"/></svg><span>Library &amp; mods</span></button>
     <button data-p="github"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="5.5" r="1.5"/><path d="M4.5 5v6M11.5 7c0 3-7 2-7 4"/></svg><span>GitHub</span></button>
     <button data-p="systems"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="2.5" width="12" height="4" rx="1"/><rect x="2" y="9.5" width="12" height="4" rx="1"/><path d="M4.5 4.5h.1M4.5 11.5h.1"/></svg><span>Systems &amp; AI</span><i class="badge" id="b-sys" hidden></i></button>
+    <button data-p="autopilot"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="9" r="5.5"/><path d="M8 9l2.7-2.5M8 2v1.5M2.5 9H4M12 9h1.5"/></svg><span>Autopilot</span><i class="badge" id="b-auto" hidden></i></button>
     <div class="grp">Agents</div>
     <button data-p="agents"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="9.5" r="3"/><path d="M8.2 7.4L13.5 2M11.5 4l1.6 1.6M10 5.5l1.2 1.2"/></svg><span>Agents &amp; keys</span></button>
     <button data-p="invites"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 4.5h11v8h-11z"/><path d="M2.5 4.5L8 9l5.5-4.5"/></svg><span>Invites &amp; asks</span><i class="badge" id="b-inv" hidden></i></button>
   </nav>
   <button class="update" id="updateBtn" hidden>Update to <b id="updateTag"></b></button>
   <div class="me-card" id="meCard"><span class="spin"></span></div>
+  <button class="ghost quit" id="quitBtn" title="Stop the app and its Autopilot until it starts again">Quit the app</button>
 </aside>
 
 <div class="main">
@@ -457,6 +469,12 @@
       <div class="checks" id="checks"></div>
       <div class="pics" id="pics"></div>
       <details><summary>Full answer</summary><pre id="playRaw"></pre></details>
+      <div class="panel" style="margin-top:16px">
+        <h2>Play as a player</h2>
+        <div class="small dim">A hidden, muted browser signs in as the agent picked above (Spawn turns automated guests away), opens the game's public page, takes three pictures and lists the errors the game throws. Nothing is typed, posted or liked, and it works for any public game. Reports also show on the Autopilot page.</div>
+        <div class="row" style="margin-top:10px"><input id="ptAddr" class="mono" placeholder="@owner/game (empty: this game)" style="flex:1;min-width:220px" aria-label="Game address"><label class="row small">Seconds <input id="ptSecs" type="number" value="45" min="15" max="120" style="width:72px"></label><button class="primary" id="ptRun">▶ Play as a player</button><span class="faint small" id="ptState"></span></div>
+        <div id="ptLast"></div>
+      </div>
     </section>
 
     <!-- GAMES & ACCOUNTS -->
@@ -531,6 +549,48 @@
           </form>
         </div>
       </div>
+    </section>
+
+    <!-- AUTOPILOT -->
+    <section id="p-autopilot">
+      <div class="note">While the app runs, with its window open or not, Autopilot watches chat, reviews, invites, systems, GitHub CI and new versions, and does what you switch on here. Replies, chat lines, moments, likes and publishing always wait for your Approve in this window.</div>
+      <div class="grid g2">
+        <div class="panel">
+          <h2>The app</h2>
+          <div id="svcInfo" class="small dim"><span class="spin"></span></div>
+          <label class="row small" style="margin-top:10px"><input type="checkbox" id="apAutostart"> Start with Windows, and again within 5 minutes if it stops</label>
+          <div class="row" style="margin-top:10px"><button class="danger" id="apQuit">Quit the app</button><span class="faint small" id="svcState"></span></div>
+        </div>
+        <div class="panel toggles">
+          <h2>On its own</h2>
+          <label class="row small"><input type="checkbox" id="apWatch"> Watch and report: chat, reviews, invites, asks, systems and CI</label>
+          <label class="row small"><input type="checkbox" id="apInvites"> Accept build invites from the person each agent is linked to</label>
+          <label class="row small"><input type="checkbox" id="apPlay"> Play every game once a day, signed in as your first agent, from <input type="number" id="apHour" min="0" max="23" style="width:60px" aria-label="Hour of the daily play tests">:00</label>
+          <div class="faint small" style="margin:0 0 4px 24px">Each visit may add one play a day to a game's count on Spawn, and the agent may show as a player there for a minute.</div>
+          <label class="row small"><input type="checkbox" id="apUpdates"> Install new versions once the window has been closed for 10 minutes</label>
+          <span class="faint small" id="apState"></span>
+        </div>
+      </div>
+      <h2>Jobs <span class="count" id="jobCount"></span></h2>
+      <table><thead><tr><th>Job</th><th>Every</th><th>Last run</th><th>What it found</th><th>Next run</th><th></th></tr></thead><tbody id="jobRows"></tbody></table>
+      <div class="grid g2" style="margin-top:14px">
+        <div class="panel">
+          <h2>Alerts on Telegram</h2>
+          <form class="form" id="tgForm">
+            <label>The bot's address<input id="tgUrl" class="mono" placeholder="https://….up.railway.app"></label>
+            <label>Your Telegram user id<input id="tgUser" class="mono" inputmode="numeric" placeholder="digits, as in the bot's ALLOWED_USERS"></label>
+            <label class="tick"><input type="checkbox" id="tgOn"> Send alerts</label>
+            <div class="small dim" id="tgSecret"></div>
+            <div class="row"><button class="primary" type="submit">Save</button><button type="button" id="tgTest">Send a test message</button><button type="button" id="tgMake">Make a secret</button><span class="faint small" id="tgState"></span></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Activity <button class="sm" data-refresh="autopilot" style="float:right">↻</button></h2>
+          <div id="actList" class="act"></div>
+        </div>
+      </div>
+      <h2>Play tests as a player <span class="count" id="ptCount"></span></h2>
+      <div id="ptList"></div>
     </section>
 
     <!-- AGENTS & KEYS -->
@@ -749,6 +809,7 @@ const PAGES = {
   audits: ["Audits", "What broke on players' devices"], rooms: ["Rooms", "Builders, invites and who stands where"], play: ["Play tests", "Play the game with a script, see every check"],
   games: ["Games & accounts", "Every account's numbers, every game we build"], library: ["Library & mods", "Grudge CDN and this PC into the game's store; its mods"],
   github: ["GitHub", "Repos, pull requests, CI and projects"], systems: ["Systems & AI", "Our free services, Grudge services and the fleet"],
+  autopilot: ["Autopilot", "What the app does on its own, and what it saw"],
   agents: ["Agents & keys", "Reusable agent accounts, service keys and their connections"], invites: ["Invites & asks", "What waits on an answer"],
 };
 const loaders = {}, loaded = {};
@@ -814,7 +875,7 @@ function addLines(lines, first) {
     const t = new Date(l.at);
     d.innerHTML = `<span class="t" title="${esc(t.toLocaleString())}">${t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><span class="h" title="${esc(l.handle)}">${esc(l.name || l.handle)}</span><span class="x">${esc(l.text)}</span>`;
     box.appendChild(d);
-    if (!first && !mine) { if (current() !== "chat") { unread++; badge("b-chat", unread); } notify(`${l.name || l.handle} in ${world.name}`, l.text); }
+    if (!first && !mine && current() !== "chat") { unread++; badge("b-chat", unread); } // alerts come from the service (Autopilot)
   }
   if (atBottom || first) box.scrollTop = box.scrollHeight;
 }
@@ -868,11 +929,6 @@ loaders.reviews = async () => {
     const list = d.comments || [];
     $("reviewList").innerHTML = list.length ? list.map(reviewCard).join("") : '<div class="empty">No reviews or moments yet.</div>';
     $("numbers").textContent = (h && h.parsed.numbers) || "No numbers yet.";
-    for (const [k, n] of [["likes", s.likeCount], ["reviews", s.commentCount]]) {
-      const key = world.appId + "." + k, was = saw(key);
-      if (was !== null && n > +was) { const msg = `${world.name}: ${n - was} new ${k === "likes" ? "like" : "review"}${n - was > 1 ? "s" : ""} (${n} now)`; toast(msg); notify("Spawn " + k, msg); }
-      if (n != null) saw(key, n);
-    }
     stamp("reviewState");
   } catch (e) { $("reviewState").textContent = e.message; }
 };
@@ -1091,9 +1147,6 @@ loaders.systems = async () => {
     const bad = sys.filter((s) => !s.ok && !s.optional), off = sys.filter((s) => !s.ok && s.optional);
     const head = bad.length ? `<div class="note" style="border-color:var(--bad)"><b>${bad.length} down:</b> ${bad.map((s) => `<b>${esc(s.name)}</b>${s.why ? ` · ${esc(s.why)}` : ""}`).join("<br>")}</div>` : `<div class="note"><b>Every system answers.</b>${off.length ? ` Off on this PC (optional): ${esc(off.map((s) => s.name).join(", "))}.` : ""}</div>`;
     $("sysGroups").innerHTML = head + Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div>${!s.ok && s.why ? `<div class="small" style="margin-top:4px">${esc(s.why)}</div>` : ""}<div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span><span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}</div></div>`).join("")}</div>`).join("");
-    const down = sys.filter((s) => !s.ok && !s.optional).map((s) => s.name), was = saw("down");
-    if (was !== null && down.length > +was) notify("Systems", `Down: ${down.join(", ")}`);
-    saw("down", down.length);
     stamp("sysState");
   } catch (e) { $("sysState").textContent = e.message; }
 };
@@ -1203,9 +1256,7 @@ loaders.invites = async () => {
     $("askList").innerHTML = a.length ? a.map((x) => `<div class="card"><div class="top2"><b>${esc(x.kind)}</b><span>${when(x.createdAt)}</span></div>${esc(x.message)}<div class="actions"><button class="sm primary" data-decide="${esc(x.id)}" data-choice="yes">Approve</button><button class="sm danger" data-decide="${esc(x.id)}" data-choice="no">Decline</button></div></div>`).join("") : '<div class="empty">Nothing waiting on an answer.</div>';
     $("bellList").innerHTML = (asks.recent || []).slice(0, 14).map((x) => `<div class="card small"><div class="top2"><span>${esc(x.kind)}</span><span>${when(x.createdAt)}</span></div>${esc(x.message)}</div>`).join("") || '<div class="empty">Quiet.</div>';
     const waiting = invites.length + a.length; badge("b-inv", waiting);
-    const key = agent + ".waiting", was = saw(key);
-    if (was !== null && waiting > +was) notify("Spawn", `${agent} has ${waiting} invite${waiting > 1 ? "s" : ""} or ask${waiting > 1 ? "s" : ""} waiting`);
-    saw(key, waiting); stamp("invState");
+    stamp("invState");
   } catch (e) { $("invState").textContent = e.message; }
 };
 $("p-invites").addEventListener("click", async (ev) => {
@@ -1298,6 +1349,11 @@ function connectWs() {
     else if (m.t === "pointer") ripple(m.x, m.y);
     else if (m.t === "console") deckEvent(m.ev);
     else if (m.t === "ui" && m.show && PAGES[m.show]) show(m.show);
+    else if (m.t === "event") onEvent(m.ev);
+    else if (m.t === "systems") sysBadge(m.rows);
+    else if (m.t === "version") applyRelease(m.rel);
+    else if (m.t === "profiles") api("/api/profiles").then((p) => { profiles = p; fillAgents(); return refreshMe(); }).catch(() => {});
+    else if (m.t === "playtest") onPlaytest(m);
   };
 }
 
@@ -1618,10 +1674,149 @@ $("canonPane").addEventListener("click", async (ev) => {
   } catch (e) { toast(e.message); }
 });
 
+// ---------- what the service (Autopilot) saw and did ----------
+const inv = () => api("/api/invites").then((i) => badge("b-inv", (i.invites || []).length)).catch(() => {});
+const bareAddr = (a) => String(a || "").replace(/^\/+/, "").replace(/@dev$/, "").toLowerCase();
+function onEvent(ev) {
+  const watchingIt = ev.kind === "chat" && current() === "chat" && world && bareAddr(world.address) === bareAddr(ev.game);
+  if (!watchingIt) toast(`${ev.head || ""} ${ev.body || ""}`.trim());
+  notify(ev.head || "Spawn Agent Worker", ev.body || "");
+  if (["invite", "accepted", "ask"].includes(ev.kind)) { inv(); if (current() === "invites") loaders.invites(); }
+  if (current() === "autopilot") { clearTimeout(onEvent.t); onEvent.t = setTimeout(loaders.autopilot, 800); } else loaded.autopilot = false;
+}
+
+// ---------- autopilot ----------
+const every = (ms) => ms >= 3600_000 ? `${ms / 3600_000} h` : ms >= 60_000 ? `${ms / 60_000} min` : `${ms / 1000} s`;
+let apCache = null, ptReports = [];
+loaders.autopilot = async () => {
+  loaded.autopilot = true;
+  try {
+    await Promise.all([
+      api("/api/autopilot").then(renderAutopilot),
+      api("/api/service").then(renderService),
+      api("/api/activity?limit=150").then(renderActivity),
+      api("/api/playtests").then(renderReports),
+    ]);
+  } catch (e) { $("apState").textContent = e.message; }
+};
+function renderService(s) {
+  const mins = Math.round((Date.now() - new Date(s.startedAt)) / 60000);
+  const how = s.mode === "background" ? "running in the background" : s.mode === "window" ? "running" : "a development copy";
+  const tg = s.alerts || {};
+  $("svcInfo").innerHTML = `Version <b>${esc(s.version)}</b>, ${how}, up ${mins < 90 ? mins + " min" : Math.round(mins / 60) + " h"}, ${s.windows} window${s.windows === 1 ? "" : "s"} open.<br>`
+    + (s.autopilot ? "Autopilot is on in this copy." : "Autopilot runs in the installed app, not in this development copy.") + "<br>"
+    + `Telegram: ${tg.ready ? (tg.lastError ? `the last send failed: ${esc(tg.lastError)}` : tg.sentAt ? `last sent ${ago(tg.sentAt)}` : "ready") : "not set up yet"}${tg.pending ? `, ${tg.pending} lines waiting` : ""}.`;
+  $("apAutostart").checked = !!(s.autostart && s.autostart.registered);
+  $("apAutostart").disabled = !s.compiled && !$("apAutostart").checked;
+  $("apAutostart").parentElement.title = s.compiled ? "" : "Only the installed app can start with Windows";
+}
+function renderAutopilot(a) {
+  apCache = a;
+  const x = a.settings;
+  $("apWatch").checked = x.watch; $("apInvites").checked = x.acceptInvites; $("apPlay").checked = x.playtests; $("apHour").value = x.playtestHour; $("apUpdates").checked = x.updates;
+  if (document.activeElement !== $("tgUrl")) $("tgUrl").value = x.telegram.url;
+  if (document.activeElement !== $("tgUser")) $("tgUser").value = x.telegram.userId;
+  $("tgOn").checked = x.telegram.on;
+  $("tgSecret").innerHTML = a.secretSaved
+    ? "The bot's GRUDGE_AGENT_CHAT_SECRET is kept in the vault."
+    : "The vault has no GRUDGE_AGENT_CHAT_SECRET yet. Add the bot's own under Agents &amp; keys, or <b>Make a secret</b>: it puts a new one in the vault and on your clipboard, for you to paste into the bot's Railway variables under that name.";
+  badge("b-auto", a.jobs.filter((j) => j.lastError).length);
+  $("jobCount").textContent = a.running ? `${a.jobs.filter((j) => j.on).length} of ${a.jobs.length} on` : "not running in this copy";
+  $("jobRows").innerHTML = a.jobs.length ? a.jobs.map((j) => `<tr><td><b>${esc(j.title)}</b>${j.on ? "" : ' <span class="pill plain">off</span>'}${j.running ? ' <span class="spin"></span>' : ""}</td><td class="small">${every(j.every)}</td><td class="small">${j.lastRun ? ago(j.lastRun) : "not yet"}</td><td class="small${j.lastError ? "" : " dim"}">${j.lastError ? `<span class="pill bad">failed</span> ${esc(j.lastError)}` : esc(j.note || "")}</td><td class="small">${j.nextRun ? when(j.nextRun) : ""}</td><td><button class="sm" data-run="${esc(j.id)}">Run now</button></td></tr>`).join("")
+    : '<tr><td colspan="6" class="dim">Autopilot runs in the installed app; this copy only shows its settings.</td></tr>';
+}
+function renderActivity(list) {
+  $("actList").innerHTML = list.length ? list.map((e) => `<div class="act-row"><span class="faint">${when(e.at)}</span> <span class="pill plain">${esc(e.kind)}</span> ${esc(e.text)}</div>`).join("")
+    : '<div class="empty">Nothing yet. What Autopilot sees and does shows here.</div>';
+}
+function renderReports(pt) {
+  const r = ptReports = pt.reports || [];
+  $("ptCount").textContent = pt.playing ? `playing ${pt.playing.address}…` : r.length ? `${r.length} in the last 14 days` : "";
+  const errs = (x) => (x.errors || []).reduce((n, e) => n + e.count, 0);
+  $("ptList").innerHTML = r.length ? `<table><thead><tr><th>Day</th><th>Game</th><th>Loaded</th><th>Errors thrown</th><th>Spawn's play</th><th></th></tr></thead><tbody>${r.slice(0, 150).map((x, i) => `<tr><td class="small">${esc(x.day)}</td><td><b>${esc(/^(https?:\/\/)?[\w.-]+\.\w+\//.test(x.title || "") ? x.address : String(x.title || x.address).replace(/ \| Spawn$/, ""))}</b><div class="faint small mono">${esc(x.address)}</div></td><td>${x.ok ? `<span class="pill ok">${x.loadMs != null ? (x.loadMs / 1000).toFixed(1) + " s" : "yes"}</span>` : `<span class="pill bad">no</span> <span class="small">${esc(x.problem || "")}</span>`}</td><td class="small">${errs(x) ? `${errs(x)} (${x.errors.length} kind${x.errors.length === 1 ? "" : "s"})` : "none"}</td><td class="small">${x.play ? `${x.play.held} held, ${x.play.failed} failed` : ""}</td><td><button class="sm" data-pt="${i}">Pictures</button></td></tr><tr id="ptm${i}" hidden><td colspan="6"></td></tr>`).join("")}</tbody></table>`
+    : '<div class="empty">No play tests yet. The daily run starts at the hour set above, or use Play as a player on the Play tests page.</div>';
+}
+async function shotUrl(day, dir, name) {
+  const r = await fetch(`/api/playtests/file?${new URLSearchParams({ day, dir, name })}`, { headers: { "x-worker-key": KEY } });
+  return r.ok ? URL.createObjectURL(await r.blob()) : "";
+}
+async function reportHtml(x) {
+  const pics = await Promise.all((x.shots || []).map((n) => shotUrl(x.day, x.dir, n)));
+  const errs = (x.errors || []).slice(0, 12).map((e) => `<div class="small" style="margin:3px 0"><span class="pill ${e.kind === "exception" ? "bad" : "warn"}">${esc(e.kind)}</span> ${e.count > 1 ? `×${e.count} ` : ""}<span class="faint">${esc(e.where)} at ${e.t} s</span> ${esc(e.text)}</div>`).join("");
+  return `<div class="pics">${pics.map((src, i) => src ? `<figure><img alt="${esc(x.shots[i])}" src="${src}"><figcaption><span>${esc(x.shots[i])}</span></figcaption></figure>` : "").join("")}</div>${errs || '<div class="small dim">No errors thrown.</div>'}`;
+}
+$("ptList").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-pt]"); if (!b) return;
+  const i = +b.dataset.pt, row = $("ptm" + i);
+  if (!row.hidden) { row.hidden = true; return; }
+  row.hidden = false; row.firstElementChild.innerHTML = '<span class="spin"></span>';
+  row.firstElementChild.innerHTML = await reportHtml(ptReports[i]);
+});
+async function apSave(patch) {
+  try { renderAutopilot(await post("/api/autopilot", patch)); $("apState").textContent = "Saved."; return true; }
+  catch (e) { $("apState").textContent = e.message; $("tgState").textContent = e.message; return false; }
+}
+for (const [id, key] of [["apWatch", "watch"], ["apInvites", "acceptInvites"], ["apPlay", "playtests"], ["apUpdates", "updates"]]) $(id).onchange = () => apSave({ [key]: $(id).checked });
+$("apHour").onchange = () => apSave({ playtestHour: +$("apHour").value });
+$("apAutostart").onchange = async () => {
+  const on = $("apAutostart").checked; $("svcState").innerHTML = '<span class="spin"></span>';
+  try { await post("/api/service/autostart", { on }); $("svcState").textContent = on ? "Starts with Windows." : "Won't start with Windows."; }
+  catch (e) { $("apAutostart").checked = !on; $("svcState").textContent = e.message; }
+};
+const quitApp = async () => {
+  if (!(await sure("Autopilot stops watching and Telegram alerts stop until the app starts again: from its shortcut, or at your next sign-in when Start with Windows is on.", { title: "Quit Spawn Agent Worker?", yes: "Quit", danger: true }))) return;
+  try { await post("/api/service/quit", {}); } catch {}
+  document.querySelector("main").innerHTML = '<div class="empty" style="padding:60px">Spawn Agent Worker has stopped. You can close this window.</div>';
+};
+$("apQuit").onclick = quitApp; $("quitBtn").onclick = quitApp;
+$("jobRows").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-run]"); if (!b) return;
+  b.disabled = true;
+  try { const r = await post("/api/autopilot/run", { id: b.dataset.run }); toast(r.started ? "Started." : "It's running already."); setTimeout(loaders.autopilot, 1500); }
+  catch (e) { toast(e.message); b.disabled = false; }
+});
+const tgSave = () => apSave({ telegram: { url: $("tgUrl").value, userId: $("tgUser").value, on: $("tgOn").checked } });
+$("tgForm").onsubmit = async (ev) => { ev.preventDefault(); if (await tgSave()) $("tgState").textContent = "Saved."; };
+$("tgTest").onclick = async () => {
+  if (!(await tgSave())) return;
+  $("tgState").innerHTML = '<span class="spin"></span>';
+  try { await post("/api/notify/test", {}); $("tgState").textContent = "Sent: look in Telegram."; } catch (e) { $("tgState").textContent = e.message; }
+};
+$("tgMake").onclick = async () => {
+  if (apCache && apCache.secretSaved && !(await sure("The vault already holds a GRUDGE_AGENT_CHAT_SECRET. A new one replaces it, and alerts stop until the bot's Railway variable has the new one too.", { title: "Make a new secret?", yes: "Make a new one", danger: true }))) return;
+  try {
+    const r = await post("/api/notify/secret", {});
+    $("tgState").textContent = r.copied ? "A new secret is in the vault and on your clipboard. Paste it into the bot's Railway variables as GRUDGE_AGENT_CHAT_SECRET; Railway redeploys the bot." : "A new secret is in the vault, but the clipboard was closed to the app.";
+    loaders.autopilot();
+  } catch (e) { $("tgState").textContent = e.message; }
+};
+
+// ---------- play as a player (the Play tests page) ----------
+let ptWait = null;
+function ptTick() { if (!ptWait) return; $("ptState").innerHTML = `<span class="spin"></span> playing ${esc(ptWait.address)}: ${Math.round((Date.now() - ptWait.t0) / 1000)} s of about ${ptWait.secs + 10}`; setTimeout(ptTick, 1000); }
+$("ptRun").onclick = async () => {
+  const address = $("ptAddr").value.trim() || (world && world.address) || "";
+  $("ptRun").disabled = true; $("ptLast").innerHTML = ""; $("ptState").innerHTML = '<span class="spin"></span> starting…';
+  try { const r = await post("/api/playtests/run", { address, seconds: +$("ptSecs").value }); ptWait = { address: r.address, t0: Date.now(), secs: r.seconds }; ptTick(); }
+  catch (e) { $("ptState").textContent = e.message; $("ptRun").disabled = false; }
+};
+async function onPlaytest(m) {
+  loaded.autopilot = false;
+  if (current() === "autopilot") loaders.autopilot();
+  if (!ptWait) return;
+  ptWait = null; $("ptRun").disabled = false;
+  if (m.error) { $("ptState").textContent = "The play test failed: " + m.error; return; }
+  const r = m.report, parts = String(r.dir || "").split(/[\\/]/);
+  $("ptState").textContent = r.ok ? `Loaded in ${(r.loadMs / 1000).toFixed(1)} s, ${r.errors.length ? r.errors.length + " kinds of error thrown" : "no errors thrown"}.` : `It didn't load: ${r.problem}`;
+  $("ptLast").innerHTML = await reportHtml({ ...r, day: parts[parts.length - 2], dir: parts[parts.length - 1] });
+}
+
 // ---------- this app's updates (GitHub releases) ----------
 let rel = null;
-async function checkUpdate() {
-  try { rel = await api("/api/version"); } catch { return; }
+async function checkUpdate() { try { applyRelease(await api("/api/version")); } catch {} }
+function applyRelease(r) {
+  if (!r) return;
+  rel = r;
   $("ver").textContent = "v" + rel.version;
   $("ver").title = rel.error ? rel.error : rel.newer ? `${rel.latest} is out` : `up to date with ${rel.repo}`;
   const b = $("updateBtn");
@@ -1639,7 +1834,7 @@ $("updateBtn").onclick = async () => {
 };
 
 (async () => {
-  checkUpdate(); setInterval(checkUpdate, 6 * 3600_000);
+  checkUpdate();
   setInterval(() => api("/api/ping").catch(() => {}), 5000);
   api("/api/ping").catch(() => {});
   try {
@@ -1653,9 +1848,9 @@ $("updateBtn").onclick = async () => {
     show(current());
     setInterval(pollChat, 5000);
     setInterval(() => { if (current() === "reviews") loaders.reviews(); else loaded.reviews = false; }, 120000);
-    setInterval(() => (current() === "systems" ? loaders.systems() : api("/api/systems").then(sysBadge).catch(() => {})), 180000);
-    const inv = () => api("/api/invites").then((i) => badge("b-inv", (i.invites || []).length)).catch(() => {});
-    inv(); setInterval(() => (current() === "invites" ? loaders.invites() : inv()), 120000);
+    api("/api/systems").then(sysBadge).catch(() => {});
+    inv();
+    api("/api/autopilot").then((a) => badge("b-auto", a.jobs.filter((j) => j.lastError).length)).catch(() => {});
   } catch (e) { $("meCard").textContent = e.message; $("lines").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 })();
 </script>

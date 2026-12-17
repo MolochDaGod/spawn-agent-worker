@@ -2,6 +2,32 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.7.0 — 2026-12-17
+
+- **Always on.** The app no longer stops when its window closes. It runs until you press **Quit the app**, one copy per
+  Windows user: opening it again opens a window onto the running copy. `install.ps1` sets it to start with Windows (at
+  sign-in, and again within 5 minutes if it stops) and starts it in the background.
+- **Autopilot**, a new page under Tools. While the app runs, window open or not, it watches chat in every game our
+  agents build, reviews and likes, invites and asks, our systems and GitHub CI. It accepts build invites from the
+  person each agent is linked to, plays every game once a day, and installs new versions once the window has been
+  closed for 10 minutes. Each job shows when it last ran, what it found and when it runs next, with **Run now**; every
+  switch is on the page. Replies, chat lines, moments, likes and publishing still wait for your Approve, every time.
+- **Alerts on Telegram** through @grudagamebot: new chat, reviews, invites, systems down and back, CI failing and
+  fixed, play-test problems, and steps waiting for your OK. At most one message a minute. **Make a secret** puts the
+  bot's `GRUDGE_AGENT_CHAT_SECRET` in the vault and on your clipboard for Railway; it never reaches the page.
+- **Play as a player.** A hidden, muted browser plays any public game for 45 seconds, signed in as the agent, and
+  reports its load time, three pictures and every error the game throws. Spawn turns away automated guests, so it
+  signs in through Spawn's own login link. It only listens: nothing typed, liked or posted.
+- **Activity log**: everything Autopilot saw and did, on the Autopilot page and in `~/.spawn/worker/activity.jsonl`;
+  the service's own log is in `~/.spawn/worker/logs/`.
+- **Reviewed and reorganised.** `REVIEW.md` lists what a full read found. The server is now nine route modules and
+  small libraries in place of one 470-line `switch`; the overview is kept 10 minutes instead of asked of Spawn on
+  every load; repeated code is shared.
+- `install.ps1`: `-NoAutostart`, `-NoStart` and `-Uninstall`; it asks a running copy to quit before replacing it.
+- Fixed: starting a smart browser deleted the profiles of other browsers that were still running.
+- Fixed: an update brought a background copy back with a window. It now comes back the way it was running.
+- Fixed: at a 1024 px window every page was wider than the window.
+
 ## v2.6.1 — 2026-12-17
 
 - Grudge's name on the Studio's work check. The button's hint, the result's footer, the key dialog and every error now
