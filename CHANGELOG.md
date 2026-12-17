@@ -2,6 +2,13 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.7.1 — 2026-12-17
+
+- Fixed: `install.ps1` from 2.7.0 stopped before doing anything ("Variable reference is not valid"): one message
+  read `$task:` as a drive. Nothing was changed by it. CI now reads the installer in Windows PowerShell 5.1 and
+  PowerShell 7, installs with it, checks the sign-in task and uninstalls, before a release.
+- A 2.7.0 copy installs this update on its own (Autopilot), or with the Update button.
+
 ## v2.7.0 — 2026-12-17
 
 - **Always on.** The app no longer stops when its window closes. It runs until you press **Quit the app**, one copy per

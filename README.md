@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 
 `install.ps1` checks the exe against `SHA256SUMS.txt`, stops a running copy (it asks it to quit first), copies the
 exe to `%LOCALAPPDATA%\Programs\SpawnAgentWorker`, adds Desktop and Start menu shortcuts, sets it to start with Windows
-and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.0`) does the download
+and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.1`) does the download
 too.
 
 | Option | |

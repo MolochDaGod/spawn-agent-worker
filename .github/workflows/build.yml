@@ -74,6 +74,25 @@ jobs:
             Get-ChildItem (Join-Path $dir "logs") -Filter *.log -ErrorAction SilentlyContinue | Get-Content
             Stop-Process -Id $first.Id -Force -ErrorAction SilentlyContinue
           }
+      - name: The installer reads in Windows PowerShell 5.1 and 7, installs with its sign-in task, and uninstalls
+        shell: pwsh
+        run: |
+          $check = '$e = $null; [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path "install.ps1").Path, [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e | ForEach-Object { "install.ps1:$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }; "install.ps1 parses in PowerShell $($PSVersionTable.PSVersion)"'
+          $enc = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($check))
+          powershell -NoProfile -EncodedCommand $enc; if ($LASTEXITCODE) { throw "Windows PowerShell 5.1 can't read install.ps1" }
+          pwsh -NoProfile -EncodedCommand $enc; if ($LASTEXITCODE) { throw "PowerShell 7 can't read install.ps1" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -NoStart
+          if ($LASTEXITCODE) { throw "install.ps1 failed" }
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\SpawnAgentWorker\SpawnAgentWorker.exe"
+          if (-not (Test-Path $exe)) { throw "nothing installed at $exe" }
+          $t = Get-ScheduledTask -TaskName SpawnAgentWorker
+          "task: $($t.Actions[0].Execute) $($t.Actions[0].Arguments), every $($t.Triggers[0].Repetition.Interval) for [$($t.Triggers[0].Repetition.Duration)], $($t.Settings.MultipleInstances)"
+          if ($t.Actions[0].Arguments -ne "--background" -or $t.Triggers[0].Repetition.Interval -ne "PT5M" -or $t.Settings.MultipleInstances -ne "IgnoreNew") { throw "the sign-in task isn't as it should be" }
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+          if ($LASTEXITCODE) { throw "install.ps1 -Uninstall failed" }
+          if (Get-ScheduledTask -TaskName SpawnAgentWorker -ErrorAction SilentlyContinue) { throw "the sign-in task stayed after -Uninstall" }
+          if (Test-Path $exe) { throw "the exe stayed after -Uninstall" }
+          "installed, checked and uninstalled"
       - name: Checksums
         shell: pwsh
         run: |

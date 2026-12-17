@@ -96,7 +96,7 @@ if ($NoAutostart) {
   $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
   $p = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
   Register-ScheduledTask -TaskName $task -Action $a -Trigger $t -Settings $set -Principal $p -Description 'Spawn Agent Worker: starts at sign-in, and again within 5 minutes if it stops.' -Force | Out-Null
-  Write-Host "Starts with Windows (task $task: at sign-in, and again within 5 minutes if it stops)."
+  Write-Host "Starts with Windows (task ${task}: at sign-in, and again within 5 minutes if it stops)."
 }
 
 if (-not ([Environment]::GetEnvironmentVariable("SPAWN_TOKEN", "User")) -and -not (Test-Path "$HOME\.spawn\token")) {
