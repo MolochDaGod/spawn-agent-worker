@@ -345,7 +345,7 @@
           <button class="primary" id="sOpen" title="Your game's build room, signed in as you: Savi is there">Open my build room</button>
           <span style="flex:1"></span>
           <button id="sCanonBtn" aria-expanded="false" aria-controls="canonPane" title="The facts about your game you said yes to">📜 What we agreed <b id="sCanonN">0</b></button>
-          <button id="sCheck" title="Claude reads Savi's chat and the screen, and checks them against what you agreed">✓ Check Savi's work</button>
+          <button id="sCheck" title="Grudge's checker reads Savi's chat and the screen, and checks them against what you agreed">✓ Check Savi's work</button>
         </div>
         <div class="s-wrap"><div class="bview" id="sview" tabindex="0" aria-label="Your game's build room: click in it to use it, and talk to Savi here">
           <div class="off" id="sOff"><div><b style="color:var(--text);font-size:16px">Your game shows up here.</b><div style="margin-top:6px">Press <b>Open my build room</b>. The first time, sign in to Spawn right here in this view.<br>Savi, Spawn's builder, is inside your game. You can talk to her yourself, or let your helper write to her for you.</div></div></div>
@@ -702,7 +702,7 @@ const stamp = (id) => ($(id).textContent = `updated ${new Date().toLocaleTimeStr
 const img = (src, cls = "av") => src && /^https?:\/\//.test(src) ? `<img class="${cls}" src="${esc(src)}" alt="">` : "";
 const linked = (l) => typeof l === "string" ? l : (l && (l.username || l.handle)) || "";
 const bytes = (n) => !n ? "" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`;
-// Questions are asked in the page, never with confirm()/prompt()/alert(): embedded browsers (Claude's browser pane,
+// Questions are asked in the page, never with confirm()/prompt()/alert(): embedded browsers (an app's browser pane,
 // some webviews) answer those "Cancel" on their own or block them, and the action silently never happens.
 const sure = (text, { title = "Are you sure?", yes = "Yes", danger = false } = {}) => new Promise((done) => {
   const d = $("sure"), y = $("sureYes");
@@ -1496,7 +1496,7 @@ const MARK = { matches: "✓", conflicts: "✗", unclear: "?" };
 function msgHtml(m) {
   const cards = (m.cards || []).map(cardHtml).join("");
   if (m.role === "you") return `<div class="m-you">${esc(m.text)}</div>`;
-  if (m.role === "check") return `<div class="m-check"><h4>✓ Checked Savi's work · ${esc(clock(m.at))}</h4>${esc(m.text)}${(m.findings || []).map((f) => `<div class="finding"><span class="v ${esc(f.verdict)}" title="${esc(f.verdict)}">${MARK[f.verdict] || "?"}</span><div>${esc(f.what)}${f.fact ? `<div class="f">What we agreed: ${esc(f.fact)}</div>` : ""}</div></div>`).join("")}${cards}<div class="faint small" style="margin-top:6px">Checked by Claude${m.usage ? ` · ${(m.usage.input + m.usage.output).toLocaleString()} tokens on your key` : ""}</div></div>`;
+  if (m.role === "check") return `<div class="m-check"><h4>✓ Checked Savi's work · ${esc(clock(m.at))}</h4>${esc(m.text)}${(m.findings || []).map((f) => `<div class="finding"><span class="v ${esc(f.verdict)}" title="${esc(f.verdict)}">${MARK[f.verdict] || "?"}</span><div>${esc(f.what)}${f.fact ? `<div class="f">What we agreed: ${esc(f.fact)}</div>` : ""}</div></div>`).join("")}${cards}<div class="faint small" style="margin-top:6px">Checked by Grudge's checker${m.usage ? ` · ${(m.usage.input + m.usage.output).toLocaleString()} tokens on your key` : ""}</div></div>`;
   return `<div class="m-helper${m.error ? " err" : ""}">${esc(m.text)}${cards}</div>`;
 }
 const welcomeHtml = () => `<div class="m-helper">Hi! I'm ${esc(helperName())}. I'll help you build ${studio.world ? `<b>${esc(studio.world)}</b>` : "your game"} together with Savi, Spawn's builder.</div>
@@ -1520,7 +1520,7 @@ function renderStudio() {
   const log = $("hLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.innerHTML = studio.messages.length ? studio.messages.map(msgHtml).join("") : welcomeHtml();
   if (atEnd || !studio.messages.length) log.scrollTop = log.scrollHeight;
-  $("sCheck").title = studio.claude.ready ? "Claude reads Savi's chat and the screen, and checks them against what you agreed" : "Needs your Anthropic key: add ANTHROPIC_API_KEY under Agents & keys";
+  $("sCheck").title = studio.claude.ready ? "Grudge's checker reads Savi's chat and the screen, and checks them against what you agreed" : "Needs your Anthropic key: add ANTHROPIC_API_KEY under Agents & keys";
   renderCanon();
 }
 loaders.studio = async () => {
@@ -1572,7 +1572,7 @@ $("sOpen").onclick = async () => {
 };
 $("sCheck").onclick = async () => {
   if (!studio.world) return toast("Pick your game at the top first.");
-  if (!studio.claude.ready && !(await sure("Checks use Claude with your own Anthropic key, and each check costs a little on that account. Add the key under Agents & keys, named ANTHROPIC_API_KEY. If this PC is already signed in to Claude another way, you can try now.", { title: "No Claude key in the app yet", yes: "Try anyway" }))) return;
+  if (!studio.claude.ready && !(await sure("Grudge's checker runs on your own Anthropic key, and each check costs a little on that account. Add the key under Agents & keys, named ANTHROPIC_API_KEY. If this PC is already signed in to Anthropic another way, you can try now.", { title: "The checker has no key yet", yes: "Try anyway" }))) return;
   hState("Checking Savi's work against what we agreed…", true);
   try { await post("/api/studio/check", { world: studio.world }); await loaders.studio(); const last = studio.messages[studio.messages.length - 1]; if (last) speak(last.text); }
   catch (e) { toast(e.message); } finally { hState(READY, false); }

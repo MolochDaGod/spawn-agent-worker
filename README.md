@@ -7,7 +7,7 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 
 | Page | What it does |
 |---|---|
-| Studio | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** has Claude (on your own key) check her work against them. |
+| Studio | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** has Grudge's checker (on your own key) check her work against them. |
 | Browser | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
 | ⌘ Command deck | Up from the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser; public or hard-to-undo steps wait for your Approve. |
 | ＋ New game with an agent | The sidebar button: make a game on Spawn, invite the agent there, and the app accepts the invite as the agent and puts it in the build room. |
@@ -119,7 +119,7 @@ Links in the app (games, reviews, GitHub) open in your default browser, signed i
   presses Enter. If her box can't be found, or already has words in it, nothing is typed and the message is copied.
 - **What we agreed** lives in `~/.spawn/worker/canon.json`; each game's conversation in `~/.spawn/worker/studio/`.
   Only facts you approved reach the helper or the checker.
-- **Chat** uses the free GRUDA router (`tier: balanced`). **Check Savi's work** uses Claude (`claude-opus-5-5`, effort
+- **Chat** uses the free GRUDA router (`tier: balanced`). **Check Savi's work** is Grudge's checker. It runs on Anthropic's API (model `claude-opus-5-5`, effort
   high, structured output, refusal fallbacks on) through the official `@anthropic-ai/sdk`. It needs your Anthropic
   credentials: a vault key named `ANTHROPIC_API_KEY` (Agents & keys), else the `ANTHROPIC_API_KEY` variable, else an
   `ant auth login` sign-in on this PC. Each check sends Savi's chat text, one screenshot and the game's script log, and
@@ -149,7 +149,7 @@ systems) are left out and the browser can't be you.
 
 Every question the app asks (revoke, forget, remove a key, make agents, accept an invite, approve or decline, a seated
 play, update) opens the app's own dialog, never the browser's `confirm()` / `prompt()` / `alert()`. Embedded browsers,
-Claude's browser pane among them, answer those "Cancel" on their own, which made buttons silently do nothing. A test
+app browser panes among them, answer those "Cancel" on their own, which made buttons silently do nothing. A test
 keeps them out of the page.
 
 ## Public posts

@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.6.1 — 2026-12-17
+
+- Grudge's name on the Studio's work check. The button's hint, the result's footer, the key dialog and every error now
+  say "Grudge's checker" instead of naming the model behind it. It still runs on your own Anthropic key
+  (`ANTHROPIC_API_KEY` under Agents & keys), and the README says which model it uses.
+
 ## v2.6.0 — 2026-12-16
 
 - **Studio: build a game with your helper and Savi, side by side.** The new first page, made for someone who has
@@ -12,7 +18,7 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
   her box. If her box can't be reached, the message is copied for you to paste.
 - **What we agreed.** The facts about your game that you said yes to, per game and for every game. The helper writes
   Savi's messages from them and suggests new ones; a suggestion joins the list only when you tap **Yes, keep it**.
-- **Check Savi's work (Claude, on your own key).** Claude reads Savi's chat, a picture of the build room and the
+- **Check Savi's work (Grudge's checker, on your own key).** The checker reads Savi's chat, a picture of the build room and the
   game's script log, and marks each point ✓ kept to what we agreed, ✗ went against it, or ? unclear, with corrections
   written as new cards for Savi. Uses `claude-opus-5-5` through the official Anthropic SDK with refusal fallbacks on;
   each check is paid on the Anthropic account behind your `ANTHROPIC_API_KEY` (Agents & keys) or this PC's `ant`
@@ -119,7 +125,7 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
 - **Updates from inside the app.** The version shows under the name. When a newer release is out, *Update to vX.Y.Z*
   downloads it through gh, checks its SHA-256 against the release's sums, and restarts the app on it.
 - **Questions are asked in the page.** Revoke, forget, remove key, make agents, accept an invite, approve or decline an
-  ask, and a seated build-room play used the browser's own `confirm()`. Embedded browsers (Claude's browser pane among
+  ask, and a seated build-room play used the browser's own `confirm()`. Embedded browsers (app browser panes among
   them) answer that "Cancel" by themselves, so those buttons silently did nothing there. They now open the app's own
   dialog, which works in every window; copying falls back to a select-and-copy box instead of `prompt()`.
 - `install.ps1 -Release [-Tag vX.Y.Z]` installs a release (SHA-256 checked); an exe next to the script installs as is.
