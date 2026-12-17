@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 
 `install.ps1` checks the exe against `SHA256SUMS.txt`, stops a running copy (it asks it to quit first), copies the
 exe to `%LOCALAPPDATA%\Programs\SpawnAgentWorker`, adds Desktop and Start menu shortcuts, sets it to start with Windows
-and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.2`) does the download
+and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.3`) does the download
 too.
 
 | Option | |
@@ -173,7 +173,8 @@ in the game. Public pages only: never a build room (`@dev`) or an invite (`?join
 
 - **Play as a player** (Play tests page) plays any public game, as the agent picked at the top.
 - **Daily play tests** (Autopilot) play every game the owners have and our agents build, as your first agent. A game
-  an agent builds also gets Spawn's own scripted play (unseated: none of the 100 seated plays).
+  an agent builds also gets Spawn's own scripted play (unseated: none of the 100 seated plays) where Spawn still offers
+  it; games on Spawn's current engine are played from their clone (`spawn play`), and show **not offered**.
 - Each visit may add a play to the game's count on Spawn, and the agent may show as a player there for a minute.
 - Reports and pictures: `~/.spawn/worker/playtests/<day>/<owner_game>/`, and on the Autopilot page.
 

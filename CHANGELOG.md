@@ -2,6 +2,12 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.7.3 — 2026-12-17
+
+- Fixed: the daily play tests showed "0 held, 0 failed" for Spawn's scripted play on games it doesn't offer it for.
+  Spawn plays games on its current engine from their clone instead, and answers the old play with where their doors
+  are. Those now read **not offered** (with Spawn's answer on hover), and never count as a pass.
+
 ## v2.7.2 — 2026-12-17
 
 - Fixed: **Start with Windows** didn't restart a stopped copy until your next sign-in. The 5-minute repeat sat on the

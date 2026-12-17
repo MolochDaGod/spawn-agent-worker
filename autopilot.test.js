@@ -204,6 +204,12 @@ test("a play test signs in through Spawn's login link to the public page, and ke
   expect(saved).toContain('"url": "https://www.spawn.co/@racalvin/grudge-lords"');
 });
 
+test("Spawn's scripted play: a game it isn't offered for is not a pass", async () => {
+  const { playResult } = await import("./lib/watch.js");
+  expect(playResult({ text: "This game runs on today’s engine: its doors are the ones GET /api/agent/v1/me lists." })).toEqual({ offered: false, note: "This game runs on today’s engine: its doors are the ones GET /api/agent/v1/me lists." });
+  expect(playResult({ exit: 0, text: "held the game started\nheld arrived\nFAILED walked forward" })).toEqual({ offered: true, exit: 0, held: 2, failed: 1 });
+});
+
 test("counts read as words", async () => {
   const { plural } = await import("./lib/watch.js");
   expect([plural(1, "repository"), plural(8, "repository"), plural(2, "play"), plural(3, "game")]).toEqual(["1 repository", "8 repositories", "2 plays", "3 games"]);
