@@ -12,7 +12,7 @@ import { openAppWindow } from "./lib/window.js";
 import { SmartBrowser, sweepOrphans } from "./lib/browser.js";
 import { json } from "./lib/http.js";
 import { defaultHandle, load, state } from "./lib/state.js";
-import { activity, clearLock, findLive, startLog, writeLock } from "./lib/service.js";
+import { activity, clearLock, ensureAutostart, findLive, startLog, writeLock } from "./lib/service.js";
 import { line, makeNotifier, telegramSend } from "./lib/notify.js";
 import { autopilotSettings, startAutopilot } from "./lib/watch.js";
 import { killPlaying, playing } from "./lib/playtest.js";
@@ -153,7 +153,11 @@ if (import.meta.main) {
     },
   });
 
-  if (MODE !== "dev") writeLock({ pid: process.pid, port: server.port, key: KEY, version: VERSION, startedAt, mode: MODE, exe: process.execPath });
+  if (MODE !== "dev") {
+    writeLock({ pid: process.pid, port: server.port, key: KEY, version: VERSION, startedAt, mode: MODE, exe: process.execPath });
+    // a sign-in task made by an older version is brought up to date (an update swaps the exe, not the task)
+    ensureAutostart().then((r) => { if (r.changed) { activity("autostart", "Start with Windows brought up to date: it now restarts a stopped copy within 5 minutes, not only after the next sign-in"); console.log("Start with Windows: task brought up to date"); } else if (r.error) console.log(`Start with Windows: couldn't update the task: ${r.error}`); }).catch(() => {});
+  }
   if (AUTOPILOT) svc.autopilot = startAutopilot(svc);
   const appUrl = `http://127.0.0.1:${server.port}/#k=${KEY}`;
   console.log(`Spawn Agent Worker ${VERSION} (${MODE}${AUTOPILOT ? ", Autopilot on" : ""}) on http://127.0.0.1:${server.port}/  (${state.profiles.size} agent account${state.profiles.size === 1 ? "" : "s"}: ${[...state.profiles.keys()].join(", ") || "none"}; ${Object.keys(state.keys).length} service key${Object.keys(state.keys).length === 1 ? "" : "s"})`);

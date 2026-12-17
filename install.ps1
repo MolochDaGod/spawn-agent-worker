@@ -88,14 +88,15 @@ foreach ($s in $shortcuts) {
 if ($NoAutostart) {
   if (Get-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue) { Unregister-ScheduledTask -TaskName $task -Confirm:$false }
 } else {
-  # the same task the app's "Start with Windows" switch makes: at sign-in, then every 5 minutes; never a second copy
+  # the same task the app's "Start with Windows" switch makes: at sign-in, and every 5 minutes from now on (a time
+  # trigger: a sign-in trigger's own repeat would start only at the next sign-in); never a second copy
   $me = [Security.Principal.WindowsIdentity]::GetCurrent().Name
   $a = New-ScheduledTaskAction -Execute $exe -Argument '--background' -WorkingDirectory $dir
-  $t = New-ScheduledTaskTrigger -AtLogOn -User $me
-  $t.Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)).Repetition
+  $logon = New-ScheduledTaskTrigger -AtLogOn -User $me
+  $every = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)
   $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
   $p = New-ScheduledTaskPrincipal -UserId $me -LogonType Interactive -RunLevel Limited
-  Register-ScheduledTask -TaskName $task -Action $a -Trigger $t -Settings $set -Principal $p -Description 'Spawn Agent Worker: starts at sign-in, and again within 5 minutes if it stops.' -Force | Out-Null
+  Register-ScheduledTask -TaskName $task -Action $a -Trigger @($logon, $every) -Settings $set -Principal $p -Description 'Spawn Agent Worker: starts at sign-in, and again within 5 minutes if it stops.' -Force | Out-Null
   Write-Host "Starts with Windows (task ${task}: at sign-in, and again within 5 minutes if it stops)."
 }
 

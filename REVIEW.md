@@ -1,7 +1,8 @@
 # Review: Spawn Agent Worker 2.6.1 → 2.7.0
 
 What a full read of the app (2.6.1) found, and what 2.7.0 does about each. Findings 9 to 16 turned up while 2.7.0 was
-being tested for real: a background copy from source, against Spawn, in the browser pane.
+being tested for real: a background copy from source, against Spawn, in the browser pane. Findings 17 and 18 turned
+up installing it on this PC.
 
 ## What 2.6.1 was
 
@@ -29,6 +30,8 @@ app only knew what happened while its window was open.
 | 14 | A test message with the Telegram settings unfinished answered 502, as if the bot had failed. | `lib/notify.js` (first draft) | 400, with what to fill in. |
 | 15 | Right after a sign-in the play-test report's title was the address (the tab hadn't finished its redirect). | `lib/playtest.js` (first draft) | The title is read again after each picture. |
 | 16 | "8 repositorys". | `lib/watch.js` (first draft) | `plural` knows -y → -ies. |
+| 17 | The 2.7.0 installer didn't parse in PowerShell: a message read `$task:` as a drive. It stopped before changing anything. | `install.ps1` (2.7.0) | Fixed in 2.7.1. CI now parses it in Windows PowerShell 5.1 and 7, installs with it, checks the task and uninstalls. |
+| 18 | Start with Windows didn't restart a stopped copy until the next sign-in. The 5-minute repeat was on the sign-in trigger, which repeats only after a sign-in; on this PC, a copy ended by hand was still down after 330 s, and the task showed no next run. | `lib/service.js`, `install.ps1` (2.7.0, 2.7.1) | Fixed in 2.7.2: a separate 5-minute time trigger from the moment the task is made. Older tasks are remade when the app starts. CI checks for a next run within 5 minutes. |
 
 ## What stays the same
 

@@ -86,8 +86,14 @@ jobs:
           $exe = Join-Path $env:LOCALAPPDATA "Programs\SpawnAgentWorker\SpawnAgentWorker.exe"
           if (-not (Test-Path $exe)) { throw "nothing installed at $exe" }
           $t = Get-ScheduledTask -TaskName SpawnAgentWorker
-          "task: $($t.Actions[0].Execute) $($t.Actions[0].Arguments), every $($t.Triggers[0].Repetition.Interval) for [$($t.Triggers[0].Repetition.Duration)], $($t.Settings.MultipleInstances)"
-          if ($t.Actions[0].Arguments -ne "--background" -or $t.Triggers[0].Repetition.Interval -ne "PT5M" -or $t.Settings.MultipleInstances -ne "IgnoreNew") { throw "the sign-in task isn't as it should be" }
+          $every = @($t.Triggers | Where-Object { $_.CimClass.CimClassName -eq "MSFT_TaskTimeTrigger" -and $_.Repetition.Interval -eq "PT5M" -and -not $_.Repetition.Duration })
+          $logon = @($t.Triggers | Where-Object { $_.CimClass.CimClassName -eq "MSFT_TaskLogonTrigger" })
+          $next = (Get-ScheduledTaskInfo -TaskName SpawnAgentWorker).NextRunTime
+          "task: $($t.Actions[0].Execute) $($t.Actions[0].Arguments); triggers $(($t.Triggers | ForEach-Object { $_.CimClass.CimClassName }) -join ', '); next run $next; $($t.Settings.MultipleInstances)"
+          if ($t.Actions[0].Arguments -ne "--background" -or $t.Settings.MultipleInstances -ne "IgnoreNew") { throw "the task isn't as it should be" }
+          if (-not $logon.Count -or -not $every.Count) { throw "the task needs a sign-in trigger and a 5-minute time trigger with no end" }
+          # the repeat must be armed now, not from the next sign-in
+          if (-not $next -or ($next - (Get-Date)).TotalMinutes -gt 6) { throw "the task's next run isn't within 5 minutes: [$next]" }
           powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
           if ($LASTEXITCODE) { throw "install.ps1 -Uninstall failed" }
           if (Get-ScheduledTask -TaskName SpawnAgentWorker -ErrorAction SilentlyContinue) { throw "the sign-in task stayed after -Uninstall" }

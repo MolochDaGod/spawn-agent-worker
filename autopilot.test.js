@@ -129,10 +129,18 @@ test("one copy: a lock that answers is live, one that doesn't is stale", async (
   writeFileSync(file, "not json"); expect(readLock(file)).toBe(null);
 });
 
-test("Start with Windows: at sign-in, every 5 minutes, never a second copy, no time limit", async () => {
-  const { REGISTER } = await import("./lib/service.js");
+test("Start with Windows: at sign-in, every 5 minutes from now on, never a second copy, no time limit", async () => {
+  const { REGISTER, needsRemake } = await import("./lib/service.js");
   expect(REGISTER).toContain("-AtLogOn");
-  expect(REGISTER).toContain("-RepetitionInterval (New-TimeSpan -Minutes 5)");
+  // the repeat is its own time trigger: a sign-in trigger's repeat would start only at the next sign-in
+  expect(REGISTER).toContain("New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 5)");
+  expect(REGISTER).toContain("-Trigger @($logon, $every)");
+  expect(REGISTER).not.toContain("$t.Repetition =");
+  const exe = "C:\\Users\\x\\AppData\\Local\\Programs\\SpawnAgentWorker\\SpawnAgentWorker.exe";
+  expect(needsRemake({ registered: true, exe, triggers: "Logon" }, exe)).toBe(true); // made by 2.7.0 / 2.7.1
+  expect(needsRemake({ registered: true, exe, triggers: "Logon,Time" }, exe)).toBe(false);
+  expect(needsRemake({ registered: true, exe: "D:\\other\\SpawnAgentWorker.exe", triggers: "Logon" }, exe)).toBe(false); // another copy's task
+  expect(needsRemake({ registered: false }, exe)).toBe(false); // switched off: stays off
   expect(REGISTER).toContain("-MultipleInstances IgnoreNew");
   expect(REGISTER).toContain("-ExecutionTimeLimit ([TimeSpan]::Zero)");
   expect(REGISTER).toContain("'--background'");

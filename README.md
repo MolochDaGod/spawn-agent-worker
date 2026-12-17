@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 
 `install.ps1` checks the exe against `SHA256SUMS.txt`, stops a running copy (it asks it to quit first), copies the
 exe to `%LOCALAPPDATA%\Programs\SpawnAgentWorker`, adds Desktop and Start menu shortcuts, sets it to start with Windows
-and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.1`) does the download
+and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.2`) does the download
 too.
 
 | Option | |
@@ -123,9 +123,9 @@ without touching `~/.spawn/worker`.
   background; a lock left by a copy that died is taken over.
 - **Closing the window stops nothing.** **Quit the app** (sidebar, and the Autopilot page) stops it and its hidden
   browsers until it starts again.
-- **Start with Windows** is a Task Scheduler task, `SpawnAgentWorker`, for your user only: at sign-in, then every 5
-  minutes, never a second copy, no time limit. So a copy that stopped is back within 5 minutes, and otherwise the task
-  does nothing. `install.ps1` makes it; the Autopilot page switches it on and off.
+- **Start with Windows** is a Task Scheduler task, `SpawnAgentWorker`, for your user only: at sign-in, and every 5
+  minutes from the moment it is made, never a second copy, no time limit. So a copy that stopped is back within 5
+  minutes, and otherwise the task does nothing. `install.ps1` makes it; the Autopilot page switches it on and off.
 - **Logs**: `~/.spawn/worker/logs/service-YYYY-MM-DD.log` (14 days kept). Everything Autopilot saw and did is in
   `~/.spawn/worker/activity.jsonl` and on the Autopilot page; neither ever holds a token, key or sign-in link.
 

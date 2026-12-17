@@ -2,6 +2,14 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.7.2 — 2026-12-17
+
+- Fixed: **Start with Windows** didn't restart a stopped copy until your next sign-in. The 5-minute repeat sat on the
+  sign-in trigger, and that repeat only starts at a sign-in. The task now has its own 5-minute time trigger from the
+  moment it is made. A copy updated from 2.7.0 or 2.7.1 remakes its task when it starts (an update swaps the exe, not
+  the task), and says so in the activity log.
+- CI checks the installed task has both triggers and its next run within 5 minutes.
+
 ## v2.7.1 — 2026-12-17
 
 - Fixed: `install.ps1` from 2.7.0 stopped before doing anything ("Variable reference is not valid"): one message
