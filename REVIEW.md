@@ -34,6 +34,9 @@ app only knew what happened while its window was open.
 | 18 | Start with Windows didn't restart a stopped copy until the next sign-in. The 5-minute repeat was on the sign-in trigger, which repeats only after a sign-in; on this PC, a copy ended by hand was still down after 330 s, and the task showed no next run. | `lib/service.js`, `install.ps1` (2.7.0, 2.7.1) | Fixed in 2.7.2: a separate 5-minute time trigger from the moment the task is made. Older tasks are remade when the app starts. CI checks for a next run within 5 minutes. |
 | 19 | Spawn's scripted play (the agent verb `play`) isn't offered for games on Spawn's current engine: it answers with where their doors are ("its doors are the ones GET /api/agent/v1/me lists"). The daily play tests recorded that as "0 held, 0 failed". | `lib/watch.js` (2.7.0–2.7.2) | Fixed in 2.7.3: shown as **not offered**, never a pass. |
 | 20 | Nothing outside this PC noticed when the app or the PC stopped: every alert came from the app itself. | Autopilot (2.7.x) | 2.8.0: the **Cloud check-in** job reports to Grudge Ops on Cloudflare every 5 minutes; 20 minutes of silence is a Telegram alert from there. |
+| 21 | Fifteen sidebar entries: in a 768 px-tall window the list scrolled, and pages that belong together sat apart (Chat and Rooms; Agents & keys and Invites & asks; Systems & AI, GitHub and Autopilot). | `ui.html` (2.6–2.8) | 2.9.0: six places, with their parts as tabs. Each part keeps its id, so `show("rooms")`, the command deck and Autopilot's events reach it directly. A test keeps the sidebar, the tabs, the sections and the deck's page list in step. |
+| 22 | Joining a game, by an invite code or by accepting an invite, left that game unpicked: you had to find it in a picker of 28 games. | `ui.html` | 2.9.0: the joined game is picked, and the next steps are buttons (put the agent in its build room, or open it in the Studio). |
+| 23 | In a narrow window the Agent and Game labels wrapped away from their pickers, and the collapsed sidebar broke "New game with an agent" into one word per line. | `ui.html` | Fixed in 2.9.0. |
 
 ## What stays the same
 
@@ -48,7 +51,7 @@ app only knew what happened while its window was open.
 
 ## Left for later
 
-- **Scripted plays on Spawn's current engine.** The Play tests page's own script runs use the same `play` verb, so for
+- **Scripted plays on Spawn's current engine.** Game → Play tests' own script runs use the same `play` verb, so for
   those games they get the same answer. Spawn now plays them from the game's clone with `spawn play --room dev` and a
   script on stdin; the app would need to keep a clone per game to do that.
 - The command deck (`lib/console.js`) and the Studio (`lib/routes/studio.js`) are unchanged apart from moving; they

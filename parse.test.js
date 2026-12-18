@@ -113,6 +113,24 @@ test("the page never asks with the browser's own dialogs", async () => {
   expect(code).not.toMatch(/\b(confirm|prompt|alert)\(/);
 });
 
+test("six places in the sidebar; every page is a tab of exactly one, and every link reaches a page", async () => {
+  const ui = await Bun.file(new URL("./ui.html", import.meta.url)).text();
+  const block = (name) => ui.slice(ui.indexOf(`const ${name} = {`), ui.indexOf("\n};", ui.indexOf(`const ${name} = {`)));
+  const pages = [...block("PAGES").matchAll(/^\s*(\w+): \[|, (\w+): \[/gm)].map((m) => m[1] || m[2]);
+  const groups = Object.fromEntries([...block("GROUPS").matchAll(/(\w+): \{ title: "[^"]+", tabs: \[([^\]]+)\]/g)].map((m) => [m[1], m[2].match(/"(\w+)"/g).map((x) => x.slice(1, -1))]));
+  const sections = [...ui.matchAll(/<section id="p-(\w+)"/g)].map((m) => m[1]);
+  const nav = [...ui.matchAll(/<button data-p="(\w+)"/g)].map((m) => m[1]);
+  expect(nav).toEqual(Object.keys(groups));
+  expect(nav.length).toBe(6);
+  const tabs = Object.values(groups).flat();
+  expect(tabs.sort()).toEqual([...pages].sort()); // each page in one group, once
+  expect([...sections].sort()).toEqual([...pages].sort());
+  for (const m of ui.matchAll(/show\("(\w+)"\)/g)) expect(pages.includes(m[1]) || m[1] in groups).toBe(true);
+  const { TOOLS } = await import("./lib/console.js");
+  const deck = TOOLS.find((t) => t.name === "show").args.match(/"page": "([^"]+)"/)[1].split("|");
+  for (const p of deck) expect(pages).toContain(p);
+});
+
 test("a person's games from their profile page", async () => {
   const { parseProfile } = await import("./lib/owners.js");
   const page = String.raw`<script>self.__next_f.push([1,"{\"ownerId\":\"x\",\"games\":[{\"appId\":\"88ee41ca-909c-4adf-a1e9-0a5af3505ce6\",\"name\":\"Grudge Lords\"},{\"appId\":\"a27d3ad2-42e3-425b-99c9-a5b78059342a\",\"name\":\"Grudge \\u0026 Co\"}],\"board\":[]}"])</script><a href="/@racalvin/grudge-lords">x</a><a href="/@racalvin/grudge-warlords?x=1">y</a><a href="/@someone/else">z</a>`;

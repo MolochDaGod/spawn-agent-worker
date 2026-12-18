@@ -2,6 +2,34 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.9.0 — 2026-12-18
+
+- **Six places instead of fifteen.** The sidebar now holds Studio, Overview, Game, Browser, Agents and Autopilot. The
+  bigger places keep their parts as tabs under the top bar, and each opens on the tab you left it on (arrow keys move
+  between tabs):
+  - **Game**: Chat, Rooms, Reviews, Errors (was Audits), Play tests, and Files & mods (was Library & mods).
+  - **Overview**: At a glance, and Games & accounts.
+  - **Agents**: Agents, Join games, and Keys & fleet.
+  - **Autopilot**: Autopilot, Systems & AI, and GitHub.
+  The Game picker hides on the pages that don't use it.
+- **Join games**: one tab for everything that gets an agent into a game.
+  - Paste a maker's agent prompt, or just its `sbk_` code, and the agent you pick joins that game as an editor, with
+    no new account or token.
+  - It also holds New game with an agent, build invites to accept, and asks to answer.
+  - A game an agent joins, or whose invite you accept, becomes the picked game, with buttons to put the agent in its
+    build room or build it in the Studio.
+- **Saved plays** on Play tests: save a script for each game, run it again or delete it. Each run is kept on this PC
+  (its script, Spawn's answer and its pictures; the last 40 runs of each game). A result reads as its checks, its log lines and what the script
+  returned. Pictures open full size. Three starter scripts: arrive and look, walk, turn and jump, and fire.
+- Overview draws each panel as its answer arrives. Systems, invites and the chat show at once; the game numbers fill in
+  when Spawn answers (up to half a minute the first time after a start, when Spawn is slow). Opening Overview before the
+  app had finished starting no longer leaves its chat panel empty.
+- A page opened without the app's key (from a bookmark, or another address) now says so once, plainly, and how to open
+  one that works.
+- Fixed in a narrow window: the Agent and Game labels wrapped away from their pickers, and the collapsed sidebar broke
+  "New game with an agent" into one word per line.
+- Messages that named the old pages (Agents & keys, Invites & asks) name the new tabs.
+
 ## v2.8.0 — 2026-12-18
 
 - **Cloud check-in.** A new Autopilot job checks in with Grudge Ops (`ops.grudge-studio.com`, the studio's agent on

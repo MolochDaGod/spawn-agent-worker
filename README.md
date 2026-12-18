@@ -7,25 +7,32 @@ services and Telegram fleet they work through, GitHub, and the asset library, in
 window is closed: **Autopilot** watches every game's chat, reviews and invites, our systems and GitHub CI, plays every
 game once a day, installs new versions, and tells you on Telegram.
 
-| Page | What it does |
-|---|---|
-| Studio | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** has Grudge's checker (on your own key) check her work against them. |
-| Browser | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
-| ⌘ Command deck | Up from the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser; public or hard-to-undo steps wait for your Approve. |
-| ＋ New game with an agent | The sidebar button: make a game on Spawn, invite the agent there, and the app accepts the invite as the agent and puts it in the build room. |
-| Overview | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
-| Chat | A game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
-| Reviews & moments | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
-| Audits | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. |
-| Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
-| Play tests | Run a play script (alone, or seated in the build room), each check and picture; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
-| Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
-| Library & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
-| GitHub | Through gh's own sign-in: your open PRs, reviews waiting on you, the latest CI per repo, Projects, repos by newest push. |
-| Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; ask a free service a question; add your own systems. |
-| Agents & keys | **Your GrudgeBuild bot**: paste a link code from your world's Code page on Spawn and get your own bot, linked to you and made the default (the app ships no shared token). Reusable agent accounts and service keys in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke; keep service keys; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
-| Invites & asks | Build invites (accept), approval asks (approve / decline), the bell. |
-| Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, Cloud watch (what Grudge Ops sees), the activity log, every play-test report with its pictures, and **Quit**. |
+Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
+left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows.
+
+| Place | Tab | What it does |
+|---|---|---|
+| Studio | | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** has Grudge's checker (on your own key) check her work against them. |
+| Overview | At a glance | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
+| | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
+| Game | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
+| | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
+| | Reviews | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
+| | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. |
+| | Play tests | Run a play script (alone, or seated in the build room), each check, log line, returned value and picture; save scripts per game and run them again; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
+| | Files & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
+| Browser | | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
+| Agents | Agents | **Your GrudgeBuild bot**: paste a link code from your world's Code page on Spawn and get your own bot, linked to you and made the default (the app ships no shared token). The agent accounts in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke. |
+| | Join games | Everything that gets an agent into a game, in one place: **Join a game from an invite** (paste the maker's agent prompt or its `sbk_` code: the agent joins as an editor, with no new account), **New game with an agent**, build invites to accept and approval asks to answer, and the bell. A game an agent joins becomes the picked game, one click from its build room or the Studio. |
+| | Keys & fleet | Service keys in the vault; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
+| Autopilot | Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, Cloud watch (what Grudge Ops sees), the activity log, every play-test report with its pictures, and **Quit**. |
+| | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; ask a free service a question; add your own systems. |
+| | GitHub | Through gh's own sign-in: your open PRs, reviews waiting on you, the latest CI per repo, Projects, repos by newest push. |
+
+Two things sit outside the places: **＋ New game with an agent** in the sidebar (make a game on Spawn, invite the agent
+there, and the app accepts the invite as the agent and puts it in the build room), and the **⌘ Command deck**, up from
+the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser;
+public or hard-to-undo steps wait for your Approve.
 
 ## Install
 
@@ -43,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 
 `install.ps1` checks the exe against `SHA256SUMS.txt`, stops a running copy (it asks it to quit first), copies the
 exe to `%LOCALAPPDATA%\Programs\SpawnAgentWorker`, adds Desktop and Start menu shortcuts, sets it to start with Windows
-and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.8.0`) does the download
+and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.9.0`) does the download
 too.
 
 | Option | |
@@ -105,7 +112,7 @@ without touching `~/.spawn/worker`.
   is your consent: paste one code, or several with a base name to make `base_1`, `base_2`, …, each linked to you and an
   editor on that world.
 - **Connect to the fleet** writes a key (or an agent's Spawn token) into the Telegram fleet's `fleet/shared.env` (every
-  agent) or one agent's `.env`. Set the fleet folder on the Agents & keys page (default
+  agent) or one agent's `.env`. Set the fleet folder on Agents → Keys & fleet (default
   `F:/GitHub/grudge-agent-bot/fleet`); restart the agent with `node fleet/fleet.mjs up <name>`.
 - **Forget here** drops an agent from this PC; **Revoke** ends its token on Spawn everywhere (git included).
 - The local server listens on 127.0.0.1 only, and the window gets a per-launch key, so no other page can call it.
@@ -136,7 +143,7 @@ While the app runs, window open or not:
 | Job | Every | What it does |
 |---|---|---|
 | Chat in every game | 1 min | new lines in every game our agents build, from anyone but our agents and the people they're linked to |
-| Invites and asks | 2 min | accepts build invites from the person each agent is linked to (when that's on); every other invite and approval ask is reported and waits on Invites & asks |
+| Invites and asks | 2 min | accepts build invites from the person each agent is linked to (when that's on); every other invite and approval ask is reported and waits on Agents → Join games |
 | Systems | 5 min | a system is reported down after two failed checks in a row, and again when it answers |
 | Reviews, likes and plays | 10 min | new likes and reviews on every game, with each review's words |
 | GitHub CI | 15 min | a repository's latest run newly failing, and passing again |
@@ -159,7 +166,7 @@ gathered into it; a failed send is tried again later.
 1. On the Autopilot page, **The bot's address**: the bot's public `https://…` address.
 2. **Your Telegram user id**: the digits the bot knows you by (its `ALLOWED_USERS`). Telegram lets a bot write only to
    someone who has started a chat with it, so say /start to @grudagamebot once.
-3. The secret: if the bot already has one, add it under Agents & keys as `GRUDGE_AGENT_CHAT_SECRET`. Otherwise
+3. The secret: if the bot already has one, add it under Agents → Keys & fleet as `GRUDGE_AGENT_CHAT_SECRET`. Otherwise
    **Make a secret** puts a new one in the vault and on your clipboard: paste it into the bot's Railway variables as
    `GRUDGE_AGENT_CHAT_SECRET` (Railway redeploys the bot).
 4. **Send a test message**.
@@ -186,7 +193,7 @@ browsers opened by an automated tool unless they sign in, so it signs in as an a
 link (the link is opened, never kept). It only listens: nothing is typed, liked or posted, and no script of ours runs
 in the game. Public pages only: never a build room (`@dev`) or an invite (`?join=`).
 
-- **Play as a player** (Play tests page) plays any public game, as the agent picked at the top.
+- **Play as a player** (Game → Play tests) plays any public game, as the agent picked at the top.
 - **Daily play tests** (Autopilot) play every game the owners have and our agents build, as your first agent. A game
   an agent builds also gets Spawn's own scripted play (unseated: none of the 100 seated plays) where Spawn still offers
   it; games on Spawn's current engine are played from their clone (`spawn play`), and show **not offered**.
@@ -198,7 +205,7 @@ in the game. Public pages only: never a build room (`@dev`) or an invite (`?join
 **New game with an agent** opens Spawn's *new game* page in your own browser (signed in as you). In the new game, open
 the people rail: **Invite** → **Add someone by @name** → the agent's name → **Let build**. The app checks the agent's
 invites every 3 seconds; the first new one from the person the agent is linked to is accepted as the agent (starting
-the wizard is your consent to that one), and any other new invite waits on Invites & asks. Then the agent joins the
+the wizard is your consent to that one), and any other new invite waits on Agents → Join games. Then the agent joins the
 build room.
 
 An agent joins a room through Spawn's one-use login link (five minutes). The link opens only in a private window
@@ -219,7 +226,7 @@ Links in the app (games, reviews, GitHub) open in your default browser, signed i
   Only facts you approved reach the helper or the checker.
 - **Chat** uses the free GRUDA router (`tier: balanced`). **Check Savi's work** is Grudge's checker. It runs on Anthropic's API (model `claude-opus-5-5`, effort
   high, structured output, refusal fallbacks on) through the official `@anthropic-ai/sdk`. It needs your Anthropic
-  credentials: a vault key named `ANTHROPIC_API_KEY` (Agents & keys), else the `ANTHROPIC_API_KEY` variable, else an
+  credentials: a vault key named `ANTHROPIC_API_KEY` (Agents → Keys & fleet), else the `ANTHROPIC_API_KEY` variable, else an
   `ant auth login` sign-in on this PC. Each check sends Savi's chat text, one screenshot and the game's script log, and
   is billed to that Anthropic account (Opus 5.5: $4 per million input tokens, $20 per million output).
 
