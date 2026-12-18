@@ -375,7 +375,8 @@
           <button class="primary" id="sOpen" title="Your game's build room, signed in as you: Savi is there">Open my build room</button>
           <span style="flex:1"></span>
           <button id="sCanonBtn" aria-expanded="false" aria-controls="canonPane" title="The facts about your game you said yes to">📜 What we agreed <b id="sCanonN">0</b></button>
-          <button id="sCheck" title="Grudge's checker reads Savi's chat and the screen, and checks them against what you agreed">✓ Check Savi's work</button>
+          <button id="sCheck" title="A free check first (GRUDA router or Ollama); the paid checker only when that one finds something">✓ Check Savi's work</button>
+          <button id="sDeep" title="The most careful check: Opus reads Savi's chat and the screen. Paid per use on your Anthropic key">🔎 Deep check</button>
         </div>
         <div class="s-wrap"><div class="bview" id="sview" tabindex="0" aria-label="Your game's build room: click in it to use it, and talk to Savi here">
           <div class="off" id="sOff"><div><b style="color:var(--text);font-size:16px">Your game shows up here.</b><div style="margin-top:6px">Press <b>Open my build room</b>. The first time, sign in to Spawn right here in this view.<br>Savi, Spawn's builder, is inside your game. You can talk to her yourself, or let your helper write to her for you.</div></div></div>
@@ -1779,7 +1780,7 @@ const studioWorld = () => (world ? String(world.address || "").replace(/^\/+/, "
 const speakOn = () => localStorage.getItem("studio.speak") === "1";
 const speak = (text) => { if (!speakOn() || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(String(text).slice(0, 700)); u.rate = 0.95; speechSynthesis.speak(u); };
 const READY = "Ready when you are";
-function hState(text, busy) { $("hState").textContent = text; $("helper").classList.toggle("busy", !!busy); sBusy = !!busy; $("hSend").disabled = !!busy; $("sCheck").disabled = !!busy; }
+function hState(text, busy) { $("hState").textContent = text; $("helper").classList.toggle("busy", !!busy); sBusy = !!busy; $("hSend").disabled = !!busy; $("sCheck").disabled = !!busy; $("sDeep").disabled = !!busy; }
 const clock = (ms) => (ms ? new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "");
 const helperName = () => (studio.helper && studio.helper.name) || "your helper";
 function cardHtml(c) {
@@ -1799,7 +1800,7 @@ const MARK = { matches: "✓", conflicts: "✗", unclear: "?" };
 function msgHtml(m) {
   const cards = (m.cards || []).map(cardHtml).join("");
   if (m.role === "you") return `<div class="m-you">${esc(m.text)}</div>`;
-  if (m.role === "check") return `<div class="m-check"><h4>✓ Checked Savi's work · ${esc(clock(m.at))}</h4>${esc(m.text)}${(m.findings || []).map((f) => `<div class="finding"><span class="v ${esc(f.verdict)}" title="${esc(f.verdict)}">${MARK[f.verdict] || "?"}</span><div>${esc(f.what)}${f.fact ? `<div class="f">What we agreed: ${esc(f.fact)}</div>` : ""}</div></div>`).join("")}${cards}<div class="faint small" style="margin-top:6px">Checked by Grudge's checker${m.usage ? ` · ${(m.usage.input + m.usage.output).toLocaleString()} tokens on your key` : ""}</div></div>`;
+  if (m.role === "check") return `<div class="m-check"><h4>✓ Checked Savi's work · ${esc(clock(m.at))}</h4>${esc(m.text)}${(m.findings || []).map((f) => `<div class="finding"><span class="v ${esc(f.verdict)}" title="${esc(f.verdict)}">${MARK[f.verdict] || "?"}</span><div>${esc(f.what)}${f.fact ? `<div class="f">What we agreed: ${esc(f.fact)}</div>` : ""}</div></div>`).join("")}${cards}${m.note ? `<div class="faint small" style="margin-top:6px">${esc(m.note)}</div>` : ""}<div class="faint small" style="margin-top:6px">${m.free ? `Free check (${esc(String(m.model || "").replace(/^free: /, ""))}) · no cost. It can't see the screen: use Deep check for that.` : `Checked by Grudge's checker${m.model ? ` (${esc(m.model)})` : ""}${m.usage ? ` · ${(m.usage.input + m.usage.output).toLocaleString()} tokens on your key` : ""}`}</div></div>`;
   return `<div class="m-helper${m.error ? " err" : ""}">${esc(m.text)}${cards}</div>`;
 }
 const welcomeHtml = () => `<div class="m-helper">Hi! I'm ${esc(helperName())}. I'll help you build ${studio.world ? `<b>${esc(studio.world)}</b>` : "your game"} together with Savi, Spawn's builder.</div>
@@ -1823,7 +1824,8 @@ function renderStudio() {
   const log = $("hLog"), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.innerHTML = studio.messages.length ? studio.messages.map(msgHtml).join("") : welcomeHtml();
   if (atEnd || !studio.messages.length) log.scrollTop = log.scrollHeight;
-  $("sCheck").title = studio.claude.ready ? "Grudge's checker reads Savi's chat and the screen, and checks them against what you agreed" : "Needs your Anthropic key: add ANTHROPIC_API_KEY under Agents → Keys & fleet";
+  $("sCheck").title = studio.claude.ready ? "A free check first (GRUDA router or Ollama); the paid checker only when that one finds something" : "A free check (GRUDA router or Ollama). Add ANTHROPIC_API_KEY under Agents → Keys & fleet for the paid checker when the free one finds something";
+  $("sDeep").title = studio.claude.ready ? `The most careful check: ${studio.claude.deepModel || "Opus"} reads Savi's chat and the screen. Paid per use on your Anthropic key` : "Needs your Anthropic key: add ANTHROPIC_API_KEY under Agents → Keys & fleet";
   renderCanon();
 }
 loaders.studio = async () => {
@@ -1873,13 +1875,15 @@ $("sOpen").onclick = async () => {
   try { renderBrowser(await post("/api/studio/open", { world: studio.world })); toast("Your build room is opening. If Spawn asks, sign in right there in the view."); $("sview").focus(); }
   catch (e) { toast(e.message); } finally { $("sOpen").disabled = false; }
 };
-$("sCheck").onclick = async () => {
+async function runCheck(mode) {
   if (!studio.world) return toast("Pick your game at the top first.");
-  if (!studio.claude.ready && !(await sure("Grudge's checker runs on your own Anthropic key, and each check costs a little on that account. Add the key under Agents → Keys & fleet, named ANTHROPIC_API_KEY. If this PC is already signed in to Anthropic another way, you can try now.", { title: "The checker has no key yet", yes: "Try anyway" }))) return;
-  hState("Checking Savi's work against what we agreed…", true);
-  try { await post("/api/studio/check", { world: studio.world }); await loaders.studio(); const last = studio.messages[studio.messages.length - 1]; if (last) speak(last.text); }
+  if (mode === "deep" && !studio.claude.ready && !(await sure("The deep check runs on your own Anthropic key, and each one costs a little on that account. Add the key under Agents → Keys & fleet, named ANTHROPIC_API_KEY. If this PC is already signed in to Anthropic another way, you can try now.", { title: "The deep check has no key yet", yes: "Try anyway" }))) return;
+  hState(mode === "deep" ? "Checking Savi's work carefully, with the screen…" : "Checking Savi's work against what we agreed…", true);
+  try { await post("/api/studio/check", { world: studio.world, mode }); await loaders.studio(); const last = studio.messages[studio.messages.length - 1]; if (last) speak(last.text); }
   catch (e) { toast(e.message); } finally { hState(READY, false); }
-};
+}
+$("sCheck").onclick = () => runCheck("auto");
+$("sDeep").onclick = () => runCheck("deep");
 // speak instead of typing (Windows' own speech service), and hear the answers
 (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, b = $("hMic");

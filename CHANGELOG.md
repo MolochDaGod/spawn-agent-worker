@@ -2,6 +2,16 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.10.0 — 2026-12-18
+
+- **Check Savi's work costs less.** It asks a free model first (the GRUDA router's cheap tier, then Ollama on this PC)
+  with Savi's chat and the script's log. A clean answer (everything matches, nothing to tell Savi) is the result, at no
+  cost. Anything else goes to Claude Sonnet 5.5 ($2 / $10 per million tokens) instead of Opus.
+- **Deep check**: a new button that skips the free pass and sends everything, the screenshot too, to Claude Opus 5.5.
+- Each check says which model made it. With no Anthropic key, or when Claude fails, the free check still shows.
+- **Autopilot polls less often**: chat every 3 minutes (was 1), invites 5 (was 2), systems 15 (was 5), reviews 30
+  (was 10), GitHub CI 30 (was 15). Run now still runs any job at once; the cloud check-in stays at 5 minutes.
+
 ## v2.9.0 — 2026-12-18
 
 - **Six places instead of fifteen.** The sidebar now holds Studio, Overview, Game, Browser, Agents and Autopilot. The

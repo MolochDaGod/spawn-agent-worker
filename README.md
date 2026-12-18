@@ -12,7 +12,7 @@ left it on. The **Agent** and **Game** pickers at the top choose who the app wor
 
 | Place | Tab | What it does |
 |---|---|---|
-| Studio | | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** has Grudge's checker (on your own key) check her work against them. |
+| Studio | | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** checks her work against them, free first; **Deep check** is the careful paid one. |
 | Overview | At a glance | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
 | | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
 | Game | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
@@ -142,11 +142,11 @@ While the app runs, window open or not:
 
 | Job | Every | What it does |
 |---|---|---|
-| Chat in every game | 1 min | new lines in every game our agents build, from anyone but our agents and the people they're linked to |
-| Invites and asks | 2 min | accepts build invites from the person each agent is linked to (when that's on); every other invite and approval ask is reported and waits on Agents → Join games |
-| Systems | 5 min | a system is reported down after two failed checks in a row, and again when it answers |
-| Reviews, likes and plays | 10 min | new likes and reviews on every game, with each review's words |
-| GitHub CI | 15 min | a repository's latest run newly failing, and passing again |
+| Chat in every game | 3 min | new lines in every game our agents build, from anyone but our agents and the people they're linked to |
+| Invites and asks | 5 min | accepts build invites from the person each agent is linked to (when that's on); every other invite and approval ask is reported and waits on Agents → Join games |
+| Systems | 15 min | a system is reported down after two failed checks in a row, and again when it answers |
+| Reviews, likes and plays | 30 min | new likes and reviews on every game, with each review's words |
+| GitHub CI | 30 min | a repository's latest run newly failing, and passing again |
 | Daily play tests | daily, from 04:00 | plays every game once, signed in as your first agent (below); one line for each game that didn't load or threw, and a summary |
 | App updates | 6 h | installs a newer release once the window has been closed for 10 minutes and nothing is running |
 | Cloud check-in | 5 min | tells Grudge Ops this PC is up (below), so you hear on Telegram if it goes quiet |
@@ -224,11 +224,17 @@ Links in the app (games, reviews, GitHub) open in your default browser, signed i
   presses Enter. If her box can't be found, or already has words in it, nothing is typed and the message is copied.
 - **What we agreed** lives in `~/.spawn/worker/canon.json`; each game's conversation in `~/.spawn/worker/studio/`.
   Only facts you approved reach the helper or the checker.
-- **Chat** uses the free GRUDA router (`tier: balanced`). **Check Savi's work** is Grudge's checker. It runs on Anthropic's API (model `claude-opus-5-5`, effort
-  high, structured output, refusal fallbacks on) through the official `@anthropic-ai/sdk`. It needs your Anthropic
-  credentials: a vault key named `ANTHROPIC_API_KEY` (Agents → Keys & fleet), else the `ANTHROPIC_API_KEY` variable, else an
-  `ant auth login` sign-in on this PC. Each check sends Savi's chat text, one screenshot and the game's script log, and
-  is billed to that Anthropic account (Opus 5.5: $4 per million input tokens, $20 per million output).
+- **Chat** uses the free GRUDA router (`tier: balanced`). **Check Savi's work** goes free first:
+  - A **free pass** sends the same check, text only (Savi's chat and the script log, no screenshot), to the GRUDA router's
+    `cheap` tier, then to Ollama on this PC. If its answer parses, every finding matches and it has nothing for Savi, that
+    is the check, at no cost.
+  - Otherwise, when there is an Anthropic key, **Grudge's checker** runs on Anthropic's API: model `claude-sonnet-5-5`
+    ($2 per million input tokens, $10 per million output), effort high, structured output, refusal fallbacks on, through
+    the official `@anthropic-ai/sdk`. With no key, the free pass's answer is shown as it is.
+  - **Deep check** skips the free pass and runs `claude-opus-5-5` ($4 / $20 per million) with the screenshot.
+  - The paid checker needs your Anthropic credentials: a vault key named `ANTHROPIC_API_KEY` (Agents → Keys & fleet),
+    else the `ANTHROPIC_API_KEY` variable, else an `ant auth login` sign-in on this PC. It sends Savi's chat text, one
+    screenshot and the game's script log, billed to that Anthropic account.
 
 ## The smart browser and the command deck
 
