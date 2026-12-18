@@ -10,7 +10,7 @@ test("every route of 2.6.1 is still there, each in one module", async () => {
   const { makeRoutes } = await import("./server.js");
   const routes = makeRoutes({ browser: {}, broadcast() {}, clients: new Set(), version: "test" });
   for (const p of V261) expect(routes.has(p)).toBe(true);
-  for (const p of ["/api/service", "/api/service/quit", "/api/service/autostart", "/api/autopilot", "/api/autopilot/run", "/api/activity", "/api/notify/test", "/api/notify/secret", "/api/playtests", "/api/playtests/run", "/api/playtests/file"]) expect(routes.has(p)).toBe(true);
+  for (const p of ["/api/service", "/api/service/quit", "/api/service/autostart", "/api/autopilot", "/api/autopilot/run", "/api/autopilot/cloud", "/api/activity", "/api/notify/test", "/api/notify/secret", "/api/playtests", "/api/playtests/run", "/api/playtests/file"]) expect(routes.has(p)).toBe(true);
 });
 
 test("Spawn's refusals read the same everywhere; game addresses however written", async () => {
@@ -213,4 +213,49 @@ test("Spawn's scripted play: a game it isn't offered for is not a pass", async (
 test("counts read as words", async () => {
   const { plural } = await import("./lib/watch.js");
   expect([plural(1, "repository"), plural(8, "repository"), plural(2, "play"), plural(3, "game")]).toEqual(["1 repository", "8 repositories", "2 plays", "3 games"]);
+});
+
+test("cloud check-in: on by default, sends no tokens, keys or game data", async () => {
+  const { autopilotSettings, checkinBody, CLOUD_URL } = await import("./lib/watch.js");
+  expect(autopilotSettings({}).cloud).toEqual({ on: true, url: CLOUD_URL });
+  expect(autopilotSettings({ autopilot: { cloud: { on: false } } }).cloud).toEqual({ on: false, url: CLOUD_URL });
+  const body = checkinBody({
+    device: "DESKTOP-GRUDGE", version: "2.8.0", startedAt: "2026-12-18T00:00:00.000Z", now: Date.parse("2026-12-18T01:00:00.000Z"),
+    jobs: [{ id: "chat", lastRun: "t1", lastError: "", note: "27 games watched", token: "secret-token" }, { id: "ci", lastRun: "t2", lastError: "x".repeat(400) }, { id: "update" }],
+  });
+  expect(body).toEqual({
+    device: "DESKTOP-GRUDGE", version: "2.8.0", uptimeSec: 3600,
+    jobs: [{ id: "chat", lastRun: "t1", ok: true, lastError: null }, { id: "ci", lastRun: "t2", ok: false, lastError: "x".repeat(200) }, { id: "update", lastRun: null, ok: null, lastError: null }],
+  });
+  expect(JSON.stringify(body)).not.toContain("secret-token");
+  expect(JSON.stringify(body)).not.toContain("27 games");
+});
+
+test("cloud calls carry the bot's secret, and say plainly what went wrong", async () => {
+  const { cloudCall } = await import("./lib/watch.js");
+  let seen;
+  const ok = async (url, init) => { seen = { url, init }; return Response.json({ ok: true }); };
+  await cloudCall("/v1/heartbeat", { url: "https://ops.test/", secret: "s3", method: "POST", body: { device: "pc" }, fetchImpl: ok });
+  expect(seen.url).toBe("https://ops.test/v1/heartbeat");
+  expect(seen.init.headers.Authorization).toBe("Bearer s3");
+  expect(JSON.parse(seen.init.body)).toEqual({ device: "pc" });
+  await expect(cloudCall("/v1/report", { secret: "" })).rejects.toThrow("isn't in the vault");
+  await expect(cloudCall("/v1/report", { secret: "x", fetchImpl: async () => new Response("{}", { status: 401 }) })).rejects.toThrow("refused the secret");
+  await expect(cloudCall("/v1/report", { secret: "x", fetchImpl: async () => new Response("{}", { status: 503 }) })).rejects.toThrow("wrangler secret put");
+});
+
+test("cloud watch shows down hosts, open incidents and the last check-in from Grudge Ops' report", async () => {
+  const { cloudSummary } = await import("./lib/watch.js");
+  const s = cloudSummary({
+    now: "n", config: { telegram: true, cloudflareToken: false, triage: false },
+    hosts: { list: [{ id: "a.grudge-studio.com", down: 1, status: 525, error: null, since: "t" }, { id: "b.grudge-studio.com", down: 0, status: 200 }] },
+    incidents: { open: [{ kind: "worker", subject: "grudge-discord-tickets", opened_at: "t", triage: "No scheduled() handler." }] },
+    saw: { last: { at: "t", device: "PC", version: "2.8.0", jobs: [] } },
+    workers: { failing: ["grudge-discord-tickets"] },
+  });
+  expect(s.hosts).toEqual({ total: 2, down: 1, downList: [{ id: "a.grudge-studio.com", status: 525, error: null, since: "t" }] });
+  expect(s.incidents[0]).toEqual({ kind: "worker", subject: "grudge-discord-tickets", openedAt: "t", triage: "No scheduled() handler." });
+  expect(s.lastCheckin).toEqual({ at: "t", device: "PC", version: "2.8.0" });
+  expect(s.agent).toEqual({ telegram: true, cloudflareToken: false, triage: false });
+  expect(cloudSummary({}).hosts.total).toBe(0);
 });

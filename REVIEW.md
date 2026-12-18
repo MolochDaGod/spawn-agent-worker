@@ -33,6 +33,7 @@ app only knew what happened while its window was open.
 | 17 | The 2.7.0 installer didn't parse in PowerShell: a message read `$task:` as a drive. It stopped before changing anything. | `install.ps1` (2.7.0) | Fixed in 2.7.1. CI now parses it in Windows PowerShell 5.1 and 7, installs with it, checks the task and uninstalls. |
 | 18 | Start with Windows didn't restart a stopped copy until the next sign-in. The 5-minute repeat was on the sign-in trigger, which repeats only after a sign-in; on this PC, a copy ended by hand was still down after 330 s, and the task showed no next run. | `lib/service.js`, `install.ps1` (2.7.0, 2.7.1) | Fixed in 2.7.2: a separate 5-minute time trigger from the moment the task is made. Older tasks are remade when the app starts. CI checks for a next run within 5 minutes. |
 | 19 | Spawn's scripted play (the agent verb `play`) isn't offered for games on Spawn's current engine: it answers with where their doors are ("its doors are the ones GET /api/agent/v1/me lists"). The daily play tests recorded that as "0 held, 0 failed". | `lib/watch.js` (2.7.0–2.7.2) | Fixed in 2.7.3: shown as **not offered**, never a pass. |
+| 20 | Nothing outside this PC noticed when the app or the PC stopped: every alert came from the app itself. | Autopilot (2.7.x) | 2.8.0: the **Cloud check-in** job reports to Grudge Ops on Cloudflare every 5 minutes; 20 minutes of silence is a Telegram alert from there. |
 
 ## What stays the same
 
@@ -42,6 +43,8 @@ app only knew what happened while its window was open.
 - Secrets stay in the DPAPI vault. The Telegram secret is made in the app and put on the clipboard for the person to
   paste into Railway; it never reaches the page, a log or the activity file.
 - Autopilot accepts invites only from the person each agent is linked to, and only when that is switched on.
+- The cloud check-in carries the PC's name, the version, uptime and each job's last run and error: no tokens, keys,
+  chat or game data (a test checks it).
 
 ## Left for later
 

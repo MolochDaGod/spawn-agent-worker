@@ -25,7 +25,7 @@ game once a day, installs new versions, and tells you on Telegram.
 | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; ask a free service a question; add your own systems. |
 | Agents & keys | **Your GrudgeBuild bot**: paste a link code from your world's Code page on Spawn and get your own bot, linked to you and made the default (the app ships no shared token). Reusable agent accounts and service keys in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke; keep service keys; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
 | Invites & asks | Build invites (accept), approval asks (approve / decline), the bell. |
-| Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, the activity log, every play-test report with its pictures, and **Quit**. |
+| Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, Cloud watch (what Grudge Ops sees), the activity log, every play-test report with its pictures, and **Quit**. |
 
 ## Install
 
@@ -43,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\spawn-worker\install.ps1"
 
 `install.ps1` checks the exe against `SHA256SUMS.txt`, stops a running copy (it asks it to quit first), copies the
 exe to `%LOCALAPPDATA%\Programs\SpawnAgentWorker`, adds Desktop and Start menu shortcuts, sets it to start with Windows
-and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.7.3`) does the download
+and starts it in the background. From a clone, `.\install.ps1 -Release` (or `-Release -Tag v2.8.0`) does the download
 too.
 
 | Option | |
@@ -142,6 +142,7 @@ While the app runs, window open or not:
 | GitHub CI | 15 min | a repository's latest run newly failing, and passing again |
 | Daily play tests | daily, from 04:00 | plays every game once, signed in as your first agent (below); one line for each game that didn't load or threw, and a summary |
 | App updates | 6 h | installs a newer release once the window has been closed for 10 minutes and nothing is running |
+| Cloud check-in | 5 min | tells Grudge Ops this PC is up (below), so you hear on Telegram if it goes quiet |
 
 A step on the command deck that waits for your Approve while no window is open is reported too. The first look at
 anything only sets the mark: Autopilot never reports what was already there.
@@ -162,6 +163,20 @@ gathered into it; a failed send is tried again later.
    **Make a secret** puts a new one in the vault and on your clipboard: paste it into the bot's Railway variables as
    `GRUDGE_AGENT_CHAT_SECRET` (Railway redeploys the bot).
 4. **Send a test message**.
+
+## Cloud watch (Grudge Ops)
+
+Grudge Ops is the studio's agent on Cloudflare (`ops.grudge-studio.com`, source in `MolochDaGod/grudge-ops`). Every 5
+minutes it tries every Grudge site and Worker host and, with its own read-only Cloudflare token, watches every Worker's
+errors; it tells you on Telegram through the same bot. The app checks in with it every 5 minutes: if this PC goes
+quiet for 20 minutes, Grudge Ops says so, and again when it's back.
+
+- A check-in sends the PC's name, the app's version, how long it has run and how each job went. No tokens, keys or
+  game data.
+- It uses the vault's `GRUDGE_AGENT_CHAT_SECRET` (the bot's secret, as for Telegram alerts). Grudge Ops needs the same
+  value: `npx wrangler secret put GRUDGE_AGENT_CHAT_SECRET --name grudge-ops`.
+- The Autopilot page's **Cloud watch** shows what Grudge Ops sees: hosts down, Workers failing, open incidents, and
+  when it last heard from this PC. Players see only the public status page, `https://ops.grudge-studio.com/`.
 
 ## Play tests as a player
 

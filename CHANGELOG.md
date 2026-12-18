@@ -2,6 +2,18 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.8.0 — 2026-12-18
+
+- **Cloud check-in.** A new Autopilot job checks in with Grudge Ops (`ops.grudge-studio.com`, the studio's agent on
+  Cloudflare) every 5 minutes. If this PC goes quiet for 20 minutes (off, asleep, offline, or the app stopped), Grudge
+  Ops says so on Telegram, and again when it's back. A check-in sends the PC's name, the app's version, how long it has
+  run and how each job went: no tokens, keys or game data. It uses the bot's `GRUDGE_AGENT_CHAT_SECRET` from the vault,
+  the same secret as the Telegram alerts, and stays quiet until that's there. On by default; switch it off on the
+  Autopilot page.
+- **Cloud watch** on the Autopilot page: what Grudge Ops sees across every Grudge site and Cloudflare Worker (hosts
+  down, Workers failing, open incidents), when it last heard from this PC, and a link to the public status page. The
+  app reads it with the vault's secret, which never reaches the page.
+
 ## v2.7.3 — 2026-12-17
 
 - Fixed: the daily play tests showed "0 held, 0 failed" for Spawn's scripted play on games it doesn't offer it for.

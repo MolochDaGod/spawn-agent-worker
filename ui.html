@@ -573,6 +573,11 @@
       </div>
       <h2>Jobs <span class="count" id="jobCount"></span></h2>
       <table><thead><tr><th>Job</th><th>Every</th><th>Last run</th><th>What it found</th><th>Next run</th><th></th></tr></thead><tbody id="jobRows"></tbody></table>
+      <div class="panel" style="margin-top:14px">
+        <h2>Cloud watch <button class="sm" id="cwRefresh" style="float:right" title="Ask Grudge Ops again">↻</button></h2>
+        <label class="row small"><input type="checkbox" id="cwOn"> Check in with Grudge Ops every 5 minutes, so Telegram hears when this PC has been quiet for 20 minutes</label>
+        <div id="cwInfo" class="small dim" style="margin-top:8px"></div>
+      </div>
       <div class="grid g2" style="margin-top:14px">
         <div class="panel">
           <h2>Alerts on Telegram</h2>
@@ -1692,13 +1697,33 @@ loaders.autopilot = async () => {
   loaded.autopilot = true;
   try {
     await Promise.all([
-      api("/api/autopilot").then(renderAutopilot),
+      api("/api/autopilot").then(renderAutopilot).then(() => api("/api/autopilot/cloud")).then(renderCloud, (e) => { $("cwInfo").textContent = e.message; }),
       api("/api/service").then(renderService),
       api("/api/activity?limit=150").then(renderActivity),
       api("/api/playtests").then(renderReports),
     ]);
   } catch (e) { $("apState").textContent = e.message; }
 };
+// what Grudge Ops, the studio's agent on Cloudflare, sees: every Grudge site and Worker, and this PC's check-ins
+function renderCloud(c) {
+  $("cwOn").checked = !!c.on;
+  const job = apCache && apCache.jobs.find((j) => j.id === "cloud");
+  const host = esc(String(c.url || "").replace(/^https:\/\//, ""));
+  const page = `<a href="${esc(c.url)}/" target="_blank" rel="noopener">the status page</a>`;
+  if (!c.secretSaved) { $("cwInfo").innerHTML = `Waits for GRUDGE_AGENT_CHAT_SECRET in the vault: the same secret as the Telegram alerts below. Grudge Ops needs it too (<span class="mono">wrangler secret put GRUDGE_AGENT_CHAT_SECRET --name grudge-ops</span>). Meanwhile, see ${page}.`; return; }
+  if (c.error) { $("cwInfo").innerHTML = `${host} didn't answer as expected: ${esc(c.error)} See ${page}.`; return; }
+  const h = c.hosts || { total: 0, down: 0, downList: [] };
+  const sent = job && job.lastOk ? `This PC last checked in ${ago(job.lastOk)}` : "This PC hasn't checked in yet";
+  const seen = c.lastCheckin ? `; Grudge Ops last heard from ${esc(c.lastCheckin.device)} ${ago(c.lastCheckin.at)}` : "";
+  const down = h.downList.map((d) => `<div style="margin:3px 0"><span class="pill bad">down</span> <b>${esc(d.id)}</b> <span class="faint">${esc(d.status ?? d.error ?? "no answer")}${d.since ? `, since ${ago(d.since)}` : ""}</span></div>`).join("");
+  const inc = (c.incidents || []).filter((i) => i.kind !== "host").map((i) => `<div style="margin:3px 0"><span class="pill warn">${esc(i.kind === "worker" ? "Worker" : i.kind === "saw" ? "this PC" : i.kind)}</span> <b>${esc(i.subject)}</b>${i.triage ? ` <span class="faint">${esc(i.triage)}</span>` : ""}</div>`).join("");
+  const missing = [!c.agent.telegram && "its Telegram secrets", !c.agent.cloudflareToken && "CF_API_TOKEN (for Worker errors)"].filter(Boolean);
+  $("cwInfo").innerHTML = `${sent}${seen}.<br>${h.total ? `${h.total - h.down} of ${h.total} hosts answer` : "The first host check hasn't run yet"}${c.workersFailing ? `; ${c.workersFailing.length ? `${c.workersFailing.length} Worker${c.workersFailing.length === 1 ? "" : "s"} failing` : "no Worker failing"}` : ""}. Players see ${page}.`
+    + (down || inc ? `<div style="margin-top:6px">${down}${inc}</div>` : "")
+    + (missing.length ? `<div class="faint" style="margin-top:6px">Grudge Ops still needs ${missing.join(" and ")}.</div>` : "");
+}
+$("cwOn").onchange = () => apSave({ cloud: { on: $("cwOn").checked } });
+$("cwRefresh").onclick = () => api("/api/autopilot/cloud").then(renderCloud).catch((e) => { $("cwInfo").textContent = e.message; });
 function renderService(s) {
   const mins = Math.round((Date.now() - new Date(s.startedAt)) / 60000);
   const how = s.mode === "background" ? "running in the background" : s.mode === "window" ? "running" : "a development copy";
