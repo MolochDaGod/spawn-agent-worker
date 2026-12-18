@@ -55,3 +55,27 @@ test("the helper's prompt carries the approved facts and Savi's chat, and asks f
   expect(t).toContain("<to-savi>");
   expect(t.trim().endsWith("GrudgeBuild:")).toBe(true);
 });
+
+test("the free pass: a free model's answer reads as a check, and only a clean one clears", () => {
+  const ok = '{"summary":"All good.","findings":[{"verdict":"matches","what":"Rain at night","fact":"It rains at night"}],"toSavi":[],"remember":[]}';
+  expect(S.parseCheck(ok).findings).toEqual([{ verdict: "matches", what: "Rain at night", fact: "It rains at night" }]);
+  expect(S.allClear(S.parseCheck(ok))).toBe(true);
+  // fenced, with chatter around it
+  expect(S.allClear(S.parseCheck("Sure!\n```json\n" + ok + "\n```\nHope that helps"))).toBe(true);
+  // a conflict, an unclear, or a message for Savi sends it on to the paid checker
+  expect(S.allClear(S.parseCheck(ok.replace('"matches"', '"conflicts"')))).toBe(false);
+  expect(S.allClear(S.parseCheck(ok.replace('"matches"', '"unclear"')))).toBe(false);
+  expect(S.allClear(S.parseCheck(ok.replace('"toSavi":[]', '"toSavi":["Put the rain back"]')))).toBe(false);
+  // nothing checked is not a clean bill
+  expect(S.allClear(S.parseCheck('{"summary":"Fine","findings":[],"toSavi":[],"remember":[]}'))).toBe(false);
+  // not a check at all
+  expect(S.parseCheck("I think it looks fine")).toBeNull();
+  expect(S.parseCheck('{"findings":[]}')).toBeNull();
+  expect(S.allClear(null)).toBe(false);
+  // bad verdicts are dropped, not trusted
+  expect(S.parseCheck(ok.replace('"matches"', '"great"')).findings).toEqual([]);
+  // the free prompt asks for JSON and doesn't promise a screenshot
+  const p = S.freeCheckPrompt({ game: W, facts: [{ text: "It rains at night" }], savi: "done", sent: [], logs: "" });
+  expect(p).toContain('"verdict"');
+  expect(p).not.toContain("The screenshot is the build room right now.");
+});
