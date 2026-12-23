@@ -25,11 +25,12 @@ import vaultRoutes from "./lib/routes/vault.js";
 import systemsRoutes from "./lib/routes/systems.js";
 import libraryRoutes from "./lib/routes/library.js";
 import serviceRoutes from "./lib/routes/service.js";
+import bugRoutes from "./lib/routes/bugs.js";
 import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
 export { parseHere, findToken, parseMods, parseRoom, newInvites, botUsernames };
-export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes];
+export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes];
 
 // every route of every module: path -> handler (a path in two modules is a mistake, caught at start)
 export function makeRoutes(svc) {

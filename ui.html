@@ -110,6 +110,13 @@
   .card .top2 { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 12px; margin-bottom: 5px; flex-wrap: wrap; align-items: center; }
   .card .top2 b { color: var(--text); font-size: 14px; }
   .card.err .top2 b { color: var(--bad); }
+  .bug-card { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 10px; }
+  .bug-title { font-weight: 600; }
+  .bug-sec h4 { margin: 0 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--faint, #8a8a8a); }
+  .bug-sec p { margin: 0 0 6px; } .bug-sec .pre { white-space: pre-wrap; }
+  .bug-code, .bug-diff { max-height: 260px; overflow: auto; font-size: 12px; margin: 4px 0; white-space: pre; }
+  .bug-code mark { background: #5a2c24; color: inherit; display: inline-block; width: 100%; }
+  .bug-diff .del { color: #f3b3a6; } .bug-diff .add { color: #a9e2a1; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; }
   .panel > h2:first-child { margin-top: 0; }
   .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line-2); color: var(--dim); white-space: nowrap; }
@@ -253,6 +260,7 @@
   .dk-user { align-self: flex-end; max-width: 78%; background: rgba(var(--or-rgb),.13); border: 1px solid rgba(var(--or-rgb),.3); border-radius: 12px 12px 3px 12px; padding: 7px 11px; white-space: pre-wrap; }
   .dk-say { align-self: flex-start; max-width: 88%; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px 12px 12px 3px; padding: 7px 11px; white-space: pre-wrap; }
   .dk-say.err { border-color: #5a2c24; color: #f3b3a6; }
+  .dk-by { display: block; margin-top: 3px; font-size: 11px; color: var(--faint, #8a8a8a); }
   .dk-tool { font-size: 12px; color: var(--dim); display: flex; gap: 6px; align-items: center; }
   .dk-tool code { max-width: 70ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dk-res { font-size: 12px; margin: -3px 0 0 14px; } .dk-res summary { margin: 0; color: var(--faint); } .dk-res.err summary { color: var(--bad); }
@@ -560,7 +568,7 @@
           <h2>Ask a free service</h2>
           <form class="form" id="askForm">
             <div class="row">
-              <label>Service<select id="askSvc"><option value="forge">Forge free-ai (no key)</option><option value="gruda">GRUDA AI router (no key)</option><option value="legion">Legion agent (GRUDGE_AI_KEY)</option><option value="hermes">Hermes (HERMES_API_KEY)</option><option value="ollama">Ollama on this PC</option></select></label>
+              <label>Service<select id="askSvc"><option value="auto">Auto: the first that answers</option><option value="forge">Forge free-ai (no key)</option><option value="gruda">GRUDA AI router (no key)</option><option value="legion">Legion agent (GRUDGE_AI_KEY)</option><option value="hermes">Hermes (HERMES_API_KEY)</option><option value="ollama">Ollama on this PC</option></select></label>
               <label id="askRoleL">Legion role<input id="askRole" value="companion"></label>
               <label id="askModelL" hidden>Ollama model<input id="askModel" value="" placeholder="the first one installed"></label>
             </div>
@@ -768,12 +776,13 @@
     <div class="deckMain">
       <div class="deckOpts">
         <label class="row">Works as <select id="dkMode"><option value="admin">You · admin</option><option value="agent">The agent</option></select></label>
-        <label class="row">AI <select id="dkBrain"><option value="gruda">GRUDA router · free</option><option value="forge">Forge · free</option><option value="ollama">Ollama · this PC</option><option value="legion">Legion · GRUDGE_AI_KEY</option><option value="hermes">Hermes · HERMES_API_KEY</option></select></label>
+        <label class="row">AI <select id="dkBrain"><option value="auto">Auto · first that answers</option><option value="gruda">GRUDA router · free</option><option value="forge">Forge · free</option><option value="ollama">Ollama · this PC</option><option value="legion">Legion · GRUDGE_AI_KEY</option><option value="hermes">Hermes · HERMES_API_KEY</option></select></label>
+        <span id="dkAi" class="pill plain" title="Which AI is connected">AI: checking…</span>
         <label class="row"><input type="checkbox" id="dkStep"> Ask before every step</label>
         <span style="flex:1"></span>
         <button type="button" class="sm danger" id="dkStop" disabled>Stop</button><button type="button" class="sm ghost" id="dkClear">Clear</button>
       </div>
-      <div id="deckLog" aria-live="polite"><div class="dk-say">I work the app for you: its games, rooms, reviews, play tests, systems, fleet, GitHub and the smart browser. Reading runs on its own; anything public or hard to undo waits for your Approve. <b>/help</b> lists every tool; <b>/tool args</b> runs one without the AI.</div></div>
+      <div id="deckLog" aria-live="polite"><div class="dk-say">I work the app for you, and I fix your games myself: I read the logs, open the game's code, edit it and push it (the push waits for your Approve). I also run its rooms, reviews, play tests, systems, fleet, GitHub and the smart browser. Reading runs on its own; anything public or hard to undo waits for your Approve. <b>/help</b> lists every tool; <b>/tool args</b> runs one without the AI.</div></div>
       <form id="deckForm"><textarea id="deckIn" placeholder="What should I do? (Enter sends, Shift+Enter for a new line, /help for tools)" aria-label="Tell the command deck"></textarea><button class="primary" id="dkSend">Send</button></form>
     </div>
     <div class="deckSide">
@@ -1067,13 +1076,58 @@ loaders.audits = async () => {
   if (!world) return; loaded.audits = true; spin("auditState");
   try {
     const b = await getHere(true), p = b.parsed;
-    $("errList").innerHTML = p.errors.length ? p.errors.map((e) => `<div class="card err"><div class="top2"><b>${esc(e.where)}</b><span>${esc(e.newest)}</span></div>${esc(e.what)}<div class="faint small" style="margin-top:6px">${esc(e.loads)}${e.devices ? " · " + esc(e.devices) : ""}</div></div>`).join("")
+    auditErrors = p.errors;
+    $("errList").innerHTML = p.errors.length ? p.errors.map((e, i) => `<div class="card err"><div class="top2"><b>${esc(e.where)}</b><span>${esc(e.newest)}</span></div>${esc(e.what)}<div class="faint small" style="margin-top:6px">${esc(e.loads)}${e.devices ? " · " + esc(e.devices) : ""}</div><div class="row" style="margin-top:8px"><button type="button" class="sm primary" data-bug="${i}">Explain &amp; fix</button></div><div class="bug" id="bug-${i}"></div></div>`).join("")
       : p.errorsNote ? `<div class="note warn">${esc(p.errorsNote)} Press Refresh to ask again.</div>` : '<div class="empty">Nothing threw recently.</div>';
     $("hereRaw").textContent = b.text || "";
     stamp("auditState");
   } catch (e) { $("auditState").textContent = e.message; }
 };
 $("devices").onclick = async () => { $("deviceText").textContent = "Loading…"; $("deviceText").parentElement.open = true; try { $("deviceText").textContent = (await api(`/api/here?devices=1&worldId=${world.worldId}`)).text; } catch (e) { $("deviceText").textContent = e.message; } };
+
+// ---------- bugs: what's wrong, the fix, advice for the builder, a guard ----------
+let auditErrors = [];
+const bugs = {}; // index -> report
+function renderBug(i) {
+  const b = bugs[i], box = $("bug-" + i); if (!box || !b) return;
+  if (b.loading) { box.innerHTML = `<div class="faint small"><span class="spin"></span> Reading the code and working out the bug…</div>`; return; }
+  if (b.error) { box.innerHTML = `<div class="note warn">${esc(b.error)}</div>`; return; }
+  const sec = (h, body) => body ? `<div class="bug-sec"><h4>${h}</h4>${body}</div>` : "";
+  const fix = b.fix && b.fix.find ? `<pre class="bug-diff">${b.fix.find.split("\n").map((l) => `<span class="del">- ${esc(l)}</span>`).join("\n")}\n${b.fix.replace.split("\n").map((l) => `<span class="add">+ ${esc(l)}</span>`).join("\n")}</pre>`
+    + (b.fix.why ? `<div class="faint small">${esc(b.fix.why)}</div>` : "")
+    + (b.applied ? `<pre class="bug-diff">${esc(b.applied)}</pre>` : "")
+    + `<div class="row">${b.canPush && b.fixOk && !b.applied ? `<button type="button" class="sm primary" data-bugapply="${i}">Apply on this PC</button>` : ""}${b.applied && !b.pushed ? `<button type="button" class="sm primary" data-bugpush="${i}">Push live…</button><button type="button" class="sm ghost" data-bugundo="${i}">Undo</button>` : ""}${b.pushed ? `<span class="pill ok">${esc(b.pushed)}</span>` : ""}</div>`
+    + (!b.fixOk ? `<div class="faint small">Not applied automatically: ${esc(b.fixWhy)}. Copy it to the builder or Savi below.</div>` : "") : "";
+  box.innerHTML = `<div class="bug-card">
+    <div class="bug-title">${esc(b.title)} <span class="faint small">${esc(b.model || b.by || "")}</span></div>
+    ${sec("What's wrong", `<p>${esc(b.cause)}</p>${b.excerpt ? `<pre class="bug-code">${esc(b.path)}\n${b.excerpt.text.split("\n").map((l) => / > /.test(l.slice(5, 8)) ? `<mark>${esc(l)}</mark>` : esc(l)).join("\n")}</pre>` : ""}`)}
+    ${sec("The fix", fix)}
+    ${sec("For the game's builder", `<p class="pre">${esc(b.builder)}</p>${b.savi ? `<div class="row"><button type="button" class="sm" data-bugcopy="${i}">Copy the message for Savi</button></div>` : ""}`)}
+    ${sec("Guard: a play test that fails if it comes back", b.guard ? `<pre class="bug-code">${esc(b.guard)}</pre><div class="row"><button type="button" class="sm" data-bugguard="${i}">Save as a play test</button></div>` : "")}
+    ${sec("Worth adding", b.tool ? `<p>${esc(b.tool)}</p>` : "")}
+    ${b.note ? `<div class="faint small">${esc(b.note)}</div>` : ""}
+  </div>`;
+}
+$("errList").addEventListener("click", async (ev) => {
+  const t = ev.target.closest("button"); if (!t) return;
+  const d = t.dataset, i = d.bug ?? d.bugapply ?? d.bugpush ?? d.bugundo ?? d.bugcopy ?? d.bugguard; if (i === undefined) return;
+  const b = bugs[i];
+  if (d.bug !== undefined) {
+    bugs[i] = { loading: true }; renderBug(i);
+    try { bugs[i] = await post("/api/bugs/explain", { worldId: world.worldId, game: world.address, error: auditErrors[i] }); }
+    catch (e) { bugs[i] = { error: e.message }; }
+    return renderBug(i);
+  }
+  if (d.bugapply !== undefined) { try { b.applied = (await post("/api/bugs/apply", { worldId: world.worldId, fix: b.fix })).diff; } catch (e) { toast(e.message); } return renderBug(i); }
+  if (d.bugundo !== undefined) { try { await post("/api/bugs/undo", { worldId: world.worldId }); b.applied = ""; } catch (e) { toast(e.message); } return renderBug(i); }
+  if (d.bugpush !== undefined) {
+    if (!(await sure(`Push this fix to ${world.address}'s main branch? It's live for players right away.\n\n${b.title}`, { title: "Push the fix live", yes: "Push live" }))) return;
+    try { b.pushed = (await post("/api/bugs/push", { worldId: world.worldId, message: `fix: ${b.title}` })).text; } catch (e) { toast(e.message); }
+    return renderBug(i);
+  }
+  if (d.bugcopy !== undefined) return copy(b.savi, "The message for Savi");
+  if (d.bugguard !== undefined) { try { await post("/api/plays", { worldId: world.worldId, name: `guard: ${b.title}`.slice(0, 80), text: b.guard, seconds: 40 }); toast("Saved under Play tests. Autopilot's daily play can run it."); } catch (e) { toast(e.message); } }
+});
 
 // ---------- rooms ----------
 const ours = (h) => profiles.some((x) => x.handle === h);
@@ -1679,16 +1733,27 @@ function hands(v, img) {
 hands($("bview"), $("bimg")); hands($("sview"), $("simg"));
 
 // ---------- the command deck ----------
-const BRAINS = { gruda: "GRUDA router", forge: "Forge", ollama: "Ollama", legion: "Legion", hermes: "Hermes" };
+const BRAINS = { auto: "Auto", gruda: "GRUDA router", forge: "Forge", ollama: "Ollama", legion: "Legion", hermes: "Hermes" };
 let deckBusy = false, deckWaits = 0;
-$("dkMode").value = localStorage.getItem("deck.mode") || "admin"; $("dkBrain").value = localStorage.getItem("deck.brain") || "gruda"; $("dkStep").checked = localStorage.getItem("deck.step") === "1";
+$("dkMode").value = localStorage.getItem("deck.mode") || "admin"; $("dkBrain").value = localStorage.getItem("deck.brain2") || "auto"; $("dkStep").checked = localStorage.getItem("deck.step") === "1";
 $("dkMode").onchange = () => localStorage.setItem("deck.mode", $("dkMode").value);
-$("dkBrain").onchange = () => localStorage.setItem("deck.brain", $("dkBrain").value);
+$("dkBrain").onchange = () => localStorage.setItem("deck.brain2", $("dkBrain").value);
+// the connected-AI chip: which service answered last, which can't run here and why
+async function deckAi() {
+  try {
+    const { brains } = await api("/api/brains");
+    const cur = brains.find((b) => b.current), ready = brains.filter((b) => b.keyReady && !b.cooling);
+    $("dkAi").textContent = cur ? `AI: ${cur.name}` : ready.length ? `AI: ${ready.length} ready` : "AI: none ready";
+    $("dkAi").className = `pill ${cur || ready.length ? "ok" : "bad"}`;
+    $("dkAi").title = brains.map((b) => `${b.name}: ${!b.keyReady ? `needs ${b.needs}` : b.cooling ? `failed (${b.why}), retried in a few minutes` : b.okAt ? `answered in ${((b.ms || 0) / 1000).toFixed(1)} s` : "not tried yet"}`).join("\n");
+  } catch {}
+}
+const deckAiSet = (name) => { if (name) { $("dkAi").textContent = `AI: ${name}`; $("dkAi").className = "pill ok"; } };
 $("dkStep").onchange = () => localStorage.setItem("deck.step", $("dkStep").checked ? "1" : "0");
 function deckOpen(on) {
   const d = $("deck"); on = on === undefined ? !d.classList.contains("open") : on;
   d.classList.toggle("open", on); $("deckBar").setAttribute("aria-expanded", on);
-  if (on) { setTimeout(() => $("deckIn").focus(), 60); $("deckLog").scrollTop = $("deckLog").scrollHeight; }
+  if (on) { setTimeout(() => $("deckIn").focus(), 60); $("deckLog").scrollTop = $("deckLog").scrollHeight; deckAi(); }
   syncWatch();
 }
 $("deckBar").onclick = () => deckOpen();
@@ -1707,7 +1772,8 @@ function deckEvent(ev) {
   switch (ev.kind) {
     case "start": deckAdd(`<div class="dk-start">${esc(ev.as)} · ${ev.mode === "agent" ? "as the agent" : "you · admin"} · ${esc(BRAINS[ev.brain] || ev.brain)} · ${new Date(ev.at).toLocaleTimeString()}</div><div class="dk-user">${esc(ev.text)}</div>`); deckBusySet(true); deckStatus("Working: " + ev.text); break;
     case "thinking": deckAdd(`<div id="dkThinking"><span class="spin"></span> thinking${ev.step > 1 ? ` (step ${ev.step})` : ""}…</div>`); break;
-    case "say": deckAdd(`<div class="dk-say ${ev.error ? "err" : ""}">${esc(ev.text)}</div>`); if (deckBusy) deckStatus(ev.text); break;
+    case "say": deckAdd(`<div class="dk-say ${ev.error ? "err" : ""}">${esc(ev.text)}${ev.model ? `<span class="dk-by">${esc(ev.model)}</span>` : ""}</div>`); if (deckBusy) deckStatus(ev.text); if (ev.model) deckAiSet(String(ev.model).split(" · ")[0]); break;
+    case "brain": deckAdd(`<div class="dk-start">Switched to ${esc(ev.name)}: ${esc((ev.skipped || []).join("; "))}</div>`); deckAiSet(ev.name); break;
     case "tool": deckAdd(`<div class="dk-tool"><span class="pill ${ev.error ? "bad" : ev.risk === "ask" ? "warn" : ev.risk === "read" ? "plain" : "gold"}">${esc(ev.tool)}</span><code title="${esc(JSON.stringify(ev.args))}">${esc(JSON.stringify(ev.args))}</code></div>`); break;
     case "result": { const first = String(ev.text || "").split("\n")[0].slice(0, 110); deckAdd(`<details class="dk-res ${ev.error ? "err" : ""}"><summary>${esc(first || "(done)")}</summary><pre>${esc(ev.text)}</pre></details>`); break; }
     case "approve":

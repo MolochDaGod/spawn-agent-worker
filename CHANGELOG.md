@@ -2,6 +2,47 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.11.0 — 2026-12-23
+
+- **The command deck fixes games itself instead of describing the fix.** New code tools work on the game's own code
+  through Spawn's git: `code_pull`, `code_search`, `code_read`, `code_edit`, `code_write`, `code_diff`, `code_reset`, and
+  `code_push`. `code_push` waits for your Approve, because it's live for players at once. Writing to Savi is now for
+  games the agent can't push to.
+- **Git is built in.** With git installed the app uses it; without it, a built-in git (compiled into the exe) clones,
+  diffs, commits and pushes. The agent's token goes to git as a header on each call, never into the remote URL or a log.
+- **The deck stops repeating itself.** The same step with the same arguments doesn't run twice: the AI is shown the
+  earlier result and told to move on. After three repeats, or four failed steps in a row, the task stops and says
+  what blocked it. A task can now take up to 30 steps (was 16).
+- **A real terminal.** The `terminal` tool runs commands in PowerShell 7 (or Windows PowerShell):
+  - Commands that only look (git status, gh pr list, winget list, Get-ChildItem…) run at once.
+  - Anything that changes the PC waits for your Approve.
+  - Wiping a drive, reading keys, or piping a download into a shell never runs.
+  - `deps` lists git, gh, Node.js, Ollama and winget; `install` adds one with winget. The deck no longer opens
+    download pages in the browser.
+- **The AI connects by itself.** A new **Auto** choice (now the default) asks the services in order: GRUDA router, Forge,
+  Legion, Hermes, then Ollama.
+  - It skips services with no key, and ones that failed in the last 5 minutes.
+  - It moves to the next service on any failure, or on an answer that isn't a step.
+  - It tries the service that answered last first.
+  - The deck shows a chip with the AI in use (hover it for each service's state), and says when it switched and why.
+  - The Studio helper and Ask a service use Auto too, and the free check now also tries Forge.
+- **Bugs come with a fix.** **Explain & fix**, on every error under Game → Errors, finds the file and line in the game's
+  code and shows:
+  - what's wrong in plain words, with the code around it;
+  - an exact fix that is checked to apply (Apply on this PC, then Push live…, or Undo);
+  - advice for the game's builder, with a message to copy to Savi;
+  - a play-test guard that fails if the bug comes back (Save as a play test);
+  - one tool or check worth adding.
+  The deck has the same thing as `explain_bug`.
+- **Every installed copy updates within about an hour.**
+  - The app checks for a new version hourly (was every 6 hours).
+  - It waits for a running deck task or play test to end.
+  - With the window open, it installs once the release has waited 30 minutes, or at once for a release whose notes say
+    [urgent]. You get a minute's warning, and the window opens again on the new version.
+  - On its first start, a new copy checks itself (agents, which AI answers, git) and reports on the activity log and
+    Telegram.
+- Systems & AI shows the PC's tools (This PC); a missing optional tool is a hint, never a "down" alert.
+
 ## v2.10.0 — 2026-12-18
 
 - **Check Savi's work costs less.** It asks a free model first (the GRUDA router's cheap tier, then Ollama on this PC)
