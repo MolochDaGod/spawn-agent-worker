@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" width="160" alt="Spawn Agent Worker: a gold helmet on a blue badge"></p>
+
 # Spawn Agent Worker
 
 [![build](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml/badge.svg)](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml)
@@ -21,6 +23,7 @@ left it on. The **Agent** and **Game** pickers at the top choose who the app wor
 | | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
 | | Reviews | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
+| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** opens it as a guest player), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. The tab counts new errors while you're elsewhere. |
 | | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. **Explain & fix** on each error: the file and line with the code around it, what's wrong in plain words, an exact fix checked to apply (**Apply on this PC**, **Push live…**, **Undo**), advice for the game's builder with a message to paste to Savi, and a play-test guard you can save. |
 | | Play tests | Run a play script (alone, or seated in the build room), each check, log line, returned value and picture; save scripts per game and run them again; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
 | | Files & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
@@ -109,6 +112,11 @@ without touching `~/.spawn/worker`.
 
 1. Set the new version in `package.json` and add a `## vX.Y.Z` section to `CHANGELOG.md` (it becomes the release notes).
    Put `[urgent]` in that section for a fix that shouldn't wait the 30 minutes for open windows.
+
+The app's icons come from `assets/logo-source.png`: `python3 scripts/make-icons.py` (Pillow) rebuilds `assets/icon.ico`
+(the tight helmet crop at 16-48 px, the full badge at 64-256 px), `assets/logo.png` and the sizes the page embeds.
+`bun run build` puts the icon in the exe, which Bun can only do when it compiles on Windows (CI does); on another
+system, drop `--windows-icon` to build without it.
 2. Commit and push to `main`: the **build** workflow runs the tests, builds the exe and starts it once.
 3. Tag and push the tag: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. The workflow checks the tag matches
    `package.json`, then publishes the release with `SpawnAgentWorker.exe`, `install.ps1`, `README.md` and
@@ -276,7 +284,7 @@ row, the task stops and says what blocked it.
 
 | Runs on its own | Waits for your Approve | Never the AI's |
 |---|---|---|
-| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system; players, read_players, client_health, first_minute, explain_bug, logs, deps; code_pull, code_files, code_search, code_read, code_edit, code_write, code_diff, code_reset; terminal commands that only look | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down, **code_push**, **install**, terminal commands that change the PC; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update; terminal commands that wipe drives, read keys or pipe a download into a shell |
+| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system; players, read_players, client_health, first_minute, explain_bug, debug_live, logs, deps; code_pull, code_files, code_search, code_read, code_edit, code_write, code_diff, code_reset; terminal commands that only look | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down, **code_push**, **install**, terminal commands that change the PC; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update; terminal commands that wipe drives, read keys or pipe a download into a shell |
 
 ## Fixing a game's code
 
@@ -297,6 +305,26 @@ as a header on each call, never into the remote URL, `.git/config` or a log.
 **Git is built in.** With git installed the app uses it (faster on big games). Without it, a built-in git
 (isomorphic-git, compiled into the exe) clones, diffs, commits and pushes the same way. Systems & AI → This PC shows
 which one is in use.
+
+## Live debugging
+
+The smart browser listens to the page in its active tab over the DevTools protocol and keeps the last 1,000 entries:
+
+| From | What | Level |
+|---|---|---|
+| `Runtime.consoleAPICalled` | `console.log` / `info` / `warn` / `error` / `debug`, objects shown as short previews, with the file and line that logged | its own |
+| `Runtime.exceptionThrown` | uncaught errors and rejected promises, with the message, stack and file:line | error |
+| `Network.loadingFailed` | requests that never finished (DNS, CORS, blocked), with their address | error |
+| `Network.responseReceived` | answers of 400 and up (a missing model or texture); 500s are errors | warn / error |
+| `Log.entryAdded` | the browser's own warnings (deprecations, violations) | its own |
+
+Each entry goes to the window the moment it happens (over the app's WebSocket), so the Debug tab is live while you
+play on the Browser page or the deck plays a test. The same line again within a minute adds to a count instead of
+a new row. The browser's own favicon request and its duplicate "Failed to load resource" lines are left out.
+
+The game's server side comes from Spawn's `agent/logs`, polled every 4 s while the tab is open and live. Either
+source can be switched off. The deck reads both with `debug_live`. To develop on another system,
+`SAW_BROWSER_EXE=/path/to/chrome` points the smart browser at a Chromium of your choice.
 
 ## The terminal and this PC's tools
 

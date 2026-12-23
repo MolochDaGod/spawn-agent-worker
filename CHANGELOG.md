@@ -2,6 +2,28 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.13.0 — 2026-12-23
+
+- **Live debugging**: a new **Debug** tab under Game streams what the game does as it happens.
+  - From the page in the smart browser: console output (objects as short previews), uncaught errors with file and
+    line, requests that failed, and answers of 400 and up (a missing model or texture).
+  - From Spawn: the game's script log, every 4 s while the tab is open.
+  - **Play it here** opens the game as a guest player in the smart browser, so its console streams in.
+  - Filter by source, level or text. A line that repeats folds into ×N. **Copy** takes the visible log, and **Explain
+    & fix** works on any error.
+  - The tab counts new errors while you're on another page.
+  - The deck reads the same stream with `debug_live`, and is told to watch it while it plays a game to see a bug happen.
+- **A real logo**: the gold helmet on a blue badge.
+  - The exe carries it as its icon, so it shows in the taskbar, Explorer and Alt-Tab.
+  - The page has it as its favicon and app-window icon.
+  - It replaces the line-art mark at the top of the sidebar.
+  - The README and release page show it.
+  - At 16-48 px the icon is a tighter crop of the helmet with a crisp gold rim, so it still reads as a helmet in a
+    browser tab or a small taskbar; 64 px and up show the whole badge.
+- New installs' Desktop and Start menu shortcuts use the app's own icon instead of Edge's. Updating also re-points
+  existing shortcuts that still show Edge's.
+- `scripts/make-icons.py` rebuilds every size from `assets/logo-source.png`.
+
 ## v2.12.0 — 2026-12-23
 
 - **Players**: a new first tab under Game, for the player side of the picked game.

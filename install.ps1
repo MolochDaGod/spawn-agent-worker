@@ -81,7 +81,7 @@ foreach ($s in $shortcuts) {
   $lnk.TargetPath = $exe
   $lnk.WorkingDirectory = $dir
   $lnk.Description = "Spawn agent chat, reviews, moments, audits, play tests, agents and Autopilot"
-  $lnk.IconLocation = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe,0"
+  $lnk.IconLocation = "$exe,0"
   $lnk.Save()
 }
 
