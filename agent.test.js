@@ -79,7 +79,8 @@ test("reading again after something changed is allowed", async () => {
 
 // ---------- changing a game's code ----------
 const code = await import("./lib/code.js");
-const sh = (cwd, ...a) => spawnSync("git", a, { cwd, encoding: "utf8" });
+// autocrlf off: Windows runners default it on, which would turn the seed's LF into CRLF in a clone
+const sh = (cwd, ...a) => spawnSync("git", ["-c", "core.autocrlf=false", "-c", "init.defaultBranch=main", ...a], { cwd, encoding: "utf8" });
 
 test("pull, read, edit, diff and push a game's code (against a local bare repo)", async () => {
   const origin = join(tmp, "origin.git"), seed = join(tmp, "seed");
@@ -128,8 +129,8 @@ test("code paths can't leave the game's folder", () => {
   expect(code.inside(d, "scripts/a.js")).toContain("scripts");
 });
 
-test("the token never reaches git's output", () => {
-  const r = code.git(tmp, ["ls-remote", "https://127.0.0.1:1/x.git"], "Bearer sak_secret123");
+test("the token never reaches git's output", async () => {
+  const r = await code.git(tmp, ["ls-remote", "https://127.0.0.1:1/x.git"], "Bearer sak_secret123");
   expect(r.out).not.toContain("sak_secret123");
 });
 

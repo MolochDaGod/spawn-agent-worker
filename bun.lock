@@ -6,8 +6,8 @@
       "name": "spawn-agent-worker",
       "dependencies": {
         "@anthropic-ai/sdk": "^1.22.0",
-        "diff": "8",
-        "isomorphic-git": "1",
+        "diff": "^8.0.4",
+        "isomorphic-git": "^1.45.16",
         "zod": "^4.6.7",
       },
     },

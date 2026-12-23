@@ -26,11 +26,12 @@ import systemsRoutes from "./lib/routes/systems.js";
 import libraryRoutes from "./lib/routes/library.js";
 import serviceRoutes from "./lib/routes/service.js";
 import bugRoutes from "./lib/routes/bugs.js";
+import playerRoutes from "./lib/routes/players.js";
 import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
 export { parseHere, findToken, parseMods, parseRoom, newInvites, botUsernames };
-export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes];
+export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes, playerRoutes];
 
 // every route of every module: path -> handler (a path in two modules is a mistake, caught at start)
 export function makeRoutes(svc) {
@@ -90,6 +91,8 @@ if (import.meta.main) {
     lastSeen: () => lastSeen,
     // the app is in use: a deck task or a play test runs, or a window was open in the last 10 minutes
     busy: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing() || Date.now() - lastSeen < 10 * 60_000,
+    // something is running right now (a deck task or a play test): an update waits for it, window open or not
+    working: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing(),
     // after an update: a window again if one is open now, else the service alone
     relaunchArgs: () => (Date.now() - lastSeen < 30_000 ? [] : ["--background"]),
     selfFetch: async (method, path, b, handle) => {

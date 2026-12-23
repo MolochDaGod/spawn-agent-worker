@@ -2,6 +2,43 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.12.0 — 2026-12-23
+
+- **Players**: a new first tab under Game, for the player side of the picked game.
+  - **Pulse**: plays, likes, reviews, love against needs work, typical play time, people in it now, reviews waiting for
+    an answer, and player page loads where code threw. Warnings point at what needs you: unanswered players, errors on
+    phones, reviewers who quit within a minute, more "needs work" than "love". Each warning links to the right place.
+  - **Players waiting for an answer**: every player review no builder or maker has answered, oldest first, each with
+    a reply box. **Draft replies for me** writes a warm, specific reply to each one; nothing is posted until you press
+    Post.
+  - **What players keep saying**: **Read every review** groups the reviews into themes (bug, controls, confusing,
+    difficulty, request, performance, praise) with the change each one asks for. It also lists the three most valuable
+    changes for players. **Hand it to the command deck** turns a change into a deck task.
+  - **On players' devices**: **Check client health** reads Spawn's browser, phone and load-time report and the errors,
+    and gives each problem the client-side fix (name the asset or loader), its effort, and a deck task.
+  - **A new player's first minute**: plays the first minute on a desk and on a phone, side by side, with checks and
+    pictures at 3, 15 and 45 seconds. Not seated in the build room.
+- The command deck has the same as tools: `players`, `read_players`, `client_health`, `first_minute`. It's told to
+  look after players first, and replies still post only through `reply`, which asks you.
+- Fixes from a UI review:
+  - Game pages with no game picked say how to pick or make one, instead of staying empty or showing a "Loading…" that
+    never ended (Reviews' numbers, Overview's latest chat).
+  - Systems & AI no longer shows "undefined ms" for this PC's tools.
+  - The Autopilot updates checkbox now says what it does since v2.11: installs within about an hour, never during a
+    running task.
+  - Red warnings look red: a warning about errors players hit now stands out more than a softer one.
+- Fixes from reviewing v2.11:
+  - With the window open, a copy now really updates. The 30-minute rule asked the server whether a task was running,
+    and the server didn't answer that, so an open window still blocked every update. The window also shows the
+    one-minute warning now.
+  - Clones and pushes no longer freeze the app. Git runs in the background, so the window, chat and Autopilot keep
+    answering during a minute-long push.
+  - Checking this PC's tools (git, gh, Node.js, Ollama, winget) runs them in parallel, in the background, and keeps the
+    answer for a minute, instead of stopping the app for up to 40 s every 15 minutes.
+  - `bun.lock` matches `package.json`, so the build's frozen install takes the same packages.
+- README: the Players tab, Explain & fix, the deck's Auto AI, repeat guard and new tools, Fixing a game's code (built-in
+  git), The terminal and this PC's tools, and how updates reach every copy.
+
 ## v2.11.0 — 2026-12-23
 
 - **The command deck fixes games itself instead of describing the fix.** New code tools work on the game's own code
