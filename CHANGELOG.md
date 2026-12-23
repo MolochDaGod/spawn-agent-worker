@@ -2,6 +2,84 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.12.0 — 2026-12-23
+
+- **Players**: a new first tab under Game, for the player side of the picked game.
+  - **Pulse**: plays, likes, reviews, love against needs work, typical play time, people in it now, reviews waiting for
+    an answer, and player page loads where code threw. Warnings point at what needs you: unanswered players, errors on
+    phones, reviewers who quit within a minute, more "needs work" than "love". Each warning links to the right place.
+  - **Players waiting for an answer**: every player review no builder or maker has answered, oldest first, each with
+    a reply box. **Draft replies for me** writes a warm, specific reply to each one; nothing is posted until you press
+    Post.
+  - **What players keep saying**: **Read every review** groups the reviews into themes (bug, controls, confusing,
+    difficulty, request, performance, praise) with the change each one asks for. It also lists the three most valuable
+    changes for players. **Hand it to the command deck** turns a change into a deck task.
+  - **On players' devices**: **Check client health** reads Spawn's browser, phone and load-time report and the errors,
+    and gives each problem the client-side fix (name the asset or loader), its effort, and a deck task.
+  - **A new player's first minute**: plays the first minute on a desk and on a phone, side by side, with checks and
+    pictures at 3, 15 and 45 seconds. Not seated in the build room.
+- The command deck has the same as tools: `players`, `read_players`, `client_health`, `first_minute`. It's told to
+  look after players first, and replies still post only through `reply`, which asks you.
+- Fixes from a UI review:
+  - Game pages with no game picked say how to pick or make one, instead of staying empty or showing a "Loading…" that
+    never ended (Reviews' numbers, Overview's latest chat).
+  - Systems & AI no longer shows "undefined ms" for this PC's tools.
+  - The Autopilot updates checkbox now says what it does since v2.11: installs within about an hour, never during a
+    running task.
+  - Red warnings look red: a warning about errors players hit now stands out more than a softer one.
+- Fixes from reviewing v2.11:
+  - With the window open, a copy now really updates. The 30-minute rule asked the server whether a task was running,
+    and the server didn't answer that, so an open window still blocked every update. The window also shows the
+    one-minute warning now.
+  - Clones and pushes no longer freeze the app. Git runs in the background, so the window, chat and Autopilot keep
+    answering during a minute-long push.
+  - Checking this PC's tools (git, gh, Node.js, Ollama, winget) runs them in parallel, in the background, and keeps the
+    answer for a minute, instead of stopping the app for up to 40 s every 15 minutes.
+  - `bun.lock` matches `package.json`, so the build's frozen install takes the same packages.
+- README: the Players tab, Explain & fix, the deck's Auto AI, repeat guard and new tools, Fixing a game's code (built-in
+  git), The terminal and this PC's tools, and how updates reach every copy.
+
+## v2.11.0 — 2026-12-23
+
+- **The command deck fixes games itself instead of describing the fix.** New code tools work on the game's own code
+  through Spawn's git: `code_pull`, `code_search`, `code_read`, `code_edit`, `code_write`, `code_diff`, `code_reset`, and
+  `code_push`. `code_push` waits for your Approve, because it's live for players at once. Writing to Savi is now for
+  games the agent can't push to.
+- **Git is built in.** With git installed the app uses it; without it, a built-in git (compiled into the exe) clones,
+  diffs, commits and pushes. The agent's token goes to git as a header on each call, never into the remote URL or a log.
+- **The deck stops repeating itself.** The same step with the same arguments doesn't run twice: the AI is shown the
+  earlier result and told to move on. After three repeats, or four failed steps in a row, the task stops and says
+  what blocked it. A task can now take up to 30 steps (was 16).
+- **A real terminal.** The `terminal` tool runs commands in PowerShell 7 (or Windows PowerShell):
+  - Commands that only look (git status, gh pr list, winget list, Get-ChildItem…) run at once.
+  - Anything that changes the PC waits for your Approve.
+  - Wiping a drive, reading keys, or piping a download into a shell never runs.
+  - `deps` lists git, gh, Node.js, Ollama and winget; `install` adds one with winget. The deck no longer opens
+    download pages in the browser.
+- **The AI connects by itself.** A new **Auto** choice (now the default) asks the services in order: GRUDA router, Forge,
+  Legion, Hermes, then Ollama.
+  - It skips services with no key, and ones that failed in the last 5 minutes.
+  - It moves to the next service on any failure, or on an answer that isn't a step.
+  - It tries the service that answered last first.
+  - The deck shows a chip with the AI in use (hover it for each service's state), and says when it switched and why.
+  - The Studio helper and Ask a service use Auto too, and the free check now also tries Forge.
+- **Bugs come with a fix.** **Explain & fix**, on every error under Game → Errors, finds the file and line in the game's
+  code and shows:
+  - what's wrong in plain words, with the code around it;
+  - an exact fix that is checked to apply (Apply on this PC, then Push live…, or Undo);
+  - advice for the game's builder, with a message to copy to Savi;
+  - a play-test guard that fails if the bug comes back (Save as a play test);
+  - one tool or check worth adding.
+  The deck has the same thing as `explain_bug`.
+- **Every installed copy updates within about an hour.**
+  - The app checks for a new version hourly (was every 6 hours).
+  - It waits for a running deck task or play test to end.
+  - With the window open, it installs once the release has waited 30 minutes, or at once for a release whose notes say
+    [urgent]. You get a minute's warning, and the window opens again on the new version.
+  - On its first start, a new copy checks itself (agents, which AI answers, git) and reports on the activity log and
+    Telegram.
+- Systems & AI shows the PC's tools (This PC); a missing optional tool is a hint, never a "down" alert.
+
 ## v2.10.0 — 2026-12-18
 
 - **Check Savi's work costs less.** It asks a free model first (the GRUDA router's cheap tier, then Ollama on this PC)

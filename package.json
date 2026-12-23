@@ -1,6 +1,6 @@
 {
   "name": "spawn-agent-worker",
-  "version": "2.10.0",
+  "version": "2.12.0",
   "private": true,
   "description": "Windows app for a spawn.co agent: build-room chat, reviews and likes, error audits, rooms and play tests",
   "type": "module",
@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
+    "diff": "^8.0.4",
+    "isomorphic-git": "^1.45.16",
     "zod": "^4.6.7"
   }
 }

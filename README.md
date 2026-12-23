@@ -5,7 +5,9 @@
 A Windows app for running Grudge Studio's agents: every Spawn agent account, every game they build, the free AI
 services and Telegram fleet they work through, GitHub, and the asset library, in one window. It keeps running when the
 window is closed: **Autopilot** watches every game's chat, reviews and invites, our systems and GitHub CI, plays every
-game once a day, installs new versions, and tells you on Telegram.
+game once a day, installs new versions, and tells you on Telegram. The **command deck** does the work itself: it finds a
+bug, edits the game's code and pushes the fix (after your Approve), and the **Players** tab shows what players get and
+who is waiting for an answer.
 
 Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
 left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows.
@@ -15,10 +17,11 @@ left it on. The **Agent** and **Game** pickers at the top choose who the app wor
 | Studio | | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** checks her work against them, free first; **Deep check** is the careful paid one. |
 | Overview | At a glance | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
 | | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
-| Game | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
+| Game | Players | The player side: **pulse** (plays, likes, love / needs-work, typical play time, in it now, error loads) with warnings that link to what needs you; **players waiting for an answer**, each with a reply box and **Draft replies for me**; **What players keep saying** (reviews grouped into themes, each with the change it asks for, and the three most valuable changes); **On players' devices** (client health: browsers, phones, load times, with a fix for each problem); **A new player's first minute** on a desk and a phone, side by side. Any change can go to the command deck in one click. |
+| | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
 | | Reviews | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
-| | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. |
+| | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. **Explain & fix** on each error: the file and line with the code around it, what's wrong in plain words, an exact fix checked to apply (**Apply on this PC**, **Push live…**, **Undo**), advice for the game's builder with a message to paste to Savi, and a play-test guard you can save. |
 | | Play tests | Run a play script (alone, or seated in the build room), each check, log line, returned value and picture; save scripts per game and run them again; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
 | | Files & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
 | Browser | | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
@@ -26,7 +29,7 @@ left it on. The **Agent** and **Game** pickers at the top choose who the app wor
 | | Join games | Everything that gets an agent into a game, in one place: **Join a game from an invite** (paste the maker's agent prompt or its `sbk_` code: the agent joins as an editor, with no new account), **New game with an agent**, build invites to accept and approval asks to answer, and the bell. A game an agent joins becomes the picked game, one click from its build room or the Studio. |
 | | Keys & fleet | Service keys in the vault; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
 | Autopilot | Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, Cloud watch (what Grudge Ops sees), the activity log, every play-test report with its pictures, and **Quit**. |
-| | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; ask a free service a question; add your own systems. |
+| | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; **This PC**: git, GitHub CLI, Node.js, Ollama and winget (each optional, with how to install it) and whether the code tools use git or the built-in git; ask a service a question (**Auto** asks the first that answers); add your own systems. |
 | | GitHub | Through gh's own sign-in: your open PRs, reviews waiting on you, the latest CI per repo, Projects, repos by newest push. |
 
 Two things sit outside the places: **＋ New game with an agent** in the sidebar (make a game on Spawn, invite the agent
@@ -67,8 +70,16 @@ browser when Edge isn't installed.
 The version shows under the app's name. When a newer release is out, **Update to vX.Y.Z** appears above your agent:
 the app downloads it (straight from GitHub while the repository is public, through gh while it is private), checks
 its SHA-256 against the release's sums, closes, and opens again on the new version. With **Install new versions** on
-(Autopilot), it does that by itself once the window has been closed for 10 minutes and nothing is running, and comes
-back in the background. Running from source, `git pull` instead.
+(Autopilot, on by default), every installed copy does that by itself within about an hour of a release:
+
+- it checks GitHub every hour;
+- a running deck task or play test always finishes first;
+- with no window open, it installs at once and comes back in the background;
+- with the window open, it installs once the release has waited 30 minutes, or at once when the release notes say
+  `[urgent]`; the window shows a one-minute warning, closes, and opens again on the new version.
+
+On its first start a new version checks itself (agents, which AI answers, git) and says so on the activity log and
+Telegram. Running from source, `git pull` instead.
 
 Copies on 2.1.0 or 2.2.0 can't install an update themselves (their button downloads and checks it, then nothing
 happens): install 2.2.1 or later once with `install.ps1`, as above. From 2.2.1 on, the button works.
@@ -97,6 +108,7 @@ without touching `~/.spawn/worker`.
 ## Release
 
 1. Set the new version in `package.json` and add a `## vX.Y.Z` section to `CHANGELOG.md` (it becomes the release notes).
+   Put `[urgent]` in that section for a fix that shouldn't wait the 30 minutes for open windows.
 2. Commit and push to `main`: the **build** workflow runs the tests, builds the exe and starts it once.
 3. Tag and push the tag: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. The workflow checks the tag matches
    `package.json`, then publishes the release with `SpawnAgentWorker.exe`, `install.ps1`, `README.md` and
@@ -148,7 +160,7 @@ While the app runs, window open or not:
 | Reviews, likes and plays | 30 min | new likes and reviews on every game, with each review's words |
 | GitHub CI | 30 min | a repository's latest run newly failing, and passing again |
 | Daily play tests | daily, from 04:00 | plays every game once, signed in as your first agent (below); one line for each game that didn't load or threw, and a summary |
-| App updates | 6 h | installs a newer release once the window has been closed for 10 minutes and nothing is running |
+| App updates | 1 h | installs a newer release: after a running task; with the window open, after 30 minutes (at once for `[urgent]`) with a minute's warning (see Update) |
 | Cloud check-in | 5 min | tells Grudge Ops this PC is up (below), so you hear on Telegram if it goes quiet |
 
 A step on the command deck that waits for your Approve while no window is open is reported too. The first look at
@@ -247,11 +259,58 @@ the page around it.
 
 The command deck sends each step to the AI as one message: the rules, the tools, the games, where the browser is, the
 task and the steps so far. The AI answers with one JSON step (`{"say", "do": {"tool", "args"}}` or `{"say", "done"}`),
-up to 16 steps. The free GRUDA router (`tier: balanced`) drops system messages, so everything goes in that one message.
+up to 30 steps. The free GRUDA router (`tier: balanced`) drops system messages, so everything goes in that one message.
+
+**Which AI.** **Auto** (the default) asks GRUDA router, Forge, Legion, Hermes, then Ollama on this PC:
+
+- it skips a service with no key, or one that failed in the last 5 minutes (and retries it after that);
+- it moves to the next service on any failure, and on an answer that isn't a step;
+- the service that answered last goes first next time.
+
+The chip next to the menu shows the AI in use; hover it for every service's state. Picking one service tries it first,
+then the rest.
+
+**It doesn't go round in circles.** A step with the same tool and arguments as an earlier one, with nothing changed in
+between, isn't run again: the AI is shown the earlier result. After three such repeats, or four failed steps in a
+row, the task stops and says what blocked it.
 
 | Runs on its own | Waits for your Approve | Never the AI's |
 |---|---|---|
-| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update |
+| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system; players, read_players, client_health, first_minute, explain_bug, logs, deps; code_pull, code_files, code_search, code_read, code_edit, code_write, code_diff, code_reset; terminal commands that only look | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down, **code_push**, **install**, terminal commands that change the PC; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update; terminal commands that wipe drives, read keys or pipe a download into a shell |
+
+## Fixing a game's code
+
+Spawn makes code live with a git push to `main` at `https://git.spawn.co/@owner/game.git`; an agent the owner let
+build the game is an editor there. The deck keeps a clone of each game it works on in `~/.spawn/worker/code/<world>`.
+
+1. It finds the bug: `audit` and `explain_bug`, or `logs`.
+2. It reads the code: `code_search`, `code_read`.
+3. It changes the clone: `code_edit` replaces one exact piece of text, which must be in the file exactly once;
+   `code_write` writes a whole file.
+4. `code_diff` shows every change.
+5. `code_push` commits and pushes after your Approve: live for players at once. If someone pushed meanwhile, it
+   rebases and tries once more.
+
+Nothing reaches players before `code_push`, and `code_reset` drops every unpushed change. The agent's token goes to git
+as a header on each call, never into the remote URL, `.git/config` or a log.
+
+**Git is built in.** With git installed the app uses it (faster on big games). Without it, a built-in git
+(isomorphic-git, compiled into the exe) clones, diffs, commits and pushes the same way. Systems & AI → This PC shows
+which one is in use.
+
+## The terminal and this PC's tools
+
+The deck runs commands in PowerShell 7, or Windows PowerShell when 7 isn't installed:
+
+- no profile, no prompts, a time limit, and output cut to its last 3,500 characters;
+- commands that only look (`git status`, `gh pr list`, `winget list`, `Get-ChildItem`…, and pipelines made only of
+  them) run on their own;
+- anything else waits for your Approve;
+- a few never run, even with an OK: wiping or formatting a drive, a recursive delete of a drive, home or Windows,
+  reading `.ssh` or the vault, piping a download into a shell, turning off Defender or the firewall, shutting down.
+
+`deps` lists git, GitHub CLI, Node.js, Ollama and winget with their versions. `install` adds one the standard way:
+`winget install --id <id> --exact --silent`, after your Approve. The deck doesn't browse to download pages.
 
 *Ask before every step* puts everything but reading behind Approve. As **The agent**, the admin tools (fleet,
 systems) are left out and the browser can't be you.
@@ -275,3 +334,5 @@ build.
   own record of what it sent).
 - GitHub Projects need one more gh permission: `gh auth refresh -s read:project`.
 - A play seated in the build room spends 1 of the 100 such plays per 7 days (the app asks first).
+- Code tools work on games the agent builds (it can push there). For anyone else's game, Explain & fix still explains
+  and advises, without the code.
