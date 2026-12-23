@@ -7,6 +7,11 @@
 // key, so no web page can use it.      bun run build → dist/SpawnAgentWorker.exe      bun test
 import { randomBytes } from "node:crypto";
 import UI from "./ui.html" with { type: "text" };
+import ICO from "./assets/icon.ico" with { type: "file" };
+import ICON192 from "./assets/icon-192.png" with { type: "file" };
+import LOGO from "./assets/logo.png" with { type: "file" };
+// the app's icons: no key needed (a browser asks for a favicon without one), embedded in the exe
+const ICONS = { "/favicon.ico": [ICO, "image/x-icon"], "/icon-192.png": [ICON192, "image/png"], "/logo.png": [LOGO, "image/png"] };
 import { botUsernames, findToken, newInvites, parseHere, parseMods, parseRoom } from "./lib/spawn.js";
 import { openAppWindow } from "./lib/window.js";
 import { SmartBrowser, sweepOrphans } from "./lib/browser.js";
@@ -27,11 +32,12 @@ import libraryRoutes from "./lib/routes/library.js";
 import serviceRoutes from "./lib/routes/service.js";
 import bugRoutes from "./lib/routes/bugs.js";
 import playerRoutes from "./lib/routes/players.js";
+import debugRoutes from "./lib/routes/debug.js";
 import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
 export { parseHere, findToken, parseMods, parseRoom, newInvites, botUsernames };
-export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes, playerRoutes];
+export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes, playerRoutes, debugRoutes];
 
 // every route of every module: path -> handler (a path in two modules is a mistake, caught at start)
 export function makeRoutes(svc) {
@@ -69,6 +75,7 @@ if (import.meta.main) {
     onState: (s) => broadcast({ t: "browser", s }),
     onPointer: (x, y) => broadcast({ t: "pointer", x, y }),
   });
+  browser.onDebug = (row) => broadcast({ t: "debug", row });
   process.on("exit", () => {
     try { browser.child && browser.child.kill(); } catch {}
     killPlaying();
@@ -136,6 +143,7 @@ if (import.meta.main) {
         if (url.searchParams.get("k") !== KEY || (req.headers.get("origin") || "") !== `http://127.0.0.1:${server.port}`) return new Response("this app's window only", { status: 403 });
         return srv.upgrade(req, { data: { watching: false } }) ? undefined : new Response("not a WebSocket", { status: 400 });
       }
+      if (ICONS[url.pathname]) { const [f, type] = ICONS[url.pathname]; return new Response(Bun.file(f), { headers: { "Content-Type": type, "Cache-Control": "public, max-age=86400" } }); }
       if (url.pathname === "/") return new Response(UI, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       if (!url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
       if (req.headers.get("x-worker-key") !== KEY) return json({ error: "this app's window only" }, 403);
