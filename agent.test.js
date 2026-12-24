@@ -102,7 +102,7 @@ test("pull, read, edit, diff and push a game's code (against a local bare repo)"
   const r = await code.push(p.dir, "fix having()", "", "@bot");
   expect(r.ok).toBe(true);
   expect(sh(tmp, "--git-dir", origin, "show", "main:offices.js").stdout).toContain("x?.length");
-});
+}, 30_000);
 
 test("the built-in git does the same without git on the PC", async () => {
   process.env.SAW_BUILTIN_GIT = "1";

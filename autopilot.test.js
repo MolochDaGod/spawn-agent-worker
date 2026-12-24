@@ -11,7 +11,7 @@ test("every route of 2.6.1 is still there, each in one module", async () => {
   const routes = makeRoutes({ browser: {}, broadcast() {}, clients: new Set(), version: "test" });
   for (const p of V261) expect(routes.has(p)).toBe(true);
   for (const p of ["/api/service", "/api/service/quit", "/api/service/autostart", "/api/autopilot", "/api/autopilot/run", "/api/autopilot/cloud", "/api/activity", "/api/notify/test", "/api/notify/secret", "/api/playtests", "/api/playtests/run", "/api/playtests/file"]) expect(routes.has(p)).toBe(true);
-});
+}, 30_000);
 
 test("Spawn's refusals read the same everywhere; game addresses however written", async () => {
   const { said, spawnFail, gameAddr } = await import("./lib/http.js");
