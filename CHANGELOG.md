@@ -2,6 +2,31 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.13.2 — 2026-12-24
+
+Hardening for the app and for games.
+
+- **Game health check** (Debug → **Health check**, **Health** on a watched game, or the deck: "health check varkath",
+  "is grudge lords ok?"). It plays the game as a player and measures:
+  - how long until the game draws, and whether Spawn showed "taking longer than usual";
+  - files missing or refused (404s), errors thrown, WebGPU errors and crashes;
+  - the frame rate, the worst frame, long stalls and script memory.
+
+  Each problem comes with what to fix, and a picture of the game. **Fix with the command deck** hands the list to the
+  deck. It works on any game: one the agent builds, a watched one, or any link. The deck tool is `game_health`.
+- **Secrets never show.** Spawn keys and codes, GitHub, OpenAI and Slack tokens, JWTs, Bearer values, private keys and
+  secret-named values in addresses (`?token=`, `api_key=`) are replaced with REDACTED. That covers everything the
+  command deck shows or sends to an AI, every Debug row, the activity log and Telegram alerts.
+- **Safer terminal.** Commands that start like a look but could change something now ask first: writing to a file
+  (`>`), script blocks and subexpressions, `&`, more than one line, `git branch -D`, `git remote add`, `--output`,
+  `-OutVariable`. Commands that would print a secret never run from the deck: `gh auth token`, `.env`, `.npmrc`, SSH
+  keys, `.grudge-secrets`, `git credential`, `cmdkey`, and encoded PowerShell.
+- **The smart browser recovers by itself.**
+  - A page that crashes is noted in Debug and reloaded (once a minute at most).
+  - A browser that closes unexpectedly starts again on the same page.
+  - Two crashes in three minutes with the graphics card on switch it to software graphics (**safe mode**). Safe mode
+    lasts until you press **Use the GPU again** on Systems & AI, or tell the deck "use the gpu again" (`gpu_on`).
+
 ## v2.13.1 — 2026-12-23
 
 - **Reconnect an agent** (Agents & keys). An agent that lost its key keeps its account: press reconnect for it on Spawn and

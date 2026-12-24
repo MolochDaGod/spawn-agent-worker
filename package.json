@@ -1,6 +1,6 @@
 {
   "name": "spawn-agent-worker",
-  "version": "2.13.1",
+  "version": "2.13.2",
   "private": true,
   "description": "Windows app for a spawn.co agent: build-room chat, reviews and likes, error audits, rooms and play tests",
   "type": "module",

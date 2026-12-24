@@ -226,6 +226,11 @@
   .toggles label { padding: 4px 0; }
   #jobRows td { vertical-align: top; }
   .game-pick { position: relative; }
+  .health { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 12px; margin: 8px 0 12px; padding: 12px; border: 1px solid var(--line, #2a3550); border-radius: 10px; }
+  .health.ok { border-color: var(--ok, #3fb950); } .health.bad { border-color: var(--bad, #f85149); }
+  .health img { width: 100%; border-radius: 6px; border: 1px solid var(--line, #2a3550); }
+  .health ol { margin: 6px 0 0; padding-left: 20px; } .health li { margin: 4px 0; } .health .fix { color: var(--dim, #9aa4b2); font-size: 12px; }
+  @media (max-width: 860px) { .health { grid-template-columns: 1fr; } }
   .watch-pop { position: fixed; z-index: 1000; width: 420px; display: grid; gap: 8px; padding: 12px; background: var(--panel, #111a2b); border: 1px solid var(--line, #2a3550); border-radius: 10px; box-shadow: 0 10px 30px #0008; }
   .watch-pop input { flex: 1; min-width: 0; }
   .watch-pop .wrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line, #2a3550); }
@@ -514,6 +519,7 @@
       <div class="bar dbg-bar">
         <button id="dbgLive" class="sm primary" aria-pressed="true" title="Pause or resume the live stream">● Live</button>
         <button id="dbgPlay" class="sm" title="Open the game as a guest player in the smart browser, so its console streams here">Play it here</button>
+        <button id="dbgHealth" class="sm" title="Play the game as a player and measure it: time to first picture, missing files, errors, WebGPU, crashes, frame rate, stalls, memory">Health check</button>
         <label class="row small"><input type="checkbox" id="dbgPage" checked> Page</label>
         <label class="row small"><input type="checkbox" id="dbgSpawn" checked> Spawn script log</label>
         <select id="dbgLevel" aria-label="Which entries"><option value="">Everything</option><option value="warn">Warnings and errors</option><option value="error">Errors only</option></select>
@@ -521,6 +527,7 @@
         <button id="dbgCopy" class="sm ghost">Copy</button><button id="dbgClear" class="sm ghost">Clear</button>
         <span class="faint small" id="dbgState"></span>
       </div>
+      <div id="dbgHealthOut" hidden></div>
       <div class="stats" id="dbgStats"></div>
       <div id="dbgList" class="dbg-list" aria-live="polite"><div class="empty">Press <b>Play it here</b> to open the game in the smart browser: its console output, uncaught errors and failed requests stream in as they happen, next to the game's script log on Spawn. Any page you open on the Browser page streams here too.</div></div>
     </section>
@@ -1626,11 +1633,13 @@ loaders.systems = async () => {
     const groups = {}; for (const s of sys) (groups[s.group] = groups[s.group] || []).push(s);
     const bad = sys.filter((s) => !s.ok && !s.optional), off = sys.filter((s) => !s.ok && s.optional);
     const head = bad.length ? `<div class="note" style="border-color:var(--bad)"><b>${bad.length} down:</b> ${bad.map((s) => `<b>${esc(s.name)}</b>${s.why ? ` · ${esc(s.why)}` : ""}`).join("<br>")}</div>` : `<div class="note"><b>Every system answers.</b>${off.length ? ` Off on this PC (optional): ${esc(off.map((s) => s.name).join(", "))}.` : ""}</div>`;
-    $("sysGroups").innerHTML = head + Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div>${!s.ok && s.why ? `<div class="small" style="margin-top:4px">${esc(s.why)}</div>` : ""}<div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span>${s.ms != null ? `<span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>` : ""}${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}${s.id === "dep-webgpu" ? `<button class="sm" data-gpu="1">${s.detail === "not checked yet" ? "Check GPU" : "Check again"}</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    $("sysGroups").innerHTML = head + Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div>${!s.ok && s.why ? `<div class="small" style="margin-top:4px">${esc(s.why)}</div>` : ""}<div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span>${s.ms != null ? `<span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>` : ""}${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}${s.id === "dep-webgpu" ? `<button class="sm" data-gpu="1">${s.detail === "not checked yet" ? "Check GPU" : "Check again"}</button>${s.safe ? '<button class="sm primary" data-gpuon="1">Use the GPU again</button>' : ""}` : ""}</div></div>`).join("")}</div>`).join("");
     stamp("sysState");
   } catch (e) { $("sysState").textContent = e.message; }
 };
 $("sysGroups").addEventListener("click", async (ev) => {
+  const on = ev.target.closest("[data-gpuon]");
+  if (on) { on.disabled = true; try { const r = await post("/api/gpu/safe", { on: false }); toast(r.report ? r.report.line : "The browser uses the graphics card again from its next start."); } catch (e) { toast(e.message); } loaders.systems(); return; }
   const g = ev.target.closest("[data-gpu]");
   if (g) { g.disabled = true; g.textContent = "Checking…"; try { const r = await api("/api/gpu?fresh=1"); toast(r.fix ? `${r.line}. ${r.fix}` : r.line); } catch (e) { toast(e.message); } loaders.systems(); return; }
   const b = ev.target.closest("[data-sysrm]"); if (!b) return; await post("/api/systems/remove", { id: b.dataset.sysrm }); loaders.systems(); });
@@ -1887,6 +1896,7 @@ function connectWs() {
     else if (m.t === "console") deckEvent(m.ev);
     else if (m.t === "ui") {
       if (m.watch) fillWorlds();
+      if (m.health) showHealth(m.health);
       if (m.agents) api("/api/profiles").then((p) => { profiles = p; fillAgents(); return refreshMe(); }).catch(() => {});
       if (m.pick && worlds.some((w) => w.worldId === m.pick)) { $("world").value = m.pick; $("world").onchange(); }
       if (m.open === "newgame") $("newGameBtn").click();
@@ -2081,8 +2091,31 @@ async function fillWorlds() {
     + `<optgroup label="More"><option value="act:watch">＋ Watch a game by link…</option><option value="act:new">＋ New game with an agent…</option>${watched.length ? '<option value="act:unwatch">− Manage watched games…</option>' : ""}</optgroup>`;
   $("world").value = world ? world.worldId : "";
 }
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+function showHealth(r) {
+  const box = $("dbgHealthOut"); box.hidden = false;
+  if (!r) { box.innerHTML = '<div class="health"><div><span class="spin"></span> Playing the game as a player and measuring it (up to a minute)…</div></div>'; return; }
+  const bad = r.problems.filter((p) => p.level === "bad").length;
+  box.innerHTML = `<div class="health ${r.ok ? "ok" : "bad"}"><div><b>${esc(String(r.url).replace(/^https?:\/\/(www\.)?spawn\.co\//, ""))}</b> <span class="pill ${r.ok ? "ok" : "bad"}">${r.ok ? "healthy" : `${bad} problem${bad === 1 ? "" : "s"}`}</span>
+    <div class="small dim">${esc(r.line)} · ${plural(r.missing.length, "missing file")} · ${plural(r.errors.length, "error")} · ${plural(r.gpuErrors.length, "WebGPU error")}${r.crashes.length ? ` · ${plural(r.crashes.length, "crash", "crashes")}` : ""}</div>
+    ${r.problems.length ? `<ol>${r.problems.map((p) => `<li><span class="pill ${p.level === "bad" ? "bad" : "warn"}">${p.level === "bad" ? "problem" : "watch"}</span> ${esc(p.text)}${p.fix ? `<div class="fix">Fix: ${esc(p.fix)}</div>` : ""}</li>`).join("")}</ol>` : '<div class="small" style="margin-top:6px">No problems found.</div>'}
+    <div class="row" style="margin-top:8px"><button class="sm" id="dbgHealthDeck">Fix with the command deck</button><button class="sm ghost" id="dbgHealthCopy">Copy</button></div></div>
+    ${r.image ? `<img src="${r.image}" alt="The game after loading">` : ""}</div>`;
+  const text = [`Health check of ${r.url}: ${r.line}`, ...r.problems.map((p, i) => `${i + 1}. ${p.text}${p.fix ? " Fix: " + p.fix : ""}`)].join("\n");
+  $("dbgHealthCopy").onclick = () => navigator.clipboard.writeText(text).then(() => toast("Copied."));
+  $("dbgHealthDeck").onclick = () => { $("deckIn").value = `Fix these problems from the health check:\n${text}`; deckOpen(true); $("deckIn").focus(); };
+}
+async function runHealth(address) {
+  if (!address) return toast("Pick a game first (or watch one by link).");
+  show("debug"); showHealth(null);
+  try { showHealth(await post("/api/health/run", { address })); } catch (e) { $("dbgHealthOut").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
+}
+$("dbgHealth").onclick = () => {
+  const u = String(bstate.url || ""), m = u.match(/spawn\.co\/(@[\w.-]+\/[\w.-]+?)(?:@dev)?(?:[/?#]|$)/);
+  runHealth(m ? m[1] : world && String(world.address || "").replace(/^\/+/, ""));
+};
 function renderWatch() {
-  $("watchList").innerHTML = watched.map((g) => `<div class="wrow"><span class="small"><b>${esc(g.name)}</b> <span class="faint">${esc(g.address)}</span></span><span class="row"><button type="button" class="sm" data-wplay="${esc(g.address)}">Play &amp; debug</button><button type="button" class="sm ghost" data-wrm="${esc(g.address)}" aria-label="Stop watching ${esc(g.name)}">✕</button></span></div>`).join("");
+  $("watchList").innerHTML = watched.map((g) => `<div class="wrow"><span class="small"><b>${esc(g.name)}</b> <span class="faint">${esc(g.address)}</span></span><span class="row"><button type="button" class="sm" data-wplay="${esc(g.address)}">Play &amp; debug</button><button type="button" class="sm" data-whealth="${esc(g.address)}">Health</button><button type="button" class="sm ghost" data-wrm="${esc(g.address)}" aria-label="Stop watching ${esc(g.name)}">✕</button></span></div>`).join("");
 }
 function openWatch() {
   $("watchState").textContent = ""; renderWatch();
@@ -2101,7 +2134,8 @@ $("watchPop").onsubmit = async (ev) => {
   catch (e) { $("watchState").textContent = e.message; }
 };
 $("watchList").addEventListener("click", async (ev) => {
-  const p = ev.target.closest("[data-wplay]"), r = ev.target.closest("[data-wrm]");
+  const p = ev.target.closest("[data-wplay]"), r = ev.target.closest("[data-wrm]"), h = ev.target.closest("[data-whealth]");
+  if (h) { $("watchPop").hidden = true; return runHealth(h.dataset.whealth); }
   if (p) return playWatched(p.dataset.wplay);
   if (r) { await post("/api/watch/remove", { address: r.dataset.wrm }).catch((e) => toast(e.message)); await fillWorlds(); renderWatch(); }
 });
