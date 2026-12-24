@@ -8,6 +8,18 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
   paste the one-time code (sbk_…), or Spawn's whole message, into the app. The app claims a new key at
   `/api/agent/v1/token`, checks it, and keeps it encrypted in its vault. The key never reaches the page or a log, and
   Spawn revokes the agent's older keys. Several codes at once are fine.
+- **WebGPU in the smart browser.** Spawn games draw with WebGPU, and the hidden browser used to risk software drawing
+  and being slowed as an unseen page.
+  - It now starts with the graphics card on: hardware WebGPU (Direct3D on Windows), the GPU blocklist ignored, GPU
+    rasterization, and no throttling of frames or timers while hidden. `SAW_GPU=off` turns the GPU off for a broken
+    driver.
+  - **WebGPU errors stream into Debug**: every page reports validation errors the game doesn't catch, lost devices and a
+    missing adapter as `[webgpu]` rows, with their own count on the tab.
+  - **GPU check** (Systems & AI → This PC → *Check GPU*, or the deck's `gpu_check`): the graphics card and driver,
+    hardware or software WebGPU, the features and limits games use, and what to fix (driver, browser version,
+    Windows' High performance setting). It runs once by itself the first time the browser starts.
+- **More optional tools** under This PC, each installed with winget: Python (asset scripts), FFmpeg (game audio and
+  video) and Blender (fixing and compressing 3D models).
 
 ## v2.13.0 — 2026-12-23
 
