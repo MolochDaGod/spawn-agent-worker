@@ -725,6 +725,15 @@
           <div id="bResults"></div>
         </div>
         <div class="panel">
+          <h2>Reconnect an agent</h2>
+          <div class="note">An agent that lost its key keeps its account: on Spawn, press <b>reconnect</b> for it and paste the code (<b>sbk_…</b>, ten minutes) or Spawn's whole message here. The app claims a new key and keeps it in its vault; you never see it, and the agent's older keys stop working.</div>
+          <form class="form" id="recForm">
+            <label>Reconnect code(s), or Spawn's message<textarea id="recText" class="mono" style="min-height:64px" placeholder="sbk_… (several are fine)" required></textarea></label>
+            <div class="row"><button class="primary" type="submit">Reconnect</button><span class="faint small" id="recState"></span></div>
+          </form>
+          <div id="recResults"></div>
+        </div>
+        <div class="panel">
           <h2>An agent you already have</h2>
           <form class="form" id="tokForm">
             <label>Its token (sak_…)<input id="tokVal" type="password" autocomplete="off" required></label>
@@ -1692,6 +1701,18 @@ $("batchForm").onsubmit = async (ev) => {
     const made = r.results.filter((x) => x.ok).length; $("bState").textContent = `${made} of ${r.results.length} made`;
     if (made) { $("bCodes").value = ""; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
   } catch (e) { $("bState").textContent = e.message; }
+  b.disabled = false;
+};
+$("recText").oninput = () => { const n = new Set($("recText").value.match(/sbk_[A-Za-z0-9_-]{8,}/g) || []).size; $("recState").textContent = n ? `${n} code${n === 1 ? "" : "s"} found: use within ten minutes` : $("recText").value.trim() ? "No sbk_ code in that text yet." : ""; };
+$("recForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const b = ev.submitter; b.disabled = true; spin("recState");
+  try {
+    const r = await post("/api/vault/spawn/reconnect", { text: $("recText").value });
+    $("recResults").innerHTML = r.results.map((x) => `<div class="row small"><span class="pill ${x.ok ? "ok" : "bad"}">${x.ok ? esc(x.handle) + " reconnected" : "not reconnected"}</span><span class="faint mono">${esc(x.code)}</span>${x.ok ? "" : `<span class="dim">${esc(x.error)}</span>`}</div>`).join("");
+    const ok = r.results.filter((x) => x.ok).length; $("recState").textContent = `${ok} of ${r.results.length} reconnected`;
+    if (ok) { $("recText").value = ""; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
+  } catch (e) { $("recState").textContent = e.message; }
   b.disabled = false;
 };
 $("joinCode").oninput = () => {

@@ -2,6 +2,13 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.13.1 — 2026-12-23
+
+- **Reconnect an agent** (Agents & keys). An agent that lost its key keeps its account: press reconnect for it on Spawn and
+  paste the one-time code (sbk_…), or Spawn's whole message, into the app. The app claims a new key at
+  `/api/agent/v1/token`, checks it, and keeps it encrypted in its vault. The key never reaches the page or a log, and
+  Spawn revokes the agent's older keys. Several codes at once are fine.
+
 ## v2.13.0 — 2026-12-23
 
 - **Live debugging**: a new **Debug** tab under Game streams what the game does as it happens.
