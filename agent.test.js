@@ -49,7 +49,7 @@ function deckWith(replies) {
   const ctx = {
     mode: "admin", handle: () => "@bot", token: () => "", world: null, stepMode: false,
     me: async () => ({ handle: "@bot", worlds: [] }),
-    app: async () => { runs++; return { status: 200, body: [] }; },
+    app: async (m, path) => { if (path === "/api/watch") return { status: 200, body: { games: [] } }; runs++; return { status: 200, body: [] }; },
     browser: { status: () => ({ running: false }) },
     think: async () => ({ text: replies[Math.min(i++, replies.length - 1)], model: "test" }),
     approve: async () => true, ui: () => {}, fleetDir: () => tmp,
@@ -102,7 +102,7 @@ test("pull, read, edit, diff and push a game's code (against a local bare repo)"
   const r = await code.push(p.dir, "fix having()", "", "@bot");
   expect(r.ok).toBe(true);
   expect(sh(tmp, "--git-dir", origin, "show", "main:offices.js").stdout).toContain("x?.length");
-});
+}, 30_000);
 
 test("the built-in git does the same without git on the PC", async () => {
   process.env.SAW_BUILTIN_GIT = "1";

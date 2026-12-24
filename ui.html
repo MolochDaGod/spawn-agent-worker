@@ -225,6 +225,10 @@
   .act-row:last-child { border-bottom: 0; }
   .toggles label { padding: 4px 0; }
   #jobRows td { vertical-align: top; }
+  .game-pick { position: relative; }
+  .watch-pop { position: fixed; z-index: 1000; width: 420px; display: grid; gap: 8px; padding: 12px; background: var(--panel, #111a2b); border: 1px solid var(--line, #2a3550); border-radius: 10px; box-shadow: 0 10px 30px #0008; }
+  .watch-pop input { flex: 1; min-width: 0; }
+  .watch-pop .wrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line, #2a3550); }
   aside .newgame { margin: 12px 10px 2px; width: calc(100% - 20px); display: flex; align-items: center; justify-content: center; gap: 7px; }
   .steps { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 10px; }
   .steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
@@ -376,7 +380,8 @@
   <div class="top">
     <div class="ttl"><h1 id="title">Studio</h1><div class="sub" id="subtitle">Your helper on the left, your game and Savi in the middle</div></div>
     <div class="pick"><label for="agent">Agent</label><select id="agent" aria-label="Agent account"></select></div>
-    <div class="pick game-pick"><label for="world">Game</label><select id="world" aria-label="Game"></select></div>
+    <div class="pick game-pick"><label for="world">Game</label><select id="world" aria-label="Game"></select>
+</div>
     <button id="notify" class="ghost" title="Desktop notifications for chat, reviews, likes, invites and systems">🔔</button>
   </div>
   <div class="tabs" id="tabs" role="tablist" aria-label="Parts of this page" hidden></div>
@@ -725,6 +730,15 @@
           <div id="bResults"></div>
         </div>
         <div class="panel">
+          <h2>Reconnect an agent</h2>
+          <div class="note">An agent that lost its key keeps its account: on Spawn, press <b>reconnect</b> for it and paste the code (<b>sbk_…</b>, ten minutes) or Spawn's whole message here. The app claims a new key and keeps it in its vault; you never see it, and the agent's older keys stop working.</div>
+          <form class="form" id="recForm">
+            <label>Reconnect code(s), or Spawn's message<textarea id="recText" class="mono" style="min-height:64px" placeholder="sbk_… (several are fine)" required></textarea></label>
+            <div class="row"><button class="primary" type="submit">Reconnect</button><span class="faint small" id="recState"></span></div>
+          </form>
+          <div id="recResults"></div>
+        </div>
+        <div class="panel">
           <h2>An agent you already have</h2>
           <form class="form" id="tokForm">
             <label>Its token (sak_…)<input id="tokVal" type="password" autocomplete="off" required></label>
@@ -842,7 +856,7 @@
         <button type="button" class="sm danger" id="dkStop" disabled>Stop</button><button type="button" class="sm ghost" id="dkClear">Clear</button>
       </div>
       <div id="deckLog" aria-live="polite"><div class="dk-say">I work the app for you, and I fix your games myself: I read the logs, open the game's code, edit it and push it (the push waits for your Approve). I also run its rooms, reviews, play tests, systems, fleet, GitHub and the smart browser. Reading runs on its own; anything public or hard to undo waits for your Approve. <b>/help</b> lists every tool; <b>/tool args</b> runs one without the AI.</div></div>
-      <form id="deckForm"><textarea id="deckIn" placeholder="What should I do? (Enter sends, Shift+Enter for a new line, /help for tools)" aria-label="Tell the command deck"></textarea><button class="primary" id="dkSend">Send</button></form>
+      <form id="deckForm"><textarea id="deckIn" placeholder="Say it plainly: join project varkath · make a new game · create an agent called scout sbk_… · watch spawn.co/@friend/game · help" aria-label="Tell the command deck"></textarea><button class="primary" id="dkSend">Send</button></form>
     </div>
     <div class="deckSide">
       <div class="faint small">The smart browser, live <span class="driving">AI driving</span></div>
@@ -873,6 +887,12 @@
 </dialog>
 <div id="toast" role="status"></div>
 
+<form id="watchPop" class="watch-pop" hidden>
+        <b>Watch a game by link</b>
+        <div class="faint small">Any game on Spawn: it plays as a guest in the smart browser and its console streams on Debug. To build it, its owner invites the agent.</div>
+        <div class="row"><input id="watchLink" placeholder="https://www.spawn.co/@owner/game" aria-label="Spawn game link" required><button class="sm primary">Watch</button><button type="button" class="sm ghost" id="watchClose">Close</button></div>
+        <div id="watchList"></div><div class="faint small" id="watchState"></div>
+      </form>
 <script>
 const KEY = new URLSearchParams(location.hash.slice(1)).get("k") || sessionStorage.getItem("k") || "";
 if (KEY) sessionStorage.setItem("k", KEY);
@@ -1290,7 +1310,7 @@ function dbgRender() {
     const list = $("dbgList"), atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
     const rows = dbgVisible(), all = [...dbg.rows.values()];
     const n = (lv) => all.filter((r) => r.level === lv).length;
-    $("dbgStats").innerHTML = `<div class="stat"><div class="l">Errors</div><div class="n" style="color:var(--bad)">${n("error")}</div></div><div class="stat"><div class="l">Warnings</div><div class="n">${n("warn")}</div></div><div class="stat"><div class="l">Entries</div><div class="n">${all.length}</div></div><div class="stat"><div class="l">Showing</div><div class="n">${rows.length}</div></div>`;
+    $("dbgStats").innerHTML = `<div class="stat"><div class="l">Errors</div><div class="n" style="color:var(--bad)">${n("error")}</div></div><div class="stat"><div class="l">Warnings</div><div class="n">${n("warn")}</div></div><div class="stat"><div class="l">WebGPU</div><div class="n" title="WebGPU errors and lost devices">${all.filter((r) => r.kind === "webgpu").length}</div></div><div class="stat"><div class="l">Entries</div><div class="n">${all.length}</div></div><div class="stat"><div class="l">Showing</div><div class="n">${rows.length}</div></div>`;
     if (!rows.length) return;
     list.innerHTML = rows.slice(-600).map((r) => `<div class="dbg-row lv-${esc(r.level)}" data-k="${esc(r.k)}"><span class="dbg-t">${new Date(r.at).toLocaleTimeString()}</span><span class="dbg-src">${r.source === "spawn" ? "spawn" : esc(r.kind)}</span><span class="dbg-msg">${esc(r.text)}${r.repeat > 1 ? ` <span class="pill plain">×${r.repeat}</span>` : ""}${dbgLoc(r) ? `<span class="dbg-loc">${esc(dbgLoc(r))}</span>` : ""}</span>${r.level === "error" ? `<button type="button" class="sm" data-bug="d${esc(String(r.n || r.k).replace(/[^\w-]/g, ""))}">Explain &amp; fix</button>` : ""}<div class="bug" id="bug-d${esc(String(r.n || r.k).replace(/[^\w-]/g, ""))}"></div></div>`).join("");
     for (const key of Object.keys(bugs)) if (key.startsWith("d")) renderBug(key);
@@ -1606,11 +1626,14 @@ loaders.systems = async () => {
     const groups = {}; for (const s of sys) (groups[s.group] = groups[s.group] || []).push(s);
     const bad = sys.filter((s) => !s.ok && !s.optional), off = sys.filter((s) => !s.ok && s.optional);
     const head = bad.length ? `<div class="note" style="border-color:var(--bad)"><b>${bad.length} down:</b> ${bad.map((s) => `<b>${esc(s.name)}</b>${s.why ? ` · ${esc(s.why)}` : ""}`).join("<br>")}</div>` : `<div class="note"><b>Every system answers.</b>${off.length ? ` Off on this PC (optional): ${esc(off.map((s) => s.name).join(", "))}.` : ""}</div>`;
-    $("sysGroups").innerHTML = head + Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div>${!s.ok && s.why ? `<div class="small" style="margin-top:4px">${esc(s.why)}</div>` : ""}<div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span>${s.ms != null ? `<span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>` : ""}${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}</div></div>`).join("")}</div>`).join("");
+    $("sysGroups").innerHTML = head + Object.entries(groups).map(([g, list]) => `<h2>${esc(g)} <span class="count">${list.filter((s) => s.ok).length} of ${list.length} answering</span></h2><div class="grid g3">${list.map((s) => `<div class="card ${s.ok ? "" : "err"}"><div class="top2"><b>${esc(s.name)}</b><span class="pill ${s.ok ? "ok" : "bad"}">${s.ok ? "up" : "down"}</span></div><div class="small dim">${esc(s.detail || "")}</div>${!s.ok && s.why ? `<div class="small" style="margin-top:4px">${esc(s.why)}</div>` : ""}<div class="row small faint" style="margin-top:6px"><span>${s.local ? "on this PC" : esc((s.url || "").replace(/^https?:\/\//, "").slice(0, 48))}</span>${s.ms != null ? `<span>· ${s.ms} ms${s.status ? " · " + s.status : ""}</span>` : ""}${s.keyEnv ? `<span class="pill ${s.keyReady ? "gold" : "warn"}">${esc(s.keyEnv)} ${s.keyReady ? "kept" : "missing"}</span>` : ""}${s.custom ? `<button class="sm danger" data-sysrm="${esc(s.id)}">Remove</button>` : ""}${s.id === "dep-webgpu" ? `<button class="sm" data-gpu="1">${s.detail === "not checked yet" ? "Check GPU" : "Check again"}</button>` : ""}</div></div>`).join("")}</div>`).join("");
     stamp("sysState");
   } catch (e) { $("sysState").textContent = e.message; }
 };
-$("sysGroups").addEventListener("click", async (ev) => { const b = ev.target.closest("[data-sysrm]"); if (!b) return; await post("/api/systems/remove", { id: b.dataset.sysrm }); loaders.systems(); });
+$("sysGroups").addEventListener("click", async (ev) => {
+  const g = ev.target.closest("[data-gpu]");
+  if (g) { g.disabled = true; g.textContent = "Checking…"; try { const r = await api("/api/gpu?fresh=1"); toast(r.fix ? `${r.line}. ${r.fix}` : r.line); } catch (e) { toast(e.message); } loaders.systems(); return; }
+  const b = ev.target.closest("[data-sysrm]"); if (!b) return; await post("/api/systems/remove", { id: b.dataset.sysrm }); loaders.systems(); });
 $("sysForm").onsubmit = async (ev) => { ev.preventDefault(); try { await post("/api/systems/add", { name: $("sysName").value, url: $("sysUrl").value, group: $("sysGroup").value }); $("sysForm").reset(); $("sysGroup").value = "Ours"; loaders.systems(); } catch (e) { $("sysAddState").textContent = e.message; } };
 $("askSvc").onchange = () => { $("askRoleL").hidden = $("askSvc").value !== "legion"; $("askModelL").hidden = $("askSvc").value !== "ollama"; $("askState").textContent = $("askSvc").value === "ollama" ? "Ollama runs on this PC: the first answer can take a few minutes while the model loads." : ""; };
 $("askForm").onsubmit = async (ev) => {
@@ -1692,6 +1715,18 @@ $("batchForm").onsubmit = async (ev) => {
     const made = r.results.filter((x) => x.ok).length; $("bState").textContent = `${made} of ${r.results.length} made`;
     if (made) { $("bCodes").value = ""; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
   } catch (e) { $("bState").textContent = e.message; }
+  b.disabled = false;
+};
+$("recText").oninput = () => { const n = new Set($("recText").value.match(/sbk_[A-Za-z0-9_-]{8,}/g) || []).size; $("recState").textContent = n ? `${n} code${n === 1 ? "" : "s"} found: use within ten minutes` : $("recText").value.trim() ? "No sbk_ code in that text yet." : ""; };
+$("recForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const b = ev.submitter; b.disabled = true; spin("recState");
+  try {
+    const r = await post("/api/vault/spawn/reconnect", { text: $("recText").value });
+    $("recResults").innerHTML = r.results.map((x) => `<div class="row small"><span class="pill ${x.ok ? "ok" : "bad"}">${x.ok ? esc(x.handle) + " reconnected" : "not reconnected"}</span><span class="faint mono">${esc(x.code)}</span>${x.ok ? "" : `<span class="dim">${esc(x.error)}</span>`}</div>`).join("");
+    const ok = r.results.filter((x) => x.ok).length; $("recState").textContent = `${ok} of ${r.results.length} reconnected`;
+    if (ok) { $("recText").value = ""; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
+  } catch (e) { $("recState").textContent = e.message; }
   b.disabled = false;
 };
 $("joinCode").oninput = () => {
@@ -1850,7 +1885,13 @@ function connectWs() {
     else if (m.t === "debug") { if (dbg.live) { dbgAdd(m.row, current() === "debug"); dbg.since = Math.max(dbg.since, m.row.n || 0); } }
     else if (m.t === "pointer") ripple(m.x, m.y);
     else if (m.t === "console") deckEvent(m.ev);
-    else if (m.t === "ui" && m.show && PAGES[m.show]) show(m.show);
+    else if (m.t === "ui") {
+      if (m.watch) fillWorlds();
+      if (m.agents) api("/api/profiles").then((p) => { profiles = p; fillAgents(); return refreshMe(); }).catch(() => {});
+      if (m.pick && worlds.some((w) => w.worldId === m.pick)) { $("world").value = m.pick; $("world").onchange(); }
+      if (m.open === "newgame") $("newGameBtn").click();
+      if (m.show && PAGES[m.show]) show(m.show);
+    }
     else if (m.t === "event") onEvent(m.ev);
     else if (m.t === "systems") sysBadge(m.rows);
     else if (m.t === "version") applyRelease(m.rel);
@@ -2021,15 +2062,49 @@ function fillAgents() {
   fillJoinAgents();
 }
 async function refreshMe() {
-  if (!agent) { me = null; worlds = []; world = null; $("world").innerHTML = ""; $("meCard").innerHTML = '<span class="dim small">No agent yet: Agents &amp; keys.</span>'; return; }
+  if (!agent) { me = null; worlds = []; world = null; $("meCard").innerHTML = '<span class="dim small">No agent yet: Agents &amp; keys.</span>'; await fillWorlds(); return; }
   me = await api("/api/me");
   $("meCard").innerHTML = `${img(me.avatarUrl).replace('class="av"', "")}<div><b>${esc(me.handle)}</b><span class="faint">${linked(me.linkedTo) ? "for " + esc(linked(me.linkedTo)) : esc(me.name || "")}</span></div>`;
   worlds = me.worlds;
-  $("world").innerHTML = worlds.map((w) => `<option value="${esc(w.worldId)}">${esc(w.address)}</option>`).join("");
   const saved = localStorage.getItem("world." + agent);
   world = worlds.find((w) => w.worldId === (world && world.worldId)) || worlds.find((w) => w.worldId === saved) || worlds.find((w) => w.name === "grudge-lords") || worlds[0] || null;
-  if (world) $("world").value = world.worldId;
+  await fillWorlds();
 }
+// The Game menu: the games the agent builds (by name, with their address), the games watched by link, and actions
+let watched = [];
+const gameLabel = (w) => { const slug = String(w.address || "").split("/")[1] || ""; const nm = w.name && w.name.toLowerCase().replace(/\s+/g, "-") !== slug.toLowerCase() ? w.name : ""; return nm ? `${nm} · ${w.address}` : String(w.address || w.name || ""); };
+async function fillWorlds() {
+  try { watched = (await api("/api/watch")).games || []; } catch { watched = []; }
+  const sorted = [...worlds].sort((a, b) => gameLabel(a).localeCompare(gameLabel(b)));
+  $("world").innerHTML = (sorted.length ? `<optgroup label="${esc(agent)} builds (${sorted.length})">${sorted.map((w) => `<option value="${esc(w.worldId)}">${esc(gameLabel(w))}</option>`).join("")}</optgroup>` : `<option value="" disabled>${esc(agent || "The agent")} builds no game yet</option>`)
+    + (watched.length ? `<optgroup label="Watching (play as a guest, debug)">${watched.map((g) => `<option value="watch:${esc(g.address)}">${esc(g.name)} · ${esc(g.address)}</option>`).join("")}</optgroup>` : "")
+    + `<optgroup label="More"><option value="act:watch">＋ Watch a game by link…</option><option value="act:new">＋ New game with an agent…</option>${watched.length ? '<option value="act:unwatch">− Manage watched games…</option>' : ""}</optgroup>`;
+  $("world").value = world ? world.worldId : "";
+}
+function renderWatch() {
+  $("watchList").innerHTML = watched.map((g) => `<div class="wrow"><span class="small"><b>${esc(g.name)}</b> <span class="faint">${esc(g.address)}</span></span><span class="row"><button type="button" class="sm" data-wplay="${esc(g.address)}">Play &amp; debug</button><button type="button" class="sm ghost" data-wrm="${esc(g.address)}" aria-label="Stop watching ${esc(g.name)}">✕</button></span></div>`).join("");
+}
+function openWatch() {
+  $("watchState").textContent = ""; renderWatch();
+  const r = $("world").getBoundingClientRect(), pop = $("watchPop");
+  pop.style.top = `${Math.round(r.bottom + 6)}px`; pop.style.left = `${Math.max(8, Math.round(Math.min(r.right, innerWidth - 8) - 420))}px`;
+  pop.hidden = false; $("watchLink").focus();
+}
+async function playWatched(address) {
+  try { const r = await post("/api/watch/play", { address }); $("watchPop").hidden = true; show("debug"); toast(`Playing ${address} as a guest: its console streams on Debug.${r.title ? " (" + r.title + ")" : ""}`); }
+  catch (e) { $("watchState").textContent = e.message; toast(e.message); }
+}
+$("watchClose").onclick = () => { $("watchPop").hidden = true; };
+$("watchPop").onsubmit = async (ev) => {
+  ev.preventDefault(); $("watchState").textContent = "Adding…";
+  try { const g = await post("/api/watch/add", { link: $("watchLink").value }); $("watchLink").value = ""; await fillWorlds(); renderWatch(); await playWatched(g.address); }
+  catch (e) { $("watchState").textContent = e.message; }
+};
+$("watchList").addEventListener("click", async (ev) => {
+  const p = ev.target.closest("[data-wplay]"), r = ev.target.closest("[data-wrm]");
+  if (p) return playWatched(p.dataset.wplay);
+  if (r) { await post("/api/watch/remove", { address: r.dataset.wrm }).catch((e) => toast(e.message)); await fillWorlds(); renderWatch(); }
+});
 function worldChanged() {
   hereCache = null; for (const k of [...GAME_PAGES, "overview"]) loaded[k] = false; resetChat(); show(current());
   // the studio follows only your own build room (Savi talks with people); other pages follow as before
@@ -2038,7 +2113,14 @@ function worldChanged() {
     else if (String(bstate.identity).startsWith("agent:")) bcall("/api/browser/join", { worldId: world.worldId }, "Follow"); else bcall("/api/browser/open", { url: gamePage() }, "Follow");
   }
 }
-$("world").onchange = () => { world = worlds.find((w) => w.worldId === $("world").value); localStorage.setItem("world." + agent, world.worldId); worldChanged(); };
+$("world").onchange = async () => {
+  const v = $("world").value, back = () => { $("world").value = world ? world.worldId : ""; };
+  if (v.startsWith("watch:")) { back(); return playWatched(v.slice(6)); }
+  if (v === "act:watch" || v === "act:unwatch") { back(); openWatch(); return; }
+  if (v === "act:new") { back(); $("newGameBtn").click(); return; }
+  world = worlds.find((w) => w.worldId === v); if (!world) return back();
+  localStorage.setItem("world." + agent, world.worldId); worldChanged();
+};
 $("agent").onchange = async () => { agent = $("agent").value; localStorage.setItem("agent", agent); await refreshMe(); deckModeLabel(); for (const k in loaded) loaded[k] = false; worldChanged(); };
 
 // ---------- the studio: your helper on the left, your build room with Savi in the middle ----------
@@ -2393,5 +2475,6 @@ $("updateBtn").onclick = async () => {
   } catch (e) { $("meCard").textContent = e.message; $("lines").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 })();
 </script>
+
 </body>
 </html>

@@ -12,7 +12,11 @@ bug, edits the game's code and pushes the fix (after your Approve), and the **Pl
 who is waiting for an answer.
 
 Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
-left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows.
+left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows. The
+Game menu lists the games the agent builds (by name, with their address), then **Watching**: any game on Spawn added by
+its link (a friend's game, one waiting on an invite). Picking a watched game plays it as a guest in the smart browser,
+so its console and errors stream on Debug. The menu also has **＋ Watch a game by link…** and **＋ New game with an
+agent…**.
 
 | Place | Tab | What it does |
 |---|---|---|
@@ -23,22 +27,38 @@ left it on. The **Agent** and **Game** pickers at the top choose who the app wor
 | | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
 | | Reviews | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
-| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** opens it as a guest player), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. The tab counts new errors while you're elsewhere. |
+| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** opens it as a guest player), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. WebGPU errors and lost devices show as `[webgpu]` rows with their own count. The tab counts new errors while you're elsewhere. |
 | | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. **Explain & fix** on each error: the file and line with the code around it, what's wrong in plain words, an exact fix checked to apply (**Apply on this PC**, **Push live…**, **Undo**), advice for the game's builder with a message to paste to Savi, and a play-test guard you can save. |
 | | Play tests | Run a play script (alone, or seated in the build room), each check, log line, returned value and picture; save scripts per game and run them again; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
 | | Files & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
 | Browser | | A smart browser the app drives, live in the window: you click and type in it, the command deck's AI drives it too. As the agent (signs in on its own to the game's build room), a guest, or you. |
-| Agents | Agents | **Your GrudgeBuild bot**: paste a link code from your world's Code page on Spawn and get your own bot, linked to you and made the default (the app ships no shared token). The agent accounts in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke. |
+| Agents | Agents | **Your GrudgeBuild bot**: paste a link code from your world's Code page on Spawn and get your own bot, linked to you and made the default (the app ships no shared token). The agent accounts in the vault: make agents from link codes (one, or a numbered set), keep an agent you already have, make one the default, forget or revoke. **Reconnect an agent** that lost its key: paste Spawn's one-time reconnect code (or Spawn's whole message) and the app claims a new key into its vault without ever showing it. |
 | | Join games | Everything that gets an agent into a game, in one place: **Join a game from an invite** (paste the maker's agent prompt or its `sbk_` code: the agent joins as an editor, with no new account), **New game with an agent**, build invites to accept and approval asks to answer, and the bell. A game an agent joins becomes the picked game, one click from its build room or the Studio. |
 | | Keys & fleet | Service keys in the vault; connect a key or an agent's Spawn token to the Telegram fleet (shared.env or one agent); the fleet's agents, their env names and health. |
 | Autopilot | Autopilot | What the app does on its own: each job's last and next run and what it found, the switches, Start with Windows, Telegram alerts, Cloud watch (what Grudge Ops sees), the activity log, every play-test report with its pictures, and **Quit**. |
-| | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; **This PC**: git, GitHub CLI, Node.js, Ollama and winget (each optional, with how to install it) and whether the code tools use git or the built-in git; ask a service a question (**Auto** asks the first that answers); add your own systems. |
+| | Systems & AI | Health of Legion, Forge free-ai, Hermes, Ollama, the Grok builder worker, n8n, the GRUDA AI router, Grudge API, the CDN, Spawn and gh, with which keys each needs; **This PC**: git, GitHub CLI, Node.js, Ollama, Python, FFmpeg, Blender and winget (each optional, with how to install it), the WebGPU check (graphics card, driver, hardware or software, what to fix) and whether the code tools use git or the built-in git; ask a service a question (**Auto** asks the first that answers); add your own systems. |
 | | GitHub | Through gh's own sign-in: your open PRs, reviews waiting on you, the latest CI per repo, Projects, repos by newest push. |
 
 Two things sit outside the places: **＋ New game with an agent** in the sidebar (make a game on Spawn, invite the agent
 there, and the app accepts the invite as the agent and puts it in the build room), and the **⌘ Command deck**, up from
 the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser;
 public or hard-to-undo steps wait for your Approve.
+
+Everyday requests can be said plainly, and they run at once without waiting on the AI. Anything else goes to the AI,
+which picks the tools. A step that's public or makes an account still waits for your Approve.
+
+| You say | What happens |
+|---|---|
+| `join grudge lords` / `join grudge lords as a player` | the agent goes into the game's build room / players' room |
+| `open grudge lords` | the app switches to that game |
+| `join project varkath` (a game the agent doesn't build) | it's played as a guest if you watch it; otherwise the deck says how the owner invites the agent |
+| `watch spawn.co/@friend/game` | the game joins the Game menu under Watching, opens as a guest, and Debug streams it |
+| `make a new game` | the new-game wizard opens |
+| `create an agent called scout sbk_…` | a new Spawn agent from the agent prompt you copied on Spawn; its key goes to the vault |
+| `reconnect` + Spawn's reconnect message | an agent that lost its key gets a new one in the vault |
+| `join sbk_…` (an invite prompt) | the agent becomes a builder of that game |
+| `playtest grudge lords`, `check the gpu`, `install blender`, `any invites?`, `open debug` | the matching tool |
+| `help` | these examples |
 
 ## Install
 
