@@ -49,7 +49,7 @@ function deckWith(replies) {
   const ctx = {
     mode: "admin", handle: () => "@bot", token: () => "", world: null, stepMode: false,
     me: async () => ({ handle: "@bot", worlds: [] }),
-    app: async () => { runs++; return { status: 200, body: [] }; },
+    app: async (m, path) => { if (path === "/api/watch") return { status: 200, body: { games: [] } }; runs++; return { status: 200, body: [] }; },
     browser: { status: () => ({ running: false }) },
     think: async () => ({ text: replies[Math.min(i++, replies.length - 1)], model: "test" }),
     approve: async () => true, ui: () => {}, fleetDir: () => tmp,

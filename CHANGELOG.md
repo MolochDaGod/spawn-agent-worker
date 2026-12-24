@@ -18,6 +18,16 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
   - **GPU check** (Systems & AI → This PC → *Check GPU*, or the deck's `gpu_check`): the graphics card and driver,
     hardware or software WebGPU, the features and limits games use, and what to fix (driver, browser version,
     Windows' High performance setting). It runs once by itself the first time the browser starts.
+- **Plain English on the command deck.** Everyday requests run at once, without waiting on the AI. Say "join project
+  varkath", "open grudge lords", "make a new game", "create an agent called scout sbk_…", "reconnect" with Spawn's
+  message, "join sbk_…" from an invite, "watch spawn.co/@friend/game", "playtest …", "check the gpu", "install
+  blender", or "help". A request missing something (no username for a new agent, a game the agent doesn't build)
+  gets told what to add or how to get invited. Anything else goes to the AI as before. New deck tools: `pick_game`,
+  `watch_game`, `unwatch_game`, `new_game`, `create_agent`, `agent_join` and `reconnect_agent`; creating, joining and
+  reconnecting still wait for your Approve.
+- **The Game menu** lists games by name with their address, sorted. It adds **Watching**, for games added by link
+  that the agent doesn't build: picking one plays it as a guest so Debug streams it. It also has **＋ Watch a game by
+  link…**, **＋ New game with an agent…** and **Manage watched games…**, and still works before any agent exists.
 - **More optional tools** under This PC, each installed with winget: Python (asset scripts), FFmpeg (game audio and
   video) and Blender (fixing and compressing 3D models).
 

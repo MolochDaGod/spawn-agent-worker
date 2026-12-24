@@ -12,7 +12,11 @@ bug, edits the game's code and pushes the fix (after your Approve), and the **Pl
 who is waiting for an answer.
 
 Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
-left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows.
+left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows. The
+Game menu lists the games the agent builds (by name, with their address), then **Watching**: any game on Spawn added by
+its link (a friend's game, one waiting on an invite). Picking a watched game plays it as a guest in the smart browser,
+so its console and errors stream on Debug. The menu also has **＋ Watch a game by link…** and **＋ New game with an
+agent…**.
 
 | Place | Tab | What it does |
 |---|---|---|
@@ -39,6 +43,22 @@ Two things sit outside the places: **＋ New game with an agent** in the sidebar
 there, and the app accepts the invite as the agent and puts it in the build room), and the **⌘ Command deck**, up from
 the bottom of every page (Ctrl+K): say what to do and an AI does it step by step with the app's tools and the browser;
 public or hard-to-undo steps wait for your Approve.
+
+Everyday requests can be said plainly, and they run at once without waiting on the AI. Anything else goes to the AI,
+which picks the tools. A step that's public or makes an account still waits for your Approve.
+
+| You say | What happens |
+|---|---|
+| `join grudge lords` / `join grudge lords as a player` | the agent goes into the game's build room / players' room |
+| `open grudge lords` | the app switches to that game |
+| `join project varkath` (a game the agent doesn't build) | it's played as a guest if you watch it; otherwise the deck says how the owner invites the agent |
+| `watch spawn.co/@friend/game` | the game joins the Game menu under Watching, opens as a guest, and Debug streams it |
+| `make a new game` | the new-game wizard opens |
+| `create an agent called scout sbk_…` | a new Spawn agent from the agent prompt you copied on Spawn; its key goes to the vault |
+| `reconnect` + Spawn's reconnect message | an agent that lost its key gets a new one in the vault |
+| `join sbk_…` (an invite prompt) | the agent becomes a builder of that game |
+| `playtest grudge lords`, `check the gpu`, `install blender`, `any invites?`, `open debug` | the matching tool |
+| `help` | these examples |
 
 ## Install
 
