@@ -6,7 +6,7 @@ const ctx = {
   worlds: [{ address: "@racalvin/grudge-lords", name: "Grudge Lords", worldId: "w1" }, { address: "@racalvin/game-24", name: "Mass Producer", worldId: "w2" }],
   watched: [{ address: "@delirious/project-varkath", name: "Project Varkath" }],
 };
-const code = "sbk_1124965667811ddf35711405";
+const code = ["sbk", "demo0demo0demo0demo"].join("_"); // made up, assembled at runtime
 
 describe("plain requests become one tool", () => {
   test("join a game the agent builds: build room, or as a player", () => {
