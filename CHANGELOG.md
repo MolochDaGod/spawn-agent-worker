@@ -2,6 +2,23 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.13.3 — 2026-12-25
+
+Wiring and connections, found working on @delirious/project-varkath.
+
+- **Debug sees inside Spawn's game frame.** Spawn now draws each game in a frame on another site, and the smart browser
+  listened only to the page around it, so the game's own console errors, failed files and WebGPU errors never reached
+  Debug. Cross-site frames (and frames inside them) now get their own session and stream like the page.
+- **The health check measures the game, not the page around it.** It reads Spawn's own first-draw mark
+  (`__core.edges.drew`) and samples the frame rate and stalls inside the game frame. Spawn's sign-in, session and site
+  calls no longer count as the game's missing files (a guest is refused some of those by design).
+- **Spawn 7 games in Debug and the deck.** Spawn keeps no script log for Spawn 7 games (it answers `spawn7_game`).
+  Debug's Spawn rows and the deck's `logs` tool now show the build's error report instead (what threw, where, how often,
+  on which version), refreshed every 30 seconds.
+- **An update can't be held back for ever.** A deck task or play test that keeps the app busy for an hour after a release
+  comes out counts as stuck, and the update goes ahead (a 4½-hour hold was seen in the field). With the window open, the
+  one-minute warning still comes first.
+
 ## v2.13.2 — 2026-12-24
 
 Hardening for the app and for games.

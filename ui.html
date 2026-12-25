@@ -1330,10 +1330,17 @@ $("dbgList").addEventListener("click", bugClick((i) => {
 }));
 async function dbgPollSpawn() {
   clearTimeout(dbg.timer);
+  let every = 4000;
   if (current() === "debug" && dbg.live && world && $("dbgSpawn").checked) {
-    try { const r = await api(`/api/debug/spawn?worldId=${world.worldId}`); for (const x of r.rows || []) dbgAdd(x, false); dbgRender(); if (r.error) $("dbgState").textContent = "Spawn log: " + r.error; } catch (e) { $("dbgState").textContent = e.message; }
+    try {
+      const r = await api(`/api/debug/spawn?worldId=${world.worldId}`);
+      for (const x of r.rows || []) dbgAdd(x, false); dbgRender();
+      if (r.error) $("dbgState").textContent = "Spawn log: " + r.error;
+      // a Spawn 7 game has no script log: its build's error report stands in, and it changes slowly, so ask every 30 s
+      if (r.spawn7) { every = 30000; $("dbgState").textContent = r.note; }
+    } catch (e) { $("dbgState").textContent = e.message; }
   }
-  dbg.timer = setTimeout(dbgPollSpawn, 4000);
+  dbg.timer = setTimeout(dbgPollSpawn, every);
 }
 loaders.debug = async () => {
   loaded.debug = true; window.dbgNewErr = 0; const t = document.querySelector('[data-tab="debug"]'); if (t) delete t.dataset.count;
