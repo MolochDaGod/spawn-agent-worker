@@ -2,6 +2,24 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.13.4 — 2026-12-25
+
+Corrections from a review of v2.13.1 to v2.13.3.
+
+- **A game frame's first moments are seen.** New frames (Spawn's game frame and frames inside it) now start paused
+  until Debug is listening, then run, following Chrome's documented way of attaching to frames (the same as Puppeteer).
+  The setup is sent in one go, because some commands don't answer while a frame is paused. Files a game asks for and
+  errors it throws as it starts are no longer missed.
+- **A seated agent stays in its room.** The health check, playing a watched game and Debug's open button used the smart
+  browser's current tab, so with an agent standing in a build room they pulled it out. They now refuse and say why:
+  leave the room first.
+- **Game code reads back as written.** Redaction hid `name = value` lines in a game's code (`token = "…"`), so an edit
+  aimed at such a line couldn't find it. The deck's code tools keep a game's lines intact; real key and token formats
+  are still hidden everywhere.
+- **The README is current again**: the update policy's one-hour limit, live debugging inside game frames (paused start,
+  WebGPU rows, redaction, crash recovery, the health check, Spawn 7's error report), the terminal's new ask-first and
+  never-run rules, the tools added since v2.13.1 and which of them wait for your Approve.
+
 ## v2.13.3 — 2026-12-25
 
 Wiring and connections, found working on @delirious/project-varkath.

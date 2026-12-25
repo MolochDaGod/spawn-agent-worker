@@ -39,3 +39,27 @@ test("the logs tool falls back to the error report on a Spawn 7 game", async () 
   const out = ev.find((e) => e.kind === "result").text;
   expect(out).toMatch(/Spawn 7 game/); expect(out).toMatch(/mind\.js: the tick takes 39 ms/);
 });
+
+describe("v2.13.4 corrections", () => {
+  test("a game's code keeps name = value lines, real keys still hide", async () => {
+    const { redact } = await import("./lib/redact.js");
+    const j = (...p) => p.join("");
+    const line = 'const token = "abc123def456", api_key = "zzzz9999"';
+    expect(redact(line, { named: false })).toBe(line);
+    expect(redact(line)).not.toContain("abc123def456");
+    expect(redact(`k = "${j("sak_", "abcdefghijkl")}"`, { named: false })).not.toContain("abcdefghijkl");
+  });
+  test("a seated agent isn't pulled out of its room by a check or a guest play", async () => {
+    const { SmartBrowser } = await import("./lib/browser.js");
+    const b = new SmartBrowser({ onState() {}, onFrame() {} });
+    b.status = () => ({ running: true, identity: "agent:@@grokbuild", url: "https://www.spawn.co/@delirious/project-varkath@dev" });
+    expect(b.seatedAgent()).toMatch(/@@grokbuild in @delirious\/project-varkath@dev/);
+    b.status = () => ({ running: true, identity: "guest", url: "https://www.spawn.co/@delirious/project-varkath" });
+    expect(b.seatedAgent()).toBe("");
+    b.status = () => ({ running: true, identity: "agent:@@grokbuild", url: "https://www.spawn.co/" });
+    expect(b.seatedAgent()).toBe("");
+    const { gameHealth } = await import("./lib/health.js");
+    b.status = () => ({ running: true, identity: "agent:@@grokbuild", url: "https://www.spawn.co/@racalvin/grudge-lords@dev" });
+    await expect(gameHealth(b, "https://www.spawn.co/@x/y")).rejects.toThrow(/pull the agent out/);
+  });
+});
