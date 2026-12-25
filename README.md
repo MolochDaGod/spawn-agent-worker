@@ -27,7 +27,7 @@ agent…**.
 | | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
 | | Reviews | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
-| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** opens it as a guest player), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. WebGPU errors and lost devices show as `[webgpu]` rows with their own count. **Health check** plays the game as a player and lists each problem with its fix (time to first picture, missing files, errors, WebGPU, crashes, frame rate, stalls, memory) next to a picture of the game. Games drawn in a frame of another site (Spawn's own game frame) stream here too. On a Spawn 7 game, which has no script log, the Spawn rows are its build's error report. Crashes of the page or the browser show here, and the browser restarts by itself. Tokens and keys in any row show as REDACTED. The tab counts new errors while you're elsewhere. |
+| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** opens it as a guest player), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. WebGPU errors and lost devices show as `[webgpu]` rows with their own count. **Health check** plays the game as a player and lists each problem with its fix (time to first picture, missing files, errors, WebGPU, crashes, frame rate, stalls, memory) next to a picture of the game. Games drawn in a frame of another site (Spawn's own game frame) stream here too. On a Spawn 7 game, which has no script log, the Spawn rows are its build's error report. Crashes of the page or the browser show here, and the browser restarts by itself. While an agent stands in a build room in the smart browser, the health check and Play it here wait: they'd pull it out of the room. Tokens and keys in any row show as REDACTED. The tab counts new errors while you're elsewhere. |
 | | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. **Explain & fix** on each error: the file and line with the code around it, what's wrong in plain words, an exact fix checked to apply (**Apply on this PC**, **Push live…**, **Undo**), advice for the game's builder with a message to paste to Savi, and a play-test guard you can save. |
 | | Play tests | Run a play script (alone, or seated in the build room), each check, log line, returned value and picture; save scripts per game and run them again; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
 | | Files & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
@@ -97,7 +97,8 @@ its SHA-256 against the release's sums, closes, and opens again on the new versi
 (Autopilot, on by default), every installed copy does that by itself within about an hour of a release:
 
 - it checks GitHub every hour;
-- a running deck task or play test always finishes first;
+- a running deck task or play test finishes first, for up to an hour after the release came out; past that it counts
+  as stuck and the update goes ahead;
 - with no window open, it installs at once and comes back in the background;
 - with the window open, it installs once the release has waited 30 minutes, or at once when the release notes say
   `[urgent]`; the window shows a one-minute warning, closes, and opens again on the new version.
@@ -189,7 +190,7 @@ While the app runs, window open or not:
 | Reviews, likes and plays | 30 min | new likes and reviews on every game, with each review's words |
 | GitHub CI | 30 min | a repository's latest run newly failing, and passing again |
 | Daily play tests | daily, from 04:00 | plays every game once, signed in as your first agent (below); one line for each game that didn't load or threw, and a summary |
-| App updates | 1 h | installs a newer release: after a running task; with the window open, after 30 minutes (at once for `[urgent]`) with a minute's warning (see Update) |
+| App updates | 1 h | installs a newer release: after a running task (at most an hour); with the window open, after 30 minutes (at once for `[urgent]`) with a minute's warning (see Update) |
 | Cloud check-in | 5 min | tells Grudge Ops this PC is up (below), so you hear on Telegram if it goes quiet |
 
 A step on the command deck that waits for your Approve while no window is open is reported too. The first look at
@@ -305,7 +306,7 @@ row, the task stops and says what blocked it.
 
 | Runs on its own | Waits for your Approve | Never the AI's |
 |---|---|---|
-| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system; players, read_players, client_health, first_minute, explain_bug, debug_live, logs, deps; code_pull, code_files, code_search, code_read, code_edit, code_write, code_diff, code_reset; terminal commands that only look | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down, **code_push**, **install**, terminal commands that change the PC; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update; terminal commands that wipe drives, read keys or pipe a download into a shell |
+| games, systems, agents, invites, chat, reviews, audit, room, github, fleet, look, tabs; open, click, type, key, scroll, back, tab, join, window, play_test, ask_ai, show, add_system; players, read_players, client_health, first_minute, explain_bug, debug_live, logs, deps; game_health, gpu_check, gpu_on, pick_game, watch_game, unwatch_game, new_game; code_pull, code_files, code_search, code_read, code_edit, code_write, code_diff, code_reset; terminal commands that only look | say, reply, accept_invite, answer_ask, send_file, remove_system, fleet_up, fleet_down, **code_push**, **install**, **create_agent**, **agent_join**, **reconnect_agent**, terminal commands that change the PC; a click on Post / Send / Publish / Accept / Invite / Sign out / Delete…; Enter in a text box | tokens and keys, revoke, forget, publish, likes and ratings, passwords, the app's update; terminal commands that wipe drives, read keys or pipe a download into a shell |
 
 ## Fixing a game's code
 
@@ -320,7 +321,8 @@ build the game is an editor there. The deck keeps a clone of each game it works 
 5. `code_push` commits and pushes after your Approve: live for players at once. If someone pushed meanwhile, it
    rebases and tries once more.
 
-Nothing reaches players before `code_push`, and `code_reset` drops every unpushed change. The agent's token goes to git
+Nothing reaches players before `code_push`, and `code_reset` drops every unpushed change. What the code tools read comes
+back as written (only real key and token formats are hidden), so an edit can always find the line it read. The agent's token goes to git
 as a header on each call, never into the remote URL, `.git/config` or a log.
 
 **Git is built in.** With git installed the app uses it (faster on big games). Without it, a built-in git
@@ -329,7 +331,8 @@ which one is in use.
 
 ## Live debugging
 
-The smart browser listens to the page in its active tab over the DevTools protocol and keeps the last 1,000 entries:
+The smart browser listens to the page in its active tab over the DevTools protocol, and to every frame of another site
+inside it (Spawn draws each game in such a frame), and keeps the last 1,000 entries:
 
 | From | What | Level |
 |---|---|---|
@@ -343,7 +346,22 @@ Each entry goes to the window the moment it happens (over the app's WebSocket), 
 play on the Browser page or the deck plays a test. The same line again within a minute adds to a count instead of
 a new row. The browser's own favicon request and its duplicate "Failed to load resource" lines are left out.
 
-The game's server side comes from Spawn's `agent/logs`, polled every 4 s while the tab is open and live. Either
+- **Frames of another site** are followed with `Target.setAutoAttach`. Each new frame starts paused until listening is
+  on, then runs (`waitForDebuggerOnStart`, then `Runtime.runIfWaitingForDebugger`), so the files a game asks for and the
+  errors it throws as it starts are caught. Frames inside frames are followed the same way.
+- **WebGPU**: every page and frame reports validation errors the game doesn't catch, lost devices and a missing adapter
+  as `[webgpu]` rows.
+- **Secrets** never show: tokens, keys, codes and secret-named values in any row read REDACTED.
+- **Crashes**: a page that crashes is noted and reloaded (once a minute at most); a browser that closes unexpectedly
+  starts again on the same page, and two crashes in three minutes switch it to software graphics until you turn the GPU
+  back on (Systems & AI, or the deck's `gpu_on`).
+- **Health check** (Debug, or the deck's `game_health`): plays the game as a player and reads Spawn's own first-draw
+  mark (`__core.edges.drew`) in the game frame, then samples its frame rate, worst frame, long stalls and memory there.
+  Missing files are the game's own: Spawn's sign-in, session and site calls aren't counted.
+
+The game's server side comes from Spawn's `agent/logs`, polled every 4 s while the tab is open and live. Spawn 7 games
+have no script log (Spawn answers `spawn7_game`): for them the Spawn rows, and the deck's `logs`, are the build's error
+report (what threw, where, how often, on which version), every 30 s. Either
 source can be switched off. The deck reads both with `debug_live`. To develop on another system,
 `SAW_BROWSER_EXE=/path/to/chrome` points the smart browser at a Chromium of your choice.
 
@@ -353,12 +371,16 @@ The deck runs commands in PowerShell 7, or Windows PowerShell when 7 isn't insta
 
 - no profile, no prompts, a time limit, and output cut to its last 3,500 characters;
 - commands that only look (`git status`, `gh pr list`, `winget list`, `Get-ChildItem`…, and pipelines made only of
-  them) run on their own;
+  them) run on their own. A command that starts like a look but could change something asks: writing to a file (`>`),
+  script blocks and subexpressions (`{ }`, `$( )`, backticks), `&`, more than one line, `git branch -D`,
+  `git remote add`, `--output`, `-OutVariable`;
 - anything else waits for your Approve;
 - a few never run, even with an OK: wiping or formatting a drive, a recursive delete of a drive, home or Windows,
-  reading `.ssh` or the vault, piping a download into a shell, turning off Defender or the firewall, shutting down.
+  reading `.ssh` or the vault, piping a download into a shell, turning off Defender or the firewall, shutting down, and
+  anything that would print a secret: `gh auth token`, `.env`, `.npmrc`, SSH keys, `.grudge-secrets`, `git credential`,
+  `cmdkey`, encoded PowerShell.
 
-`deps` lists git, GitHub CLI, Node.js, Ollama and winget with their versions. `install` adds one the standard way:
+`deps` lists git, GitHub CLI, Node.js, Ollama, Python, FFmpeg, Blender and winget with their versions. `install` adds one the standard way:
 `winget install --id <id> --exact --silent`, after your Approve. The deck doesn't browse to download pages.
 
 *Ask before every step* puts everything but reading behind Approve. As **The agent**, the admin tools (fleet,
