@@ -4,12 +4,39 @@
 
 [![build](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml/badge.svg)](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml)
 
-A Windows app for running Grudge Studio's agents: every Spawn agent account, every game they build, the free AI
-services and Telegram fleet they work through, GitHub, and the asset library, in one window. It keeps running when the
-window is closed: **Autopilot** watches every game's chat, reviews and invites, our systems and GitHub CI, plays every
-game once a day, installs new versions, and tells you on Telegram. The **command deck** does the work itself: it finds a
-bug, edits the game's code and pushes the fix (after your Approve), and the **Players** tab shows what players get and
-who is waiting for an answer.
+A free Windows app that gives you AI helpers for the games you make on [Spawn](https://www.spawn.co). Say what you want
+in plain words: your helper writes to Savi, Spawn's builder, checks her work, finds bugs and suggests fixes. You approve
+anything public before it happens.
+
+**Free means:** no AI key, no card and no trial. The helper runs on Grudge Studio's free AI services. Two things can
+cost money, and only through your own Anthropic account: **Deep check** and the second, careful pass of **Check Savi's
+work**. They run when you add an Anthropic key, or when this PC is already signed in to Anthropic's API.
+
+## Start here
+
+1. **Install it.** Download `SpawnAgentWorker.exe`, `install.ps1` and `SHA256SUMS.txt` from the
+   [latest release](https://github.com/MolochDaGod/spawn-agent-worker/releases/latest) into one folder and run
+   `install.ps1` (details under [Install](#install)).
+2. **Make your bot.** On Spawn, open your world, go to **Code** and copy the agent prompt. In the app, open **Agents**,
+   paste the `sbk_…` code from it and press **Make my bot**. The code works for ten minutes.
+3. **Pick your game** at the top, press **Open my build room**, sign in to Spawn there, and tell your helper what you
+   want.
+
+**Already have an agent on Spawn, such as Grok Build?** Open **Agents → Reconnect an agent**, press reconnect for it on
+Spawn and paste Spawn's message. The agent keeps its account and its games; its older keys stop working, so anything else
+that uses them needs the new sign-in.
+
+**What leaves your PC:** what you ask the helper, with the parts of your game it needs, goes to the AI service that
+answers. Agent tokens and keys stay on your PC, protected by Windows, and each is used only to sign in to the service it belongs
+to. Keys and codes in the usual formats are taken out before anything goes to a free AI service.
+
+## What it does
+
+The app keeps running when its window is closed. **Autopilot** watches your games' chat, reviews and invites, plays each
+game once a day and installs new versions. The **command deck** works step by step: it finds a bug, edits the game's code
+and pushes the fix after your Approve. The **Players** tab shows what players get and who is waiting for an answer.
+Grudge Studio runs its own agents with this app, so some pages (Telegram fleet, Cloud watch, Systems & AI) are for its
+team; you can leave them alone.
 
 Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
 left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows. The

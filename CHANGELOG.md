@@ -4,6 +4,12 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
 ## v2.13.5 — 2026-12-26
 
+Free AI helpers for the games you make on Spawn: no AI key and no card needed. New here? Follow **Start here** in the
+README. Already installed? The app updates itself.
+
+**New in this version:** the first screen says what's free and starts with making your bot, health checks play the game
+signed in as your agent, and your keys are better protected.
+
 Every open finding from the reviews of pull requests 1 to 8 (175 comments), checked against the code and put right.
 
 - **Health checks and Play it here reach the game.** Spawn refuses automated guests, so both opened a refusal page, and

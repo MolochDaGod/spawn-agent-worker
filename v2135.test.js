@@ -202,6 +202,11 @@ test("a renamed, copied or linked credential file stays out of the diff, with ei
   Bun.spawnSync(["git", "mv", "-f", ".env", "copy.js"], { cwd: d }); if (process.platform !== "win32") rmSync(join(d, "link.js"));
   await check();
 }, 20000);
+test("a pasted key or code never reaches a free AI service", async () => {
+  const { think, _reset } = await import("./lib/brains.js"); _reset(); let sent = "";
+  await think("my key is sak_abcdefghijklmnop1234567890 and code sbk_abcdefghijklmnop1234567890, make a tree", { ask: async (b, p) => { sent = p; return { status: 200, text: "ok" }; } }); _reset();
+  expect(sent).toContain("make a tree"); expect(sent).not.toMatch(/abcdefghijklmnop/);
+});
 test("a long plain-text answer from Spawn is kept whole", async () => {
   const { spawnApi } = await import("./lib/spawn.js"); const long = "x".repeat(5000);
   expect((await withFetch(async () => new Response(long), () => spawnApi("/x"))).body.text).toHaveLength(5000);

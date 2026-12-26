@@ -2299,7 +2299,9 @@ const welcomeHtml = () => `<div class="m-helper">Hi! I'm ${esc(helperName())}. I
   <li>Tell me what you want, by typing below or with <b>🎤 Talk</b>.</li>
   <li>I write a message for Savi. Read it, change it if you like, then tap <b>Send to Savi</b>.</li>
   <li>When she's done, press <b>Check Savi's work</b>. I'll make sure she kept to what we agreed.</li></ol>
-  ${studio.world ? "" : "<p style='margin:8px 0 0'>First, pick your game at the top, or make one with <b>＋ New game with an agent</b>.</p>"}</div>`;
+  ${!agent ? "<p style='margin:8px 0 0'>First, make your bot: <button class='sm' data-makebot>Open Agents</button></p>" : studio.world ? "" : "<p style='margin:8px 0 0'>First, pick your game at the top, or make one with <b>＋ New game with an agent</b>.</p>"}
+  <p style='margin:8px 0 0'>I'm free to use: no AI key, no card. What you ask me goes to Grudge Studio's free AI services.</p></div>`;
+document.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-makebot]")) show("agents"); });
 const factHtml = (f) => `<div class="fact" data-fact="${esc(f.id)}"><div><span class="ftext">${esc(f.text)}</span><div class="by">${f.by === "you" ? "You wrote this" : "Your helper suggested it, and you kept it"}</div></div><div class="row" style="align-self:start;flex-wrap:nowrap"><button class="ghost sm" data-edit>Change</button><button class="ghost sm" data-rm title="Remove" aria-label="Remove">✕</button></div></div>`;
 function renderCanon() {
   const ok = (l) => (l || []).filter((f) => f.status === "approved");
