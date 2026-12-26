@@ -168,6 +168,25 @@ describe("players", () => {
   });
 });
 
+test("undo takes back a deletion after another edit in the same file", async () => {
+  const bugs = (await import("./lib/routes/bugs.js")).default({}), code = await import("./lib/code.js");
+  const id = "22222222-2222-2222-2222-222222222222", was = process.env.SPAWN_WORKER_DIR; process.env.SPAWN_WORKER_DIR = join(tmp, "u");
+  try {
+    const d = code.dirFor(id), f = join(d, "a.js"), git = (...a) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: d });
+    mkdirSync(d, { recursive: true }); const lines = Array.from({ length: 30 }, (_, i) => `line ${i} of the game's own code`); writeFileSync(f, lines.join("\n"));
+    Bun.spawnSync(["git", "init", "-q", "--bare", "-b", "main", join(tmp, "o.git")]); git("init", "-q", "-b", "main"); git("add", "."); git("commit", "-qm", "1"); git("remote", "add", "origin", join(tmp, "o.git")); git("push", "-q", "origin", "main"); git("fetch", "-q", "origin");
+    const c = (body) => ({ body, T: "t", p: { me: { handle: "@@a" } }, worldOf: () => ({ worldId: id, address: "@a/g", git: join(tmp, "o.git") }) }), fix = { path: "a.js", find: lines[5] + "\n", replace: "" };
+    expect((await bugs["/api/bugs/apply"](c({ worldId: id, fix }))).status).toBe(200); expect(await Bun.file(f).text()).not.toContain(lines[5]);
+    code.edit(d, "a.js", lines[25], "changed by the deck");
+    expect((await bugs["/api/bugs/undo"](c({ worldId: id, fix }))).status).toBe(200);
+    const t = await Bun.file(f).text(); expect(t).toContain(`${lines[4]}\n${lines[5]}\n${lines[6]}`); expect(t).toContain("changed by the deck");
+  } finally { if (was === undefined) delete process.env.SPAWN_WORKER_DIR; else process.env.SPAWN_WORKER_DIR = was; }
+}, 20000);
+test("a long plain-text answer from Spawn is kept whole", async () => {
+  const { spawnApi } = await import("./lib/spawn.js"); const long = "x".repeat(5000);
+  expect((await withFetch(async () => new Response(long), () => spawnApi("/x"))).body.text).toHaveLength(5000);
+});
+
 test("the free check clears only a whole answer in which everything matches", () => {
   const f = (verdict, what = "x") => ({ verdict, what, fact: "" }), ans = (o) => JSON.stringify({ summary: "ok", findings: [f("matches")], toSavi: [], remember: [], ...o });
   expect(allClear(parseCheck(ans({})))).toBe(true);

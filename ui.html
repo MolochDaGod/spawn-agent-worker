@@ -1336,7 +1336,7 @@ const dbgOwner = (r) => {
 };
 function dbgAdd(r, render = true) {
   const k = dbgKey(r), had = dbg.rows.get(k);
-  if (had && r.source === "spawn") return;
+  if (had && (r.source === "spawn" || (r.u || 0) < (had.u || 0))) return; // (an older answer arriving late doesn't undo a newer count)
   dbg.rows.set(k, { ...r, k, id: had ? had.id : "d" + ++dbg.ids, at: r.at || Date.now() }); // a repeat updates its row in place
   if (dbg.rows.size > 2000) { const first = dbg.rows.keys().next().value; delete bugs[dbg.rows.get(first).id]; dbg.rows.delete(first); }
   if (!had && r.level === "error") {
@@ -1433,7 +1433,8 @@ loaders.debug = async () => {
 };
 $("dbgLive").onclick = () => { dbg.live = !dbg.live; $("dbgLive").textContent = dbg.live ? "● Live" : "❚❚ Paused"; $("dbgLive").setAttribute("aria-pressed", String(dbg.live)); $("dbgLive").classList.toggle("primary", dbg.live); if (dbg.live) loaders.debug(); };
 for (const id of ["dbgPage", "dbgSpawn", "dbgLevel", "dbgFind"]) $(id).addEventListener(id === "dbgFind" ? "input" : "change", dbgRender);
-$("dbgClear").onclick = async () => { await post("/api/debug/clear", {}).catch(() => {}); dbgForget(); dbgRender(); toast("Cleared. New entries show up as they happen."); };
+$("dbgClear").onclick = async () => { const r = await post("/api/debug/clear", {}).catch(() => null), upTo = r ? r.upTo : Infinity; dbgForget((x) => x.source === "page" && (x.u || 0) > upTo); dbgRender(); // what came after the clear stays
+  toast("Cleared. New entries show up as they happen."); };
 $("dbgCopy").onclick = () => copy(dbgVisible().map((r) => `${new Date(r.at).toISOString()} [${r.source}/${r.level}] ${r.text}${dbgLoc(r) ? "  (" + dbgLoc(r) + ")" : ""}${r.repeat > 1 ? "  x" + r.repeat : ""}`).join("\n"), "The visible log");
 $("dbgPlay").onclick = async () => {
   if (!world) return toast("Pick a game first.");

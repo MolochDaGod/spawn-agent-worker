@@ -51,7 +51,7 @@ app only knew what happened while its window was open.
 
 ## Pull request reviews, 1 to 7 (v2.13.5)
 
-Augment, CodeAnt and Copilot left 138 comments on pull requests 1 to 7, about 70 separate findings, and 11 more on the
+Augment, CodeAnt and Copilot left 138 comments on pull requests 1 to 7, about 70 separate findings, and 23 more on the
 pull request that fixed them. Each was checked
 against v2.13.4 and answered on its thread. `v2135.test.js` keeps the fixes from coming back; the git ones were also run
 against a real git server, and the page and health check in a real Chrome.
