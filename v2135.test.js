@@ -180,13 +180,23 @@ test("undo takes back a deletion after another edit in the same file", async () 
     code.edit(d, "a.js", lines[25], "changed by the deck");
     expect((await bugs["/api/bugs/undo"](c({ worldId: id, fix }))).status).toBe(200);
     const t = await Bun.file(f).text(); expect(t).toContain(`${lines[4]}\n${lines[5]}\n${lines[6]}`); expect(t).toContain("changed by the deck");
+    // two look-alike blocks, the fixed one changed since: undo says no rather than put it in the other
+    const g = join(d, "b.js"), pad = "// the same forty or more characters around each one\n".repeat(4), fix2 = { path: "b.js", find: "x = 1;\n", replace: "" };
+    writeFileSync(g, `${pad}x = 1;\n${pad}--\n${pad}${pad}`); expect((await bugs["/api/bugs/apply"](c({ worldId: id, fix: fix2 }))).status).toBe(200);
+    const now = `edited\n--\n${pad}${pad}`; writeFileSync(g, now);
+    expect((await bugs["/api/bugs/undo"](c({ worldId: id, fix: fix2 }))).status).toBe(409); expect(await Bun.file(g).text()).toBe(now);
   } finally { if (was === undefined) delete process.env.SPAWN_WORKER_DIR; else process.env.SPAWN_WORKER_DIR = was; }
 }, 20000);
+test("a health check only takes Spawn's own address for the game", async () => {
+  const { gameAt } = await import("./lib/health.js");
+  expect(gameAt("https://www.spawn.co/@a/g?x=1")).toBe("@a/g"); expect(gameAt("https://notspawn.co/@a/g")).toBe(""); expect(gameAt("https://x.com/?u=https://spawn.co/@a/g")).toBe("");
+});
 test("a renamed, copied or linked credential file stays out of the diff, with either git", async () => {
   const code = await import("./lib/code.js"), d = join(tmp, "ren"), git = (...a) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: d });
   mkdirSync(d, { recursive: true }); writeFileSync(join(d, ".env"), "SESSION_SECRET=hunter2hunter2\nOTHER_VALUE=swordfish99\n"); writeFileSync(join(d, "a.js"), "let a = 1;\n");
+  mkdirSync(join(d, " first")); writeFileSync(join(d, " first", ".env"), "FIRST_VALUE=oldvalue11\n");
   git("init", "-q", "-b", "main"); git("add", "-f", "."); git("commit", "-qm", "1"); git("update-ref", "refs/remotes/origin/main", "HEAD");
-  writeFileSync(join(d, "a.js"), "let a = 2;\n"); writeFileSync(join(d, "copy.js"), await Bun.file(join(d, ".env")).text()); if (process.platform !== "win32") symlinkSync(".env", join(d, "link.js"));
+  writeFileSync(join(d, "a.js"), "let a = 2;\n"); writeFileSync(join(d, " first", ".env"), "FIRST_VALUE=swordfish22\n"); writeFileSync(join(d, "copy.js"), await Bun.file(join(d, ".env")).text()); if (process.platform !== "win32") symlinkSync(".env", join(d, "link.js"));
   const check = async () => { for (const f of [code.diff, code.bi.diff]) { const t = await f(d); expect(t).toContain("let a = 2"); expect(t).not.toContain("hunter2"); expect(t).not.toContain("swordfish"); } };
   await check();
   Bun.spawnSync(["git", "mv", "-f", ".env", "copy.js"], { cwd: d }); if (process.platform !== "win32") rmSync(join(d, "link.js"));

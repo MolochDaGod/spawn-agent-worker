@@ -1324,7 +1324,7 @@ $("plFirst").onclick = async () => {
 };
 
 // ---------- live debugging ----------
-const dbg = { rows: new Map(), live: true, since: 0, timer: null, ids: 0 };
+const dbg = { rows: new Map(), live: true, since: 0, timer: null, ids: 0, clearedTo: 0 };
 const pageGame = (u) => (String(u || "").match(/^https:\/\/(?:www\.)?spawn\.co\/(@[\w.-]+\/[\w.-]+?)(?:@dev)?(?:[/?#]|$)/) || [])[1] || "";
 const sameGame = (a, b) => String(a || "").replace(/^\/+/, "").replace(/@dev$/, "").toLowerCase() === String(b || "").replace(/^\/+/, "").replace(/@dev$/, "").toLowerCase();
 const dbgKey = (r) => r.source === "spawn" ? ["s", r.world && r.world.worldId, r.at || "-", r.level, r.url, r.line, r.col, r.text].join("|") : `p|${r.n}`;
@@ -1335,6 +1335,7 @@ const dbgOwner = (r) => {
   return worlds.find((w) => sameGame(w.address, a)) || { worldId: "", address: a };
 };
 function dbgAdd(r, render = true) {
+  if (r.source === "page" && r.u && r.u <= dbg.clearedTo) return; // from before Clear, arriving late
   const k = dbgKey(r), had = dbg.rows.get(k);
   if (had && (r.source === "spawn" || (r.u || 0) < (had.u || 0))) return; // (an older answer arriving late doesn't undo a newer count)
   dbg.rows.set(k, { ...r, k, id: had ? had.id : "d" + ++dbg.ids, at: r.at || Date.now() }); // a repeat updates its row in place
@@ -1433,7 +1434,7 @@ loaders.debug = async () => {
 };
 $("dbgLive").onclick = () => { dbg.live = !dbg.live; $("dbgLive").textContent = dbg.live ? "● Live" : "❚❚ Paused"; $("dbgLive").setAttribute("aria-pressed", String(dbg.live)); $("dbgLive").classList.toggle("primary", dbg.live); if (dbg.live) loaders.debug(); };
 for (const id of ["dbgPage", "dbgSpawn", "dbgLevel", "dbgFind"]) $(id).addEventListener(id === "dbgFind" ? "input" : "change", dbgRender);
-$("dbgClear").onclick = async () => { const r = await post("/api/debug/clear", {}).catch(() => null), upTo = r ? r.upTo : Infinity; dbgForget((x) => x.source === "page" && (x.u || 0) > upTo); dbgRender(); // what came after the clear stays
+$("dbgClear").onclick = async () => { const r = await post("/api/debug/clear", {}).catch(() => null), upTo = r ? r.upTo : Infinity; if (r) dbg.clearedTo = r.upTo; dbgForget((x) => x.source === "page" && (x.u || 0) > upTo); dbgRender(); // what came after the clear stays
   toast("Cleared. New entries show up as they happen."); };
 $("dbgCopy").onclick = () => copy(dbgVisible().map((r) => `${new Date(r.at).toISOString()} [${r.source}/${r.level}] ${r.text}${dbgLoc(r) ? "  (" + dbgLoc(r) + ")" : ""}${r.repeat > 1 ? "  x" + r.repeat : ""}`).join("\n"), "The visible log");
 $("dbgPlay").onclick = async () => {
@@ -1985,7 +1986,7 @@ function syncWatch() { const want = current() === "browser" || current() === "st
 function connectWs() {
   ws = new WebSocket(`ws://${location.host}/ws?k=${encodeURIComponent(KEY)}`);
   // what the page logged while the connection was down is fetched before a new row moves the mark past it
-  ws.onopen = () => { wsUp = true; watching = false; syncWatch(); if (dbg.live) dbgCatchUp().then(() => dbgRender()).catch(() => {}); };
+  ws.onopen = () => { wsUp = true; dbg.clearedTo = 0; /* a restarted app counts from 1 again */ watching = false; syncWatch(); if (dbg.live) dbgCatchUp().then(() => dbgRender()).catch(() => {}); };
   ws.onclose = () => { wsUp = false; setTimeout(connectWs, 2000); };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
