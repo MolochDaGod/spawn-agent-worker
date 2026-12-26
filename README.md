@@ -63,7 +63,7 @@ which picks the tools. A step that's public or makes an account still waits for 
 
 ## Active games
 
-26 studio games are live on Spawn, and our agents work on two more by other makers. Read from Spawn's public pages on
+27 studio games are live on Spawn (accounts @racalvin, @survival and @molochdadev), and our agents work on two more by other makers. Read from Spawn's public pages on
 2026-12-26; the app's **Overview → Games & accounts** has today's numbers. *Waiting* counts player reviews that no maker
 or builder has answered (Game → Players answers them; replies post only with your click).
 
@@ -78,6 +78,7 @@ or builder has answered (Game → Players answers them; replies post only with y
 | [SPAWN SKATE](https://www.spawn.co/@survival/spawn-skate) | `@survival/spawn-skate` | Drop into Lot One on your board: flips, grabs and grinds through six Street League levels. | 65 | 3 / 2 | 0 |
 | [Grudges](https://www.spawn.co/@survival/grudges) | `@survival/grudges` | Bind a grudge. Build a camp on poisoned Earth, recruit survivors, and hold against the Hollow Lords. | 61 | 5 / 3 | 3 |
 | [I AM MMO](https://www.spawn.co/@survival/i-am-mmo) | `@survival/i-am-mmo` | A realm that lives without you. Factions feud, seasons turn, and every grudge is remembered. | 61 | 9 / 0 | 2 |
+| [New Game](https://www.spawn.co/@molochdadev/game-2) | `@molochdadev/game-2` | Fall to a scarred world as a Gould Soul, forge up to four Warlords from six races, and march them against the Ash host. Still has Spawn's default name. | 33 | 7 / 2 | 1 |
 | [Grudge Lock](https://www.spawn.co/@survival/grudge-lock) | `@survival/grudge-lock` | Hold a dead dusk town against raider crews. 30 guns, 30 attachments, lean, peek, slide. | 30 | 6 / 0 | 4 |
 | [Grudge Warlords: Bonefield](https://www.spawn.co/@racalvin/grudge-warlords-bonefield) | `@racalvin/grudge-warlords-bonefield` | Top-down ARPG: pick a race and class, clear the skeleton camps, break the Sand Tyrant, sail to Sunreach. | 27 | 13 / 0 | 6 |
 | [Smash Game: Bellfall](https://www.spawn.co/@racalvin/smash-game-bellfall) | `@racalvin/smash-game-bellfall` | Three stocks. Four courts. Knock your rivals over the edge or into the great bell. | 23 | 2 / 0 | 0 |

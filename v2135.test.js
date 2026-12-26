@@ -182,6 +182,16 @@ test("undo takes back a deletion after another edit in the same file", async () 
     const t = await Bun.file(f).text(); expect(t).toContain(`${lines[4]}\n${lines[5]}\n${lines[6]}`); expect(t).toContain("changed by the deck");
   } finally { if (was === undefined) delete process.env.SPAWN_WORKER_DIR; else process.env.SPAWN_WORKER_DIR = was; }
 }, 20000);
+test("a renamed, copied or linked credential file stays out of the diff, with either git", async () => {
+  const code = await import("./lib/code.js"), d = join(tmp, "ren"), git = (...a) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: d });
+  mkdirSync(d, { recursive: true }); writeFileSync(join(d, ".env"), "SESSION_SECRET=hunter2hunter2\nOTHER_VALUE=swordfish99\n"); writeFileSync(join(d, "a.js"), "let a = 1;\n");
+  git("init", "-q", "-b", "main"); git("add", "-f", "."); git("commit", "-qm", "1"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+  writeFileSync(join(d, "a.js"), "let a = 2;\n"); writeFileSync(join(d, "copy.js"), await Bun.file(join(d, ".env")).text()); if (process.platform !== "win32") symlinkSync(".env", join(d, "link.js"));
+  const check = async () => { for (const f of [code.diff, code.bi.diff]) { const t = await f(d); expect(t).toContain("let a = 2"); expect(t).not.toContain("hunter2"); expect(t).not.toContain("swordfish"); } };
+  await check();
+  Bun.spawnSync(["git", "mv", "-f", ".env", "copy.js"], { cwd: d }); if (process.platform !== "win32") rmSync(join(d, "link.js"));
+  await check();
+}, 20000);
 test("a long plain-text answer from Spawn is kept whole", async () => {
   const { spawnApi } = await import("./lib/spawn.js"); const long = "x".repeat(5000);
   expect((await withFetch(async () => new Response(long), () => spawnApi("/x"))).body.text).toHaveLength(5000);
