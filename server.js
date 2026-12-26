@@ -93,14 +93,17 @@ if (import.meta.main) {
     onDrop: (lines, e) => activity("alert-dropped", `${lines.length} alert lines not sent to Telegram: ${e.message}`),
   });
 
+  let running = 0;  // plays, health checks and pushes under way
   let lastSeen = 0; // when a window last said it is open
   const svc = {
     browser, broadcast, clients, version: VERSION, mode: MODE, startedAt, autopilot: null,
     lastSeen: () => lastSeen,
     // the app is in use: a deck task or a play test runs, or a window was open in the last 10 minutes
-    busy: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing() || Date.now() - lastSeen < 10 * 60_000,
+    busy: () => svc.working() || Date.now() - lastSeen < 10 * 60_000,
     // something is running right now (a deck task or a play test): an update waits for it, window open or not
-    working: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing(),
+    working: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing() || running > 0,
+    // a play, a health check or a live push started from the page counts as running until it settles
+    track: async (work) => { running++; try { return await work(); } finally { running--; } },
     // after an update: a window again if one is open now, else the service alone
     relaunchArgs: () => (Date.now() - lastSeen < 30_000 ? [] : ["--background"]),
     selfFetch: async (method, path, b, handle) => {
@@ -152,6 +155,8 @@ if (import.meta.main) {
       if (url.pathname === "/api/ping") { if (!url.searchParams.has("probe")) lastSeen = Date.now(); return json({ ok: true, version: VERSION }); }
       const h = ROUTES.get(url.pathname);
       if (!h) return json({ error: "unknown" }, 404);
+      // an answer can take minutes (a check that tries one AI after another, a play): the idle limit doesn't cut it off
+      try { srv && srv.timeout(req, 0); } catch {}
       const q = url.searchParams;
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
       const p = state.profiles.get(req.headers.get("x-agent")) || state.profiles.get(defaultHandle());

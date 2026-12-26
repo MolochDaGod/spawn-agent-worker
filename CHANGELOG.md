@@ -2,6 +2,36 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.13.5 — 2026-12-26
+
+Every open finding from the reviews of pull requests 1 to 7 (138 comments), checked against the code and put right.
+
+- **Health checks and Play it here reach the game.** Spawn refuses automated guests, so both opened a refusal page, and
+  the health check then blamed the game ("never drew"). They now sign in as your agent through Spawn's one-use link, as
+  the daily play tests do. Without an agent they say Spawn refused the visit.
+- **The terminal's approval can't be slipped past.** Expressions in parentheses, quoted or upper-case flags, bundled
+  `git branch` options and wildcards now ask. `.secrets`, `.e*`, `gh.exe auth token`, `--show-token`, listing `Env:` and
+  every spelling of `-EncodedCommand` never run. Commands don't inherit this PC's secrets.
+- **Secrets**: names like `GRUDGE_AGENT_CHAT_SECRET` and `MY_API_KEY` are caught, half a private key is caught, and the
+  deck's prompt, transcript and page addresses are cleaned too. The code tools don't open credential files.
+- **A game's code**: on Windows, `.GIT` and other drives no longer get past the folder check. A push that failed is sent
+  by the next push instead of "nothing to push", and Undo really drops it. The built-in git brings in others' work when
+  main has moved. Undo on one error leaves the other fixes.
+- **Nothing acts on the wrong game.** Errors, reports, themes and drafts belong to the game they came from; switching
+  games clears or re-aims them. A link opens exactly the game it names.
+- **A reconnected agent's new key is saved before anything else can fail**, and the deck can reconnect or create an agent
+  when none is loaded.
+- **Players**: every page of reviews is read; a call Spawn refused is an error, not "every review answered"; errors only
+  the maker hit don't count; a play that didn't run is never "clean"; edited replies survive posting another.
+- **Debug**: errors from workers, repeat counts after a pause, rows missed while disconnected, an empty filter result, and
+  a screen-reader friendly list. A play test's browser puts no script of ours into the game.
+- **The smart browser**: Stop right after a crash stays stopped, a crashed tab is reloaded only while it's in view, and a
+  recovery isn't counted as another crash. The health check counts frames the game really draws.
+- **Free checker**: one conflict anywhere in its answer, or a malformed answer, no longer reads as all clear; an
+  `ant auth login` sign-in counts for the paid one.
+- **Updates** wait for plays, health checks and pushes started from the page, and warn again if a task began meanwhile.
+- **README**: the active games, a playtesting guide, and the rules above.
+
 ## v2.13.4 — 2026-12-25
 
 Corrections from a review of v2.13.1 to v2.13.3.

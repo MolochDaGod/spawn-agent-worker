@@ -14,8 +14,8 @@ who is waiting for an answer.
 Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
 left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows. The
 Game menu lists the games the agent builds (by name, with their address), then **Watching**: any game on Spawn added by
-its link (a friend's game, one waiting on an invite). Picking a watched game plays it as a guest in the smart browser,
-so its console and errors stream on Debug. The menu also has **＋ Watch a game by link…** and **＋ New game with an
+its link (a friend's game, one waiting on an invite). Picking a watched game plays its public page in the smart browser,
+signed in as your agent, so its console and errors stream on Debug. The menu also has **＋ Watch a game by link…** and **＋ New game with an
 agent…**.
 
 | Place | Tab | What it does |
@@ -27,7 +27,7 @@ agent…**.
 | | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
 | | Reviews | Plays, likes, reviews, love / needs-work; every review with its picture and replies; reply as the agent. |
-| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** opens it as a guest player), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. WebGPU errors and lost devices show as `[webgpu]` rows with their own count. **Health check** plays the game as a player and lists each problem with its fix (time to first picture, missing files, errors, WebGPU, crashes, frame rate, stalls, memory) next to a picture of the game. Games drawn in a frame of another site (Spawn's own game frame) stream here too. On a Spawn 7 game, which has no script log, the Spawn rows are its build's error report. Crashes of the page or the browser show here, and the browser restarts by itself. While an agent stands in a build room in the smart browser, the health check and Play it here wait: they'd pull it out of the room. Tokens and keys in any row show as REDACTED. The tab counts new errors while you're elsewhere. |
+| | Debug | **Live debugging**: the page's console output, uncaught errors (with file and line), failed requests and 4xx/5xx answers stream in as they happen while the game plays in the smart browser (**Play it here** plays its public page, signed in as your agent), next to the game's script log on Spawn (every 4 s). Filter by source, level or text; a line that repeats folds into ×N; **Copy** the visible log; **Explain & fix** on any error. WebGPU errors and lost devices show as `[webgpu]` rows with their own count. **Health check** plays the game as a player and lists each problem with its fix (time to first picture, missing files, errors, WebGPU, crashes, frame rate, stalls, memory) next to a picture of the game. Games drawn in a frame of another site (Spawn's own game frame) stream here too. On a Spawn 7 game, which has no script log, the Spawn rows are its build's error report. Crashes of the page or the browser show here, and the browser restarts by itself. While an agent stands in a build room in the smart browser, the health check and Play it here wait: they'd pull it out of the room. Tokens and keys in any row show as REDACTED. The tab counts new errors while you're elsewhere. |
 | | Errors | Code that threw on players' and makers' devices, devices and load times, Spawn's full report. **Explain & fix** on each error: the file and line with the code around it, what's wrong in plain words, an exact fix checked to apply (**Apply on this PC**, **Push live…**, **Undo**), advice for the game's builder with a message to paste to Savi, and a play-test guard you can save. |
 | | Play tests | Run a play script (alone, or seated in the build room), each check, log line, returned value and picture; save scripts per game and run them again; post a picture as a moment. **Play as a player** opens any public game in a hidden browser, signed in as the agent, and reports its load time, pictures and errors. |
 | | Files & mods | Send a file from the Grudge CDN (assets.grudge-studio.com) or this PC into the game's Spawn store, with a preview and the `files.bytes("cdn/…")` line to paste; the game's mods (versions, updates, unpublished workshop mods) and your account's mods; everything sent, where. |
@@ -51,8 +51,8 @@ which picks the tools. A step that's public or makes an account still waits for 
 |---|---|
 | `join grudge lords` / `join grudge lords as a player` | the agent goes into the game's build room / players' room |
 | `open grudge lords` | the app switches to that game |
-| `join project varkath` (a game the agent doesn't build) | it's played as a guest if you watch it; otherwise the deck says how the owner invites the agent |
-| `watch spawn.co/@friend/game` | the game joins the Game menu under Watching, opens as a guest, and Debug streams it |
+| `join project varkath` (a game the agent doesn't build) | it's played as a player if you watch it; otherwise the deck says how the owner invites the agent |
+| `watch spawn.co/@friend/game` | the game joins the Game menu under Watching, opens as a player, and Debug streams it |
 | `make a new game` | the new-game wizard opens |
 | `create an agent called scout sbk_…` | a new Spawn agent from the agent prompt you copied on Spawn; its key goes to the vault |
 | `reconnect` + Spawn's reconnect message | an agent that lost its key gets a new one in the vault |
@@ -60,6 +60,56 @@ which picks the tools. A step that's public or makes an account still waits for 
 | `health check varkath`, `is grudge lords ok?` | plays it as a player: time to first picture, missing files, errors, WebGPU errors, crashes, frame rate, stalls and memory, each problem with its fix |
 | `playtest grudge lords`, `check the gpu`, `use the gpu again`, `install blender`, `any invites?`, `open debug` | the matching tool |
 | `help` | these examples |
+
+## Active games
+
+26 studio games are live on Spawn, and our agents work on two more by other makers. Read from Spawn's public pages on
+2026-12-26; the app's **Overview → Games & accounts** has today's numbers. *Waiting* counts player reviews that no maker
+or builder has answered (Game → Players answers them; replies post only with your click).
+
+| Game | Address | What it is | Plays | Love / needs work | Waiting |
+|---|---|---|---:|---:|---:|
+| [Grudge Lords](https://www.spawn.co/@racalvin/grudge-lords) | `@racalvin/grudge-lords` | Break your chains, survive the wreck and pull your first ally from the surf. Build a camp together on Heroes Island. Command your crew, fish the reefs and sail for your own island in Genesis. | 286 | 2 / 1 | 0 |
+| [Reality Ink](https://www.spawn.co/@racalvin/reality-ink) | `@racalvin/reality-ink` | Storm-ring platform fighting: triple jumps, ki blasts, force breaks and three boss waves. | 214 | 17 / 1 | 2 |
+| [Nexus Nemesis: Season 1](https://www.spawn.co/@survival/nexus-nemesis-season-1) | `@survival/nexus-nemesis-season-1` | The Nexus Nemesis TCG brought to life: 102 canon cards, a gold-mosaic duel arena, booster shop, deck forge and an eight-foe PvE ladder. | 149 | 18 / 2 | 7 |
+| [Grudge Links](https://www.spawn.co/@survival/grudge-links) | `@survival/grudge-links` | Golf where your 8 Grudge stats swing the club: match play, skins, a new course every round. | 139 | 17 / 0 | 5 |
+| [Grudge Warlords](https://www.spawn.co/@racalvin/grudge-warlords) | `@racalvin/grudge-warlords` | Village-building and defense RTS with third-person combat, trained crews, and island adventures across the River of Life. | 94 | 13 / 7 | 0 |
+| [Spawn Poker](https://www.spawn.co/@survival/spawn-poker) | `@survival/spawn-poker` | Spawn 7 players still come to 6. Racalvin's casino: poker, slots, roulette and blackjack, in and out through any Grudge door. | 81 | 8 / 1 | 2 |
+| [SPAWN SKATE](https://www.spawn.co/@survival/spawn-skate) | `@survival/spawn-skate` | Drop into Lot One on your board: flips, grabs and grinds through six Street League levels. | 65 | 3 / 2 | 0 |
+| [Grudges](https://www.spawn.co/@survival/grudges) | `@survival/grudges` | Bind a grudge. Build a camp on poisoned Earth, recruit survivors, and hold against the Hollow Lords. | 61 | 5 / 3 | 3 |
+| [I AM MMO](https://www.spawn.co/@survival/i-am-mmo) | `@survival/i-am-mmo` | A realm that lives without you. Factions feud, seasons turn, and every grudge is remembered. | 61 | 9 / 0 | 2 |
+| [Grudge Lock](https://www.spawn.co/@survival/grudge-lock) | `@survival/grudge-lock` | Hold a dead dusk town against raider crews. 30 guns, 30 attachments, lean, peek, slide. | 30 | 6 / 0 | 4 |
+| [Grudge Warlords: Bonefield](https://www.spawn.co/@racalvin/grudge-warlords-bonefield) | `@racalvin/grudge-warlords-bonefield` | Top-down ARPG: pick a race and class, clear the skeleton camps, break the Sand Tyrant, sail to Sunreach. | 27 | 13 / 0 | 6 |
+| [Smash Game: Bellfall](https://www.spawn.co/@racalvin/smash-game-bellfall) | `@racalvin/smash-game-bellfall` | Three stocks. Four courts. Knock your rivals over the edge or into the great bell. | 23 | 2 / 0 | 0 |
+| [Pirate King: Cloud Tide](https://www.spawn.co/@survival/pirate-king-cloud-tide) | `@survival/pirate-king-cloud-tide` | Become the Pirate King, call the cloud tide, and fell the leviathan with your dragon crew. | 21 | 4 / 0 | 3 |
+| [Nexus Nemesis: Season 1](https://www.spawn.co/@survival/nexus-nemesis-season-1-2) | `@survival/nexus-nemesis-season-1-2` | Build your twenty-card deck, beat the Challenge Gate's champions and open the Secret Vault. | 19 | 3 / 0 | 3 |
+| [Betta Warlords: Abyssia](https://www.spawn.co/@racalvin/betta-warlords-abyssia) | `@racalvin/betta-warlords-abyssia` | Swim your betta through the drowned kingdom, build your warlord, and face the maddened Gorgon Sirens with friends. | 18 | 2 / 2 | 1 |
+| [Grudge Boarders](https://www.spawn.co/@racalvin/grudge-boarders) | `@racalvin/grudge-boarders` | Ten peaks. Ten bosses. Can you steal gold in 2,000 meters? | 13 | 3 / 0 | 0 |
+| [Sablebright](https://www.spawn.co/@racalvin/sablebright) | `@racalvin/sablebright` | Make yourself once. Spare who you can. The party is everyone you didn't hurt. | 13 | 1 / 2 | 3 |
+| [Armada](https://www.spawn.co/@racalvin/armada) | `@racalvin/armada` | Ferrum Prime is dying. Wake, pick your pilot, climb into your mech and get it aboard the Ark before the core goes. | 11 | 3 / 1 | 1 |
+| [Grudge Game Box - GGB](https://www.spawn.co/@survival/grudge-game-box-ggb) | `@survival/grudge-game-box-ggb` | The Grudge Game Box: a war room, a game store with a parking lot to drive, and every Grudge mode inside: RTS Skirmish, Tower Wars, Field Battle, Lanes, Arena, Board and more. | 11 | 0 / 2 | 0 |
+| [Spawn: A Tribute](https://www.spawn.co/@survival/spawn-a-tribute) | `@survival/spawn-a-tribute` | A Sunday strip you walk into. | 9 | 1 / 0 | 1 |
+| [BUDB SOLVER](https://www.spawn.co/@racalvin/budb-solver) | `@racalvin/budb-solver` | Play a free PLO river. See what your decision costs in big blinds, then solve your own Omaha or hold’em spots. Three free solves daily. | 8 | 2 / 0 | 1 |
+| [THC da Streetz](https://www.spawn.co/@racalvin/thc-da-streetz) | `@racalvin/thc-da-streetz` | Pick your crew, grow and hustle, race and fight for every corner of HomeTown's four islands with your friends. | 7 | 1 / 0 | 0 |
+| [HELIX: The Infusion](https://www.spawn.co/@survival/helix-the-infusion) | `@survival/helix-the-infusion` | Four animal test subjects. One nightmare hunting them through a stormbound jungle lab. | 7 | 1 / 0 | 1 |
+| [Mass Producer](https://www.spawn.co/@racalvin/mass-producer) | `@racalvin/mass-producer` | Tap ore, build drills and smelters, ride the belts from ore to quantum cores and grow a neon factory to $10 billion. | 6 | 1 / 0 | 1 |
+| [Terrain Grudges](https://www.spawn.co/@racalvin/terrain-grudges) | `@racalvin/terrain-grudges` | A Spawn 7 world of kilometers of ground, in six biomes. | 6 | 1 / 1 | 1 |
+| [Grudge Rush](https://www.spawn.co/@survival/grudge-rush) | `@survival/grudge-rush` | Take one to three of your heroes through 24 campaign battles. | 3 | 0 / 0 | 0 |
+
+By other makers:
+
+| Game | Address | What it is | Plays | Love / needs work | Waiting |
+|---|---|---|---:|---:|---:|
+| [Turf Wars](https://www.spawn.co/@thebigfoot/turf-wars) | `@thebigfoot/turf-wars` | Five crews fight for a neon city. Early access. | 140 | 12 / 1 | 6 |
+| [Project Varkath](https://www.spawn.co/@delirious/project-varkath) | `@delirious/project-varkath` | Survive Kharvoss. Hire a crew, keep them alive, and choose who gets the water. | 0 | 0 / 0 | 0 |
+
+Not listed: `@racalvin/game-18` and `@survival/game-17` are dens, and `@survival/pirate-7` isn't on the public profile.
+`@survival/grudge-warlords-open-water` is gone from Spawn. A game's page answers HTTP 200 even when the game is gone, so
+check an address with Spawn's lookup, which says `"type":"found"`:
+
+```bash
+curl "https://www.spawn.co/api/resolve-adventure?address=@delirious/project-varkath"
+```
 
 ## Install
 
@@ -97,7 +147,7 @@ its SHA-256 against the release's sums, closes, and opens again on the new versi
 (Autopilot, on by default), every installed copy does that by itself within about an hour of a release:
 
 - it checks GitHub every hour;
-- a running deck task or play test finishes first, for up to an hour after the release came out; past that it counts
+- a running deck task, play test, health check or live push finishes first, for up to an hour after the release came out; past that it counts
   as stuck and the update goes ahead;
 - with no window open, it installs at once and comes back in the background;
 - with the window open, it installs once the release has waited 30 minutes, or at once when the release notes say
@@ -134,15 +184,15 @@ without touching `~/.spawn/worker`.
 
 1. Set the new version in `package.json` and add a `## vX.Y.Z` section to `CHANGELOG.md` (it becomes the release notes).
    Put `[urgent]` in that section for a fix that shouldn't wait the 30 minutes for open windows.
+2. Commit and push to `main`: the **build** workflow runs the tests, builds the exe and starts it once.
+3. Tag and push the tag: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. The workflow checks the tag matches
+   `package.json`, then publishes the release with `SpawnAgentWorker.exe`, `install.ps1`, `README.md` and
+   `SHA256SUMS.txt`. Every installed copy offers the update from then on.
 
 The app's icons come from `assets/logo-source.png`: `python3 scripts/make-icons.py` (Pillow) rebuilds `assets/icon.ico`
 (the tight helmet crop at 16-48 px, the full badge at 64-256 px), `assets/logo.png` and the sizes the page embeds.
 `bun run build` puts the icon in the exe, which Bun can only do when it compiles on Windows (CI does); on another
 system, drop `--windows-icon` to build without it.
-2. Commit and push to `main`: the **build** workflow runs the tests, builds the exe and starts it once.
-3. Tag and push the tag: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. The workflow checks the tag matches
-   `package.json`, then publishes the release with `SpawnAgentWorker.exe`, `install.ps1`, `README.md` and
-   `SHA256SUMS.txt`. Every installed copy offers the update from then on.
 
 ## Accounts, keys and where they live
 
@@ -227,6 +277,27 @@ quiet for 20 minutes, Grudge Ops says so, and again when it's back.
 - The Autopilot page's **Cloud watch** shows what Grudge Ops sees: hosts down, Workers failing, open incidents, and
   when it last heard from this PC. Players see only the public status page, `https://ops.grudge-studio.com/`.
 
+## Playtesting
+
+Five ways to test a game, from quickest to deepest:
+
+| Test | Where | What you learn | Works on |
+|---|---|---|---|
+| **Health check** | Debug, a watched game's **Health**, or "health check varkath" | does it load and draw, how fast, missing files, errors, WebGPU, frame rate, memory; each problem with its fix | any public game |
+| **Play as a player** | Game → Play tests | load time, pictures at 5, 20 and 40 s, every error the game reports | any public game |
+| **Daily play tests** | Autopilot, from 04:00 | the same for every game, once a day, told on Telegram | every studio game |
+| **First minute** | Game → Players | a new player's first minute on a desk and a phone, with checks | games the agent builds, where Spawn offers scripted play |
+| **Your own script** | Game → Play tests | your checks, logs and pictures, saved to run again | the same |
+
+- **Every visit signs in as an agent.** Spawn turns away automated guests ("this browser was opened by an automated tool,
+  so it can't visit a creator's world as a guest"). Pick an agent first; the app uses Spawn's own one-use login link.
+- **A test that didn't run is never a pass.** A refused visit reads *Spawn refused the visit*, and a play Spawn doesn't
+  offer reads *not played*, with what Spawn said.
+- **Public pages only.** An agent standing in a build room is never pulled out by a test.
+
+Last tried on 2026-12-26: Project Varkath's page answers, and an automated guest is refused at `/api/session/grant`
+(403), so its load time and frame rate still need a check signed in as an agent.
+
 ## Play tests as a player
 
 A hidden, muted browser of its own (a temporary profile, deleted afterwards) opens a game's public page, takes
@@ -270,9 +341,9 @@ Links in the app (games, reviews, GitHub) open in your default browser, signed i
   - A **free pass** sends the same check, text only (Savi's chat and the script log, no screenshot), to the GRUDA router's
     `cheap` tier, then to Ollama on this PC. If its answer parses, every finding matches and it has nothing for Savi, that
     is the check, at no cost.
-  - Otherwise, when there is an Anthropic key, **Grudge's checker** runs on Anthropic's API: model `claude-sonnet-5-5`
+  - Otherwise **Grudge's checker** runs on Anthropic's API: model `claude-sonnet-5-5`
     ($2 per million input tokens, $10 per million output), effort high, structured output, refusal fallbacks on, through
-    the official `@anthropic-ai/sdk`. With no key, the free pass's answer is shown as it is.
+    the official `@anthropic-ai/sdk`. With no key and no sign-in, the free pass's answer is shown, with a note saying why.
   - **Deep check** skips the free pass and runs `claude-opus-5-5` ($4 / $20 per million) with the screenshot.
   - The paid checker needs your Anthropic credentials: a vault key named `ANTHROPIC_API_KEY` (Agents → Keys & fleet),
     else the `ANTHROPIC_API_KEY` variable, else an `ant auth login` sign-in on this PC. It sends Savi's chat text, one
@@ -293,7 +364,8 @@ up to 30 steps. The free GRUDA router (`tier: balanced`) drops system messages, 
 
 **Which AI.** **Auto** (the default) asks GRUDA router, Forge, Legion, Hermes, then Ollama on this PC:
 
-- it skips a service with no key, or one that failed in the last 5 minutes (and retries it after that);
+- it skips a service with no key, or one that failed in the last 5 minutes (unless you picked it by name, or no other is
+  left);
 - it moves to the next service on any failure, and on an answer that isn't a step;
 - the service that answered last goes first next time.
 
@@ -302,7 +374,12 @@ then the rest.
 
 **It doesn't go round in circles.** A step with the same tool and arguments as an earlier one, with nothing changed in
 between, isn't run again: the AI is shown the earlier result. After three such repeats, or four failed steps in a
-row, the task stops and says what blocked it.
+row (a command that exits with an error counts), the task stops and says what blocked it.
+
+**Secrets stay out of the prompt.** What you type, each step's arguments, the browser's address and every result are
+cleaned before they go to an AI or show in the transcript. A one-time code (`sbk_…`) in a task reads `<code 1>` to the
+AI, and the app puts the real one back when the tool runs. With no agent yet, the deck still takes the requests that
+get you one: create an agent, or reconnect a lost one.
 
 | Runs on its own | Waits for your Approve | Never the AI's |
 |---|---|---|
@@ -318,11 +395,14 @@ build the game is an editor there. The deck keeps a clone of each game it works 
 3. It changes the clone: `code_edit` replaces one exact piece of text, which must be in the file exactly once;
    `code_write` writes a whole file.
 4. `code_diff` shows every change.
-5. `code_push` commits and pushes after your Approve: live for players at once. If someone pushed meanwhile, it
-   rebases and tries once more.
+5. `code_push` commits and pushes after your Approve: live for players at once. If someone pushed meanwhile, it brings
+   their work in and tries once more; if the two changes clash, it says so. A push that fails keeps its commit, and the
+   next `code_push` sends it.
 
 Nothing reaches players before `code_push`, and `code_reset` drops every unpushed change. What the code tools read comes
-back as written (only real key and token formats are hidden), so an edit can always find the line it read. The agent's token goes to git
+back as written (only real key and token formats are hidden), so an edit can always find the line it read. They never
+open `.git`, a link that leads out of the clone, or a file that holds credentials (`.env`, `credentials.json`, keys).
+**Undo** on an error takes back that one fix and leaves the others. The agent's token goes to git
 as a header on each call, never into the remote URL, `.git/config` or a log.
 
 **Git is built in.** With git installed the app uses it (faster on big games). Without it, a built-in git
@@ -332,7 +412,7 @@ which one is in use.
 ## Live debugging
 
 The smart browser listens to the page in its active tab over the DevTools protocol, and to every frame of another site
-inside it (Spawn draws each game in such a frame), and keeps the last 1,000 entries:
+inside it (Spawn draws each game in such a frame), and to workers, and keeps the last 1,000 entries:
 
 | From | What | Level |
 |---|---|---|
@@ -343,7 +423,7 @@ inside it (Spawn draws each game in such a frame), and keeps the last 1,000 entr
 | `Log.entryAdded` | the browser's own warnings (deprecations, violations) | its own |
 
 Each entry goes to the window the moment it happens (over the app's WebSocket), so the Debug tab is live while you
-play on the Browser page or the deck plays a test. The same line again within a minute adds to a count instead of
+play on the Browser page or the deck plays a test. The same line from the same place again within a minute adds to a count instead of
 a new row. The browser's own favicon request and its duplicate "Failed to load resource" lines are left out.
 
 - **Frames of another site** are followed with `Target.setAutoAttach`. Each new frame starts paused until listening is
@@ -351,12 +431,16 @@ a new row. The browser's own favicon request and its duplicate "Failed to load r
   errors it throws as it starts are caught. Frames inside frames are followed the same way.
 - **WebGPU**: every page and frame reports validation errors the game doesn't catch, lost devices and a missing adapter
   as `[webgpu]` rows.
+- **An error belongs to the game it came from.** Explain & fix, Apply and Push go to that game, even when another is
+  picked by then. For a game your agent doesn't build it explains without the code, and offers no Apply.
 - **Secrets** never show: tokens, keys, codes and secret-named values in any row read REDACTED.
 - **Crashes**: a page that crashes is noted and reloaded (once a minute at most); a browser that closes unexpectedly
   starts again on the same page, and two crashes in three minutes switch it to software graphics until you turn the GPU
   back on (Systems & AI, or the deck's `gpu_on`).
 - **Health check** (Debug, or the deck's `game_health`): plays the game as a player and reads Spawn's own first-draw
-  mark (`__core.edges.drew`) in the game frame, then samples its frame rate, worst frame, long stalls and memory there.
+  mark (`__core.edges.drew`) in the game frame (for other games: a big canvas that has really been drawn to), then
+  samples the frames it draws, the worst frame, long stalls and memory there. It signs in as your agent, because Spawn
+  refuses automated guests; with no agent it says **Spawn refused the visit** instead of blaming the game.
   Missing files are the game's own: Spawn's sign-in, session and site calls aren't counted.
 
 The game's server side comes from Spawn's `agent/logs`, polled every 4 s while the tab is open and live. Spawn 7 games
@@ -372,13 +456,16 @@ The deck runs commands in PowerShell 7, or Windows PowerShell when 7 isn't insta
 - no profile, no prompts, a time limit, and output cut to its last 3,500 characters;
 - commands that only look (`git status`, `gh pr list`, `winget list`, `Get-ChildItem`…, and pipelines made only of
   them) run on their own. A command that starts like a look but could change something asks: writing to a file (`>`),
-  script blocks and subexpressions (`{ }`, `$( )`, backticks), `&`, more than one line, `git branch -D`,
-  `git remote add`, `--output`, `-OutVariable`;
+  script blocks and expressions (`{ }`, `( )`, backticks), `&`, more than one line, any `git branch` that isn't a
+  listing, `git remote add`, `--output`, `-OutVariable`, printing files by wildcard. Quotes and upper case don't get
+  round it;
 - anything else waits for your Approve;
 - a few never run, even with an OK: wiping or formatting a drive, a recursive delete of a drive, home or Windows,
   reading `.ssh` or the vault, piping a download into a shell, turning off Defender or the firewall, shutting down, and
-  anything that would print a secret: `gh auth token`, `.env`, `.npmrc`, SSH keys, `.grudge-secrets`, `git credential`,
-  `cmdkey`, encoded PowerShell.
+  anything that would print a secret: `gh auth token`, `gh auth status --show-token`, `.env` (or `.e*`), `.npmrc`, SSH
+  keys, `.secrets`, `.grudge-secrets`, `git credential`, `cmdkey`, listing `Env:`, encoded PowerShell;
+- a command doesn't inherit this PC's secret-named variables (`*_TOKEN`, `*_KEY`, `*_SECRET`…). So `gh` uses its own
+  sign-in (`gh auth login`), not a `GH_TOKEN` variable.
 
 `deps` lists git, GitHub CLI, Node.js, Ollama, Python, FFmpeg, Blender and winget with their versions. `install` adds one the standard way:
 `winget install --id <id> --exact --silent`, after your Approve. The deck doesn't browse to download pages.
