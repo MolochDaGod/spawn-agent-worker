@@ -115,6 +115,7 @@
   .card .top2 { display: flex; justify-content: space-between; gap: 10px; color: var(--dim); font-size: 12px; margin-bottom: 5px; flex-wrap: wrap; align-items: center; }
   .card .top2 b { color: var(--text); font-size: 14px; }
   .card.err .top2 b { color: var(--bad); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dbg-bar { flex-wrap: wrap; gap: 8px; }
   .dbg-list { font-family: var(--mono, ui-monospace, Consolas, monospace); font-size: 12px; max-height: calc(100vh - 290px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .dbg-row { display: grid; grid-template-columns: 74px 64px 1fr auto; gap: 8px; align-items: start; padding: 4px 10px; border-bottom: 1px solid var(--line); }
@@ -125,7 +126,6 @@
   .dbg-row.lv-error { background: rgba(232,103,79,.10); } .dbg-row.lv-error .dbg-msg { color: #f3b3a6; }
   .dbg-row.lv-warn { background: rgba(217,164,65,.08); } .dbg-row.lv-warn .dbg-msg { color: #ecd29b; }
   .dbg-row.lv-debug .dbg-msg { color: var(--dim); }
-  [data-tab][data-count]::after { content: attr(data-count); margin-left: 6px; background: var(--bad); color: #fff; border-radius: 9px; padding: 0 6px; font-size: 11px; }
   .plReply { width: 100%; min-height: 54px; margin-top: 6px; }
   .note.bad { border-left-color: var(--bad); background: linear-gradient(90deg, rgba(232,103,79,.16), transparent); color: var(--text); }
   .note.soft { border-left-color: var(--warn, #d9a441); background: linear-gradient(90deg, rgba(217,164,65,.08), transparent); }
@@ -231,7 +231,9 @@
   .health img { width: 100%; border-radius: 6px; border: 1px solid var(--line, #2a3550); }
   .health ol { margin: 6px 0 0; padding-left: 20px; } .health li { margin: 4px 0; } .health .fix { color: var(--dim, #9aa4b2); font-size: 12px; }
   @media (max-width: 860px) { .health { grid-template-columns: 1fr; } }
-  .watch-pop { position: fixed; z-index: 1000; width: 420px; display: grid; gap: 8px; padding: 12px; background: var(--panel, #111a2b); border: 1px solid var(--line, #2a3550); border-radius: 10px; box-shadow: 0 10px 30px #0008; }
+  .watch-pop { position: fixed; z-index: 1000; width: min(420px, calc(100vw - 16px)); max-height: calc(100vh - 80px); overflow: auto; display: grid; gap: 8px; padding: 12px; background: var(--panel, #111a2b); border: 1px solid var(--line, #2a3550); border-radius: 10px; box-shadow: 0 10px 30px #0008; }
+  .watch-pop[hidden] { display: none; }
+  .watch-pop #watchList { max-height: 40vh; overflow: auto; }
   .watch-pop input { flex: 1; min-width: 0; }
   .watch-pop .wrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 0; border-top: 1px solid var(--line, #2a3550); }
   aside .newgame { margin: 12px 10px 2px; width: calc(100% - 20px); display: flex; align-items: center; justify-content: center; gap: 7px; }
@@ -518,7 +520,7 @@
     <section id="p-debug">
       <div class="bar dbg-bar">
         <button id="dbgLive" class="sm primary" aria-pressed="true" title="Pause or resume the live stream">● Live</button>
-        <button id="dbgPlay" class="sm" title="Open the game as a guest player in the smart browser, so its console streams here">Play it here</button>
+        <button id="dbgPlay" class="sm" title="Play the game's public page in the smart browser, signed in as your agent, so its console streams here">Play it here</button>
         <button id="dbgHealth" class="sm" title="Play the game as a player and measure it: time to first picture, missing files, errors, WebGPU, crashes, frame rate, stalls, memory">Health check</button>
         <label class="row small"><input type="checkbox" id="dbgPage" checked> Page</label>
         <label class="row small"><input type="checkbox" id="dbgSpawn" checked> Spawn script log</label>
@@ -527,9 +529,10 @@
         <button id="dbgCopy" class="sm ghost">Copy</button><button id="dbgClear" class="sm ghost">Clear</button>
         <span class="faint small" id="dbgState"></span>
       </div>
-      <div id="dbgHealthOut" hidden></div>
+      <div id="dbgHealthOut" aria-live="polite" hidden></div>
+      <div id="dbgSay" role="status" class="sr"></div>
       <div class="stats" id="dbgStats"></div>
-      <div id="dbgList" class="dbg-list" aria-live="polite"><div class="empty">Press <b>Play it here</b> to open the game in the smart browser: its console output, uncaught errors and failed requests stream in as they happen, next to the game's script log on Spawn. Any page you open on the Browser page streams here too.</div></div>
+      <div id="dbgList" class="dbg-list"><div class="empty">Press <b>Play it here</b> to open the game in the smart browser: its console output, uncaught errors and failed requests stream in as they happen, next to the game's script log on Spawn. Any page you open on the Browser page streams here too.</div></div>
     </section>
 
     <!-- AUDITS -->
@@ -896,7 +899,7 @@
 
 <form id="watchPop" class="watch-pop" hidden>
         <b>Watch a game by link</b>
-        <div class="faint small">Any game on Spawn: it plays as a guest in the smart browser and its console streams on Debug. To build it, its owner invites the agent.</div>
+        <div class="faint small">Any game on Spawn: its public page plays in the smart browser, signed in as your agent, and its console streams on Debug. To build it, its owner invites the agent.</div>
         <div class="row"><input id="watchLink" placeholder="https://www.spawn.co/@owner/game" aria-label="Spawn game link" required><button class="sm primary">Watch</button><button type="button" class="sm ghost" id="watchClose">Close</button></div>
         <div id="watchList"></div><div class="faint small" id="watchState"></div>
       </form>
@@ -1004,20 +1007,21 @@ function show(p) {
   document.querySelectorAll("main section").forEach((s) => s.classList.toggle("on", s.id === "p-" + p));
   const tabs = $("tabs");
   tabs.hidden = G.tabs.length < 2;
-  if (!tabs.hidden) tabs.innerHTML = G.tabs.map((t) => `<button role="tab" data-tab="${t}" aria-selected="${t === p}"${t === p ? "" : ' tabindex="-1"'}${t === "debug" && window.dbgNewErr ? ` data-count="${window.dbgNewErr}"` : ""}>${esc(PAGES[t][0])}${t === "chat" ? '<i class="badge" id="t-chat" hidden></i>' : t === "invites" ? '<i class="badge" id="t-inv" hidden></i>' : ""}</button>`).join("");
+  if (!tabs.hidden) tabs.innerHTML = G.tabs.map((t) => `<button role="tab" data-tab="${t}" aria-selected="${t === p}"${t === p ? "" : ' tabindex="-1"'}>${esc(PAGES[t][0])}${t === "debug" ? '<i class="badge" id="t-debug" hidden></i>' : t === "chat" ? '<i class="badge" id="t-chat" hidden></i>' : t === "invites" ? '<i class="badge" id="t-inv" hidden></i>' : ""}</button>`).join("");
   $("title").textContent = G.title;
   document.querySelector(".game-pick").hidden = g === "agents" || g === "autopilot"; // those pages don't follow the game
   $("subtitle").textContent = (G.tabs.length > 1 ? PAGES[p][0] + ": " : "") + (GAME_PAGES.includes(p) && world ? `${PAGES[p][1]} · ${world.address}` : PAGES[p][1]);
   if (p === "chat") { unread = 0; badge("b-chat", 0); }
   $("needGame").hidden = !(GAME_PAGES.includes(p) && p !== "studio" && !world);
   mirrorBadges();
-  if (loaders[p] && !loaded[p]) loaders[p]();
+  if (loaders[p] && (!loaded[p] || p === "debug")) loaders[p](); // Debug is live: every visit catches up and marks its errors seen
   syncWatch();
   if (p === "browser") browserOpened();
 }
 // the sidebar's counts show on the tab they belong to as well
 function mirrorBadges() {
   for (const [from, to] of [["b-chat", "t-chat"], ["b-inv", "t-inv"]]) { const a = $(from), b = $(to); if (b) { b.hidden = a.hidden; b.textContent = a.textContent; } }
+  const n = window.dbgNewErr || 0, d = $("t-debug"); if (d) { d.hidden = !n; d.textContent = n; d.setAttribute("aria-label", `${n} new error${n === 1 ? "" : "s"}`); }
 }
 $("tabs").addEventListener("click", (ev) => { const b = ev.target.closest("[data-tab]"); if (b) show(b.dataset.tab); });
 $("tabs").addEventListener("keydown", (ev) => {
@@ -1121,7 +1125,12 @@ $("say").onsubmit = async (ev) => {
 
 // ---------- reviews ----------
 let hereCache = null;
-async function getHere(force) { if (!hereCache || force) hereCache = await api("/api/here?worldId=" + world.worldId); return hereCache; }
+async function getHere(force) {
+  if (hereCache && !force) return hereCache;
+  const w = world, b = await api("/api/here?worldId=" + w.worldId);
+  if (world === w) hereCache = b; // an answer for the game picked before isn't this game's
+  return b;
+}
 function reviewCard(c) {
   const a = c.author || {};
   const tags = (c.verdict === 1 ? '<span class="tag love">♥ Love</span>' : c.verdict === -1 ? '<span class="tag work">Needs work</span>' : "")
@@ -1163,7 +1172,9 @@ $("reviewList").addEventListener("click", (ev) => {
 loaders.audits = async () => {
   if (!world) return; loaded.audits = true; spin("auditState");
   try {
-    const b = await getHere(true), p = b.parsed;
+    const w = world, b = await getHere(true), p = b.parsed;
+    if (world !== w) return; // another game was picked meanwhile
+    for (const k of Object.keys(bugs)) if (!k.startsWith("d")) delete bugs[k]; // the rows are numbered afresh
     auditErrors = p.errors;
     $("errList").innerHTML = p.errors.length ? p.errors.map((e, i) => `<div class="card err"><div class="top2"><b>${esc(e.where)}</b><span>${esc(e.newest)}</span></div>${esc(e.what)}<div class="faint small" style="margin-top:6px">${esc(e.loads)}${e.devices ? " · " + esc(e.devices) : ""}</div><div class="row" style="margin-top:8px"><button type="button" class="sm primary" data-bug="${i}">Explain &amp; fix</button></div><div class="bug" id="bug-${i}"></div></div>`).join("")
       : p.errorsNote ? `<div class="note warn">${esc(p.errorsNote)} Press Refresh to ask again.</div>` : '<div class="empty">Nothing threw recently.</div>';
@@ -1196,25 +1207,31 @@ function renderBug(i) {
     ${b.note ? `<div class="faint small">${esc(b.note)}</div>` : ""}
   </div>`;
 }
-const bugClick = (errorOf) => async (ev) => {
+// A report belongs to the game its error came from (own), not to whatever is picked when a button is pressed. A game the
+// agent doesn't build has no worldId here: it's explained without its code, and nothing can be applied or pushed.
+const bugClick = (errorOf, ownerOf = () => world) => async (ev) => {
   const t = ev.target.closest("button"); if (!t) return;
   const d = t.dataset, i = d.bug ?? d.bugapply ?? d.bugpush ?? d.bugundo ?? d.bugcopy ?? d.bugguard; if (i === undefined) return;
   const b = bugs[i];
   if (d.bug !== undefined) {
-    bugs[i] = { loading: true }; renderBug(i);
-    try { bugs[i] = await post("/api/bugs/explain", { worldId: world.worldId, game: world.address, error: errorOf(i) }); }
-    catch (e) { bugs[i] = { error: e.message }; }
+    const own = ownerOf(i) || {}, mine = bugs[i] = { loading: true }, error = errorOf(i); renderBug(i);
+    let r;
+    try { r = await post("/api/bugs/explain", { worldId: own.worldId || "", game: own.address || "", error }); }
+    catch (e) { r = { error: e.message }; }
+    if (bugs[i] !== mine) return; // the game changed while it was worked out
+    bugs[i] = { ...r, own };
     return renderBug(i);
   }
-  if (d.bugapply !== undefined) { try { b.applied = (await post("/api/bugs/apply", { worldId: world.worldId, fix: b.fix })).diff; } catch (e) { toast(e.message); } return renderBug(i); }
-  if (d.bugundo !== undefined) { try { await post("/api/bugs/undo", { worldId: world.worldId }); b.applied = ""; } catch (e) { toast(e.message); } return renderBug(i); }
+  if (!b) return;
+  if (d.bugapply !== undefined) { try { b.applied = (await post("/api/bugs/apply", { worldId: b.own.worldId, fix: b.fix })).diff; } catch (e) { toast(e.message); } return renderBug(i); }
+  if (d.bugundo !== undefined) { try { await post("/api/bugs/undo", { worldId: b.own.worldId, fix: b.fix }); b.applied = ""; } catch (e) { toast(e.message); } return renderBug(i); }
   if (d.bugpush !== undefined) {
-    if (!(await sure(`Push this fix to ${world.address}'s main branch? It's live for players right away.\n\n${b.title}`, { title: "Push the fix live", yes: "Push live" }))) return;
-    try { b.pushed = (await post("/api/bugs/push", { worldId: world.worldId, message: `fix: ${b.title}` })).text; } catch (e) { toast(e.message); }
+    if (!(await sure(`Push this fix to ${b.own.address}'s main branch? It's live for players right away.\n\n${b.title}`, { title: "Push the fix live", yes: "Push live" }))) return;
+    try { b.pushed = (await post("/api/bugs/push", { worldId: b.own.worldId, message: `fix: ${b.title}` })).text; } catch (e) { toast(e.message); }
     return renderBug(i);
   }
   if (d.bugcopy !== undefined) return copy(b.savi, "The message for Savi");
-  if (d.bugguard !== undefined) { try { await post("/api/plays", { worldId: world.worldId, name: `guard: ${b.title}`.slice(0, 80), text: b.guard, seconds: 40 }); toast("Saved under Play tests. Autopilot's daily play can run it."); } catch (e) { toast(e.message); } }
+  if (d.bugguard !== undefined) { if (!b.own.worldId) return toast("Play tests are kept for games your agent builds."); try { await post("/api/plays", { worldId: b.own.worldId, name: `guard: ${b.title}`.slice(0, 80), text: b.guard, seconds: 40 }); toast("Saved under Play tests. Autopilot's daily play can run it."); } catch (e) { toast(e.message); } }
 };
 $("errList").addEventListener("click", bugClick((i) => auditErrors[i]));
 
@@ -1223,8 +1240,10 @@ let plWaiting = [], plDrafts = {};
 const plStat = (l, n, hint) => `<div class="stat"${hint ? ` title="${esc(hint)}"` : ""}><div class="l">${l}</div><div class="n">${esc(n ?? "–")}</div></div>`;
 loaders.players = async () => {
   if (!world) return; loaded.players = true; spin("plState");
+  const w = world;
   try {
-    const b = await api(`/api/players/pulse?worldId=${world.worldId}&appId=${world.appId}`), n = b.numbers;
+    const b = await api(`/api/players/pulse?worldId=${w.worldId}&appId=${w.appId}`), n = b.numbers;
+    if (world !== w) return;
     $("plStats").innerHTML = plStat("Plays", n.plays) + plStat("Likes", n.likes) + plStat("Reviews", n.reviews) + plStat("Love / needs work", `${n.love} / ${n.hate}`)
       + plStat("Typical play", n.medianPlayed != null ? mins(n.medianPlayed) : "–", "the middle reviewer's play time") + plStat("In it now", n.inNow) + plStat("Waiting", n.waiting, "reviews no builder answered")
       + plStat("Error loads", n.errorLoads, "player page loads where code threw");
@@ -1232,7 +1251,7 @@ loaders.players = async () => {
     plWaiting = b.waiting; $("plWaitCount").textContent = plWaiting.length;
     renderWaiting();
     stamp("plState");
-  } catch (e) { $("plState").textContent = e.message; }
+  } catch (e) { if (world === w) $("plState").textContent = e.message; }
 };
 function renderWaiting() {
   $("plWait").innerHTML = plWaiting.length ? plWaiting.map((c) => `<div class="card" data-id="${esc(c.id)}"><div class="top2"><span><b>@${esc(c.author && c.author.username)}</b>${c.verdict === 1 ? '<span class="tag love">♥ Love</span>' : c.verdict === -1 ? '<span class="tag work">Needs work</span>' : ""}</span><span class="faint small">${when(c.createdAt)}${c.playedSeconds != null ? " · played " + mins(c.playedSeconds) : ""}</span></div><div>${esc(c.body)}</div>
@@ -1240,6 +1259,12 @@ function renderWaiting() {
     <div class="row"><button class="sm primary" data-plpost="${esc(c.id)}">Post reply publicly</button>${plDrafts[c.id] ? '<span class="faint small">drafted for you: edit it first if you like</span>' : ""}</div></div>`).join("")
     : '<div class="empty">Every player review has an answer.</div>';
 }
+// what's typed is the draft: posting one reply redraws the others, and must not lose their edits
+$("plWait").addEventListener("input", (ev) => { const c = ev.target.closest(".card"); if (c && ev.target.matches("textarea")) plDrafts[c.dataset.id] = ev.target.value; });
+// another game: nothing analysed for the last one stays to be acted on
+const plEmpty = {};
+for (const id of ["plThemes", "plClientOut", "plFirstOut"]) plEmpty[id] = $(id).innerHTML;
+function resetPlayers() { plWaiting = []; plDrafts = {}; for (const id in plEmpty) $(id).innerHTML = plEmpty[id]; $("plStats").innerHTML = ""; $("plFlags").innerHTML = ""; $("plWait").innerHTML = '<div class="empty">Loading…</div>'; $("plWaitCount").textContent = ""; }
 $("p-players").addEventListener("click", async (ev) => {
   const go = ev.target.closest("[data-plgo]");
   if (go) { ev.preventDefault(); const to = { answer: "pl-answer", themes: "pl-themes", first: "pl-first" }[go.dataset.plgo]; if (go.dataset.plgo === "errors") return show("audits"); if (to) $(to).scrollIntoView({ behavior: "smooth" }); return; }
@@ -1247,7 +1272,7 @@ $("p-players").addEventListener("click", async (ev) => {
   if (postB) {
     const card = postB.closest(".card"), text = card.querySelector("textarea").value.trim(); if (!text) return toast("Write the reply first.");
     postB.disabled = true;
-    try { await post("/api/comments?appId=" + world.appId, { body: text, parentId: postB.dataset.plpost }); toast("Reply posted."); plWaiting = plWaiting.filter((c) => c.id !== postB.dataset.plpost); $("plWaitCount").textContent = plWaiting.length; renderWaiting(); }
+    try { await post("/api/comments?appId=" + world.appId, { body: text, parentId: postB.dataset.plpost }); toast("Reply posted."); delete plDrafts[postB.dataset.plpost]; plWaiting = plWaiting.filter((c) => c.id !== postB.dataset.plpost); $("plWaitCount").textContent = plWaiting.length; renderWaiting(); }
     catch (e) { toast(e.message); postB.disabled = false; }
     return;
   }
@@ -1255,52 +1280,76 @@ $("p-players").addEventListener("click", async (ev) => {
   if (fixB) { deckOpen(true); $("deckIn").value = `In ${world.address}: ${fixB.dataset.pltask}`; $("deckIn").focus(); return; }
 });
 async function plReadReviews(draftsOnly) {
-  const btn = draftsOnly ? $("plDraft") : $("plRead"); btn.disabled = true;
+  const w = world, btn = draftsOnly ? $("plDraft") : $("plRead"); if (!w) return; btn.disabled = true;
   if (!draftsOnly) $("plThemes").innerHTML = '<div class="faint small"><span class="spin"></span> Reading every review…</div>';
   try {
-    const r = await post("/api/players/read", { worldId: world.worldId, appId: world.appId, game: world.address });
-    plDrafts = { ...plDrafts, ...(r.replies || {}) }; renderWaiting();
+    const r = await post("/api/players/read", { worldId: w.worldId, appId: w.appId, game: w.address });
+    if (world !== w) { btn.disabled = false; return; }
+    for (const [id, t] of Object.entries(r.replies || {})) if (!String(plDrafts[id] || "").trim()) plDrafts[id] = t; // a reply already being written stays
+    renderWaiting();
     const kindTag = (k) => `<span class="tag ${k === "praise" ? "love" : k === "bug" || k === "performance" ? "work" : ""}">${esc(k)}</span>`;
     $("plThemes").innerHTML = r.note ? `<div class="empty">${esc(r.note)}</div>` : (r.next && r.next.length ? `<div class="note"><b>Most valuable for players:</b><ol>${r.next.map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>` : "")
       + (r.themes || []).map((t) => `<div class="card"><div class="top2"><b>${esc(t.name)}</b><span>${kindTag(t.kind)} <span class="faint small">${t.count} player${t.count === 1 ? "" : "s"}</span></span></div><div>${esc(t.say)}</div>${t.do ? `<div class="small" style="margin-top:4px"><b>Change:</b> ${esc(t.do)}</div><div class="row"><button class="sm" data-pltask="${esc(t.do)}">Hand it to the command deck</button></div>` : ""}</div>`).join("");
     if (draftsOnly) toast(Object.keys(r.replies || {}).length ? "Replies drafted: read each one, then Post." : "No reviews wait for an answer.");
-  } catch (e) { (draftsOnly ? toast : (m) => ($("plThemes").innerHTML = `<div class="note warn">${esc(m)}</div>`))(e.message); }
+  } catch (e) { if (world === w) (draftsOnly ? toast : (m) => ($("plThemes").innerHTML = `<div class="note warn">${esc(m)}</div>`))(e.message); }
   btn.disabled = false;
 }
 $("plRead").onclick = () => plReadReviews(false);
 $("plDraft").onclick = () => plReadReviews(true);
 $("plClient").onclick = async () => {
+  const w = world; if (!w) return;
   $("plClient").disabled = true; $("plClientOut").innerHTML = '<div class="faint small"><span class="spin"></span> Reading how it runs on players\' devices…</div>';
   try {
-    const r = await post("/api/players/client", { worldId: world.worldId, game: world.address });
+    const r = await post("/api/players/client", { worldId: w.worldId, game: w.address });
+    if (world !== w) { $("plClient").disabled = false; return; }
     $("plClientOut").innerHTML = `<p>${esc(r.summary)}</p>` + (r.findings || []).map((f) => `<div class="card"><div class="top2"><b>${esc(f.issue)}</b><span class="pill plain">${esc(f.effort)}</span></div><div class="small dim">${esc(f.who)} · ${esc(f.evidence)}</div><div style="margin-top:4px"><b>Fix:</b> ${esc(f.fix)}</div>${f.task ? `<div class="row"><button class="sm" data-pltask="${esc(f.task)}">Hand it to the command deck</button></div>` : ""}</div>`).join("")
       + `<details><summary>Spawn's device report</summary><pre>${esc(r.report || "")}</pre></details>`;
-  } catch (e) { $("plClientOut").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
+  } catch (e) { if (world === w) $("plClientOut").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
   $("plClient").disabled = false;
 };
 $("plFirst").onclick = async () => {
+  const w = world; if (!w) return;
   $("plFirst").disabled = true; const t0 = Date.now();
-  const tick = setInterval(() => ($("plFirstOut").innerHTML = `<div class="faint small"><span class="spin"></span> Playing a new player's first minute on a desk and a phone… ${Math.round((Date.now() - t0) / 1000)} s</div>`), 1000);
+  const tick = setInterval(() => world === w && ($("plFirstOut").innerHTML = `<div class="faint small"><span class="spin"></span> Playing a new player's first minute on a desk and a phone… ${Math.round((Date.now() - t0) / 1000)} s</div>`), 1000);
   try {
-    const r = await post("/api/players/first-minute", { worldId: world.worldId });
+    const r = await post("/api/players/first-minute", { worldId: w.worldId });
+    if (world !== w) { clearInterval(tick); $("plFirst").disabled = false; return; }
     $("plFirstOut").innerHTML = `<div class="grid g2">${r.runs.map((x) => { const p = x.parsed || {}, failed = (p.failed || []).length, threw = (p.threw || []).length;
-      return `<div class="card ${failed || threw || x.status >= 400 ? "err" : ""}"><div class="top2"><b>${esc(x.name)}</b><span class="pill ${failed || threw ? "bad" : "ok"}">${failed || threw ? `${failed} failed · ${threw} threw` : "clean"}</span></div>
+      return `<div class="card ${failed || threw || x.notPlayed ? "err" : ""}"><div class="top2"><b>${esc(x.name)}</b><span class="pill ${x.notPlayed ? "warn" : failed || threw ? "bad" : "ok"}">${x.notPlayed ? "not played" : failed || threw ? `${failed} failed · ${threw} threw` : "clean"}</span></div>
+        ${x.notPlayed ? `<div class="small">Spawn didn't run it: ${esc(x.notPlayed)}</div>` : ""}
         ${(p.failed || []).map((f) => `<div class="small">✗ ${esc(typeof f === "string" ? f : f.name || JSON.stringify(f))}</div>`).join("")}${(p.threw || []).slice(0, 3).map((t) => `<div class="small mono">${esc(String(t).slice(0, 160))}</div>`).join("")}
         <div class="row">${(x.pictures || []).slice(0, 3).map((pic) => `<img class="shot" style="max-width:31%" src="data:${esc(pic.mediaType)};base64,${pic.base64}" alt="${esc(x.name)} picture">`).join("")}</div></div>`; }).join("")}</div>`;
-  } catch (e) { $("plFirstOut").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
+  } catch (e) { if (world === w) $("plFirstOut").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
   clearInterval(tick); $("plFirst").disabled = false;
 };
 
 // ---------- live debugging ----------
-const dbg = { rows: new Map(), seen: new Set(), live: true, since: 0, timer: null };
-const dbgKey = (r) => r.source === "spawn" ? `s|${r.at ? Math.round(r.at / 10000) : "-"}|${r.text}` : `p|${r.n}`;
+const dbg = { rows: new Map(), live: true, since: 0, timer: null, ids: 0 };
+const pageGame = (u) => (String(u || "").match(/^https:\/\/(?:www\.)?spawn\.co\/(@[\w.-]+\/[\w.-]+?)(?:@dev)?(?:[/?#]|$)/) || [])[1] || "";
+const sameGame = (a, b) => String(a || "").replace(/^\/+/, "").replace(/@dev$/, "").toLowerCase() === String(b || "").replace(/^\/+/, "").replace(/@dev$/, "").toLowerCase();
+const dbgKey = (r) => r.source === "spawn" ? ["s", r.world && r.world.worldId, r.at || "-", r.level, r.url, r.line, r.col, r.text].join("|") : `p|${r.n}`;
+// whose game a row is about: Spawn's log was asked for one game; a page's row names the page it came from
+const dbgOwner = (r) => {
+  if (r.source === "spawn") return r.world;
+  const a = pageGame(r.page || r.tab); if (!a) return { worldId: "", address: "" };
+  return worlds.find((w) => sameGame(w.address, a)) || { worldId: "", address: a };
+};
 function dbgAdd(r, render = true) {
-  const k = dbgKey(r);
-  if (r.source === "spawn" && dbg.seen.has(k)) return;
-  dbg.seen.add(k); dbg.rows.set(k, { ...r, k, at: r.at || Date.now() });
-  if (dbg.rows.size > 2000) { const first = dbg.rows.keys().next().value; dbg.rows.delete(first); }
-  if (r.level === "error" && current() !== "debug") { window.dbgNewErr = (window.dbgNewErr || 0) + 1; const t = document.querySelector('[data-tab="debug"]'); if (t) t.dataset.count = window.dbgNewErr; }
+  const k = dbgKey(r), had = dbg.rows.get(k);
+  if (had && r.source === "spawn") return;
+  dbg.rows.set(k, { ...r, k, id: had ? had.id : "d" + ++dbg.ids, at: r.at || Date.now() }); // a repeat updates its row in place
+  if (dbg.rows.size > 2000) { const first = dbg.rows.keys().next().value; delete bugs[dbg.rows.get(first).id]; dbg.rows.delete(first); }
+  if (!had && r.level === "error") {
+    if (current() !== "debug") { window.dbgNewErr = (window.dbgNewErr || 0) + 1; mirrorBadges(); }
+    else dbgSay(r);
+  }
   if (render) dbgRender();
+}
+// a screen reader hears each new error once, at most one every 3 s, not the whole list
+let dbgSaid = 0;
+function dbgSay(r) { if (Date.now() - dbgSaid < 3000) return; dbgSaid = Date.now(); $("dbgSay").textContent = `New error: ${String(r.text).split("\n")[0].slice(0, 160)}`; }
+function dbgForget(keep = () => false) {
+  for (const [k, r] of dbg.rows) if (!keep(r)) { dbg.rows.delete(k); delete bugs[r.id]; }
 }
 const dbgLoc = (r) => r.url ? `${String(r.url).replace(/^https?:\/\/[^/]+/, "").split("?")[0].slice(-60) || r.url}${r.line ? ":" + r.line + (r.col ? ":" + r.col : "") : ""}` : "";
 function dbgVisible() {
@@ -1310,6 +1359,7 @@ function dbgVisible() {
     && (!q || `${r.text} ${r.url}`.toLowerCase().includes(q))).sort((a, b) => a.at - b.at);
 }
 let dbgRaf = 0;
+const DBG_EMPTY = $("dbgList").querySelector(".empty").innerHTML;
 function dbgRender() {
   if (dbgRaf) return;
   dbgRaf = requestAnimationFrame(() => {
@@ -1318,48 +1368,80 @@ function dbgRender() {
     const rows = dbgVisible(), all = [...dbg.rows.values()];
     const n = (lv) => all.filter((r) => r.level === lv).length;
     $("dbgStats").innerHTML = `<div class="stat"><div class="l">Errors</div><div class="n" style="color:var(--bad)">${n("error")}</div></div><div class="stat"><div class="l">Warnings</div><div class="n">${n("warn")}</div></div><div class="stat"><div class="l">WebGPU</div><div class="n" title="WebGPU errors and lost devices">${all.filter((r) => r.kind === "webgpu").length}</div></div><div class="stat"><div class="l">Entries</div><div class="n">${all.length}</div></div><div class="stat"><div class="l">Showing</div><div class="n">${rows.length}</div></div>`;
-    if (!rows.length) return;
-    list.innerHTML = rows.slice(-600).map((r) => `<div class="dbg-row lv-${esc(r.level)}" data-k="${esc(r.k)}"><span class="dbg-t">${new Date(r.at).toLocaleTimeString()}</span><span class="dbg-src">${r.source === "spawn" ? "spawn" : esc(r.kind)}</span><span class="dbg-msg">${esc(r.text)}${r.repeat > 1 ? ` <span class="pill plain">×${r.repeat}</span>` : ""}${dbgLoc(r) ? `<span class="dbg-loc">${esc(dbgLoc(r))}</span>` : ""}</span>${r.level === "error" ? `<button type="button" class="sm" data-bug="d${esc(String(r.n || r.k).replace(/[^\w-]/g, ""))}">Explain &amp; fix</button>` : ""}<div class="bug" id="bug-d${esc(String(r.n || r.k).replace(/[^\w-]/g, ""))}"></div></div>`).join("");
-    for (const key of Object.keys(bugs)) if (key.startsWith("d")) renderBug(key);
+    if (!rows.length) {
+      list.innerHTML = `<div class="empty">${all.length ? "Nothing matches this filter." : DBG_EMPTY}</div>`;
+      return;
+    }
+    // only what changed is touched, so a button keeps its focus and an open report stays put while lines stream in
+    const old = new Map([...list.children].filter((el) => el.dataset.k).map((el) => [el.dataset.k, el]));
+    let at = list.firstElementChild;
+    for (const r of rows.slice(-600)) {
+      let el = old.get(r.k);
+      if (!el) {
+        el = document.createElement("div"); el.className = `dbg-row lv-${r.level}`; el.dataset.k = r.k;
+        el.innerHTML = `<span class="dbg-t"></span><span class="dbg-src">${r.source === "spawn" ? "spawn" : esc(r.kind)}</span><span class="dbg-msg">${esc(r.text)} <span class="pill plain dbg-n" hidden></span>${dbgLoc(r) ? `<span class="dbg-loc">${esc(dbgLoc(r))}</span>` : ""}</span>${r.level === "error" ? `<button type="button" class="sm" data-bug="${r.id}">Explain &amp; fix</button>` : ""}<div class="bug" id="bug-${r.id}"></div>`;
+      }
+      old.delete(r.k);
+      const time = new Date(r.at).toLocaleTimeString(), t = el.querySelector(".dbg-t"), n = el.querySelector(".dbg-n");
+      if (t.textContent !== time) t.textContent = time;
+      n.hidden = !(r.repeat > 1); if (r.repeat > 1) n.textContent = `×${r.repeat}`;
+      if (at === el) at = at.nextElementSibling; else list.insertBefore(el, at);
+      if (bugs[r.id] && !el.querySelector(".bug").firstChild) renderBug(r.id);
+    }
+    for (const el of old.values()) el.remove();
+    for (const el of [...list.children]) if (!el.dataset.k) el.remove(); // the "nothing yet" note
     if (atBottom) list.scrollTop = list.scrollHeight;
   });
 }
+const dbgRow = (i) => [...dbg.rows.values()].find((x) => x.id === i) || {};
 $("dbgList").addEventListener("click", bugClick((i) => {
-  const r = [...dbg.rows.values()].find((x) => "d" + String(x.n || x.k).replace(/[^\w-]/g, "") === i) || {};
+  const r = dbgRow(i);
   return { where: dbgLoc(r) || (r.source === "spawn" ? "script log" : "page"), what: r.text, loads: r.repeat > 1 ? `${r.repeat} times` : "", devices: r.source === "page" ? "smart browser" : "Spawn", newest: new Date(r.at || Date.now()).toLocaleTimeString() };
-}));
+}, (i) => dbgOwner(dbgRow(i))));
 async function dbgPollSpawn() {
   clearTimeout(dbg.timer);
   let every = 4000;
-  if (current() === "debug" && dbg.live && world && $("dbgSpawn").checked) {
+  // while the browser plays another game (a watched one), the picked game's log would only mix in
+  const onPage = bstate.running ? pageGame(bstate.url) : "", elsewhere = onPage && world && !sameGame(onPage, world.address);
+  if (current() === "debug" && dbg.live && world && elsewhere && $("dbgSpawn").checked) $("dbgState").textContent = `the browser is on ${onPage}; Spawn's log for ${world.address} is paused meanwhile`;
+  else if (current() === "debug" && dbg.live && world && $("dbgSpawn").checked) {
+    const w = world;
     try {
-      const r = await api(`/api/debug/spawn?worldId=${world.worldId}`);
-      for (const x of r.rows || []) dbgAdd(x, false); dbgRender();
+      const r = await api(`/api/debug/spawn?worldId=${w.worldId}`);
+      if (world !== w) { dbg.timer = setTimeout(dbgPollSpawn, 0); return; }
+      for (const x of r.rows || []) dbgAdd({ ...x, world: w }, false); dbgRender();
       if (r.error) $("dbgState").textContent = "Spawn log: " + r.error;
       // a Spawn 7 game has no script log: its build's error report stands in, and it changes slowly, so ask every 30 s
-      if (r.spawn7) { every = 30000; $("dbgState").textContent = r.note; }
+      if (r.spawn7) { every = 30000; if (r.note) $("dbgState").textContent = r.note; }
     } catch (e) { $("dbgState").textContent = e.message; }
   }
   dbg.timer = setTimeout(dbgPollSpawn, every);
 }
+// the page rows this window hasn't seen: on opening the tab, on resuming, and after the connection dropped
+async function dbgCatchUp() {
+  const r = await api(`/api/debug/page?since=${dbg.since}`);
+  for (const x of r.rows) { dbgAdd(x, false); dbg.since = Math.max(dbg.since, x.u || x.n); }
+  return r;
+}
 loaders.debug = async () => {
-  loaded.debug = true; window.dbgNewErr = 0; const t = document.querySelector('[data-tab="debug"]'); if (t) delete t.dataset.count;
+  loaded.debug = true; window.dbgNewErr = 0; mirrorBadges();
   try {
-    const r = await api(`/api/debug/page?since=${dbg.since}`);
-    for (const x of r.rows) { dbgAdd(x, false); dbg.since = Math.max(dbg.since, x.n); }
+    const r = await dbgCatchUp();
     $("dbgState").textContent = r.running ? `smart browser on ${r.title || r.url || "a blank tab"}` : "the smart browser isn't running: Play it here starts it";
   } catch (e) { $("dbgState").textContent = e.message; }
   dbgRender(); dbgPollSpawn();
 };
 $("dbgLive").onclick = () => { dbg.live = !dbg.live; $("dbgLive").textContent = dbg.live ? "● Live" : "❚❚ Paused"; $("dbgLive").setAttribute("aria-pressed", String(dbg.live)); $("dbgLive").classList.toggle("primary", dbg.live); if (dbg.live) loaders.debug(); };
 for (const id of ["dbgPage", "dbgSpawn", "dbgLevel", "dbgFind"]) $(id).addEventListener(id === "dbgFind" ? "input" : "change", dbgRender);
-$("dbgClear").onclick = async () => { dbg.rows.clear(); for (const k of Object.keys(bugs)) if (k.startsWith("d")) delete bugs[k]; await post("/api/debug/clear", {}).catch(() => {}); $("dbgList").innerHTML = '<div class="empty">Cleared. New entries show up as they happen.</div>'; dbgRender(); };
+$("dbgClear").onclick = async () => { await post("/api/debug/clear", {}).catch(() => {}); dbgForget(); dbgRender(); toast("Cleared. New entries show up as they happen."); };
 $("dbgCopy").onclick = () => copy(dbgVisible().map((r) => `${new Date(r.at).toISOString()} [${r.source}/${r.level}] ${r.text}${dbgLoc(r) ? "  (" + dbgLoc(r) + ")" : ""}${r.repeat > 1 ? "  x" + r.repeat : ""}`).join("\n"), "The visible log");
 $("dbgPlay").onclick = async () => {
   if (!world) return toast("Pick a game first.");
   $("dbgPlay").disabled = true; $("dbgState").textContent = "opening the game in the smart browser…";
-  try { await post("/api/debug/open", { url: "https://www.spawn.co" + world.playUrl.replace(/@dev$/, "") }); dbg.rows.clear(); dbg.since = 0; $("dbgState").textContent = `playing ${world.name} as a guest: watch it on the Browser page`; toast("The game is open in the smart browser. Its console streams here."); }
-  catch (e) { toast(e.message); }
+  // emptied before it opens: what the game logs while it loads arrives during the call, and is what you're after
+  const before = [...dbg.rows.entries()]; dbgForget(); dbgRender();
+  try { const r = await post("/api/debug/open", { url: "https://www.spawn.co" + world.playUrl.replace(/@dev$/, "") }); $("dbgState").textContent = r.note || `playing ${world.name}: watch it on the Browser page`; toast(r.note || "The game is open in the smart browser. Its console streams here."); }
+  catch (e) { toast(e.message); if (!dbg.rows.size) { dbg.rows = new Map(before); dbgRender(); } }
   $("dbgPlay").disabled = false;
 };
 
@@ -1482,7 +1564,8 @@ function showPlay(b) {
   if (P.clock != null) pills.push(`<span class="pill plain">${P.clock} s of game clock</span>`);
   if (P.logs) pills.push(`<span class="pill plain">${P.logs.length} log line${P.logs.length === 1 ? "" : "s"}</span>`);
   if (P.sounds) pills.push(`<span class="pill plain">${P.sounds} sound${P.sounds > 1 ? "s" : ""}</span>`);
-  if (!pills.length && b.error) pills.push(`<span class="pill bad">${esc(b.error)}</span>`);
+  if (b.notPlayed) pills.unshift(`<span class="pill warn">not played: ${esc(b.notPlayed)}</span>`);
+  else if (!pills.length && b.error) pills.push(`<span class="pill bad">${esc(b.error)}</span>`);
   $("playSum").innerHTML = pills.join("");
   $("checks").innerHTML = [...(P.failed || []).map((f) => `<div class="failed">✘ ${esc(f)}</div>`), ...(P.threw || []).map((t) => `<div class="failed">⚠ ${esc(t)}</div>`)].join("")
     || (P.total ? `<div class="held">✔ Every check held.</div>` : "");
@@ -1739,9 +1822,9 @@ $("recForm").onsubmit = async (ev) => {
   const b = ev.submitter; b.disabled = true; spin("recState");
   try {
     const r = await post("/api/vault/spawn/reconnect", { text: $("recText").value });
-    $("recResults").innerHTML = r.results.map((x) => `<div class="row small"><span class="pill ${x.ok ? "ok" : "bad"}">${x.ok ? esc(x.handle) + " reconnected" : "not reconnected"}</span><span class="faint mono">${esc(x.code)}</span>${x.ok ? "" : `<span class="dim">${esc(x.error)}</span>`}</div>`).join("");
+    $("recResults").innerHTML = r.results.map((x) => `<div class="row small"><span class="pill ${x.ok ? "ok" : x.kept ? "warn" : "bad"}">${x.ok ? esc(x.handle) + " reconnected" : x.kept ? "kept, not checked" : "not reconnected"}</span><span class="faint mono">${esc(x.code)}</span>${x.ok ? "" : `<span class="dim">${esc(x.error)}</span>`}</div>`).join("");
     const ok = r.results.filter((x) => x.ok).length; $("recState").textContent = `${ok} of ${r.results.length} reconnected`;
-    if (ok) { $("recText").value = ""; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
+    if (ok) { $("recText").value = ""; profiles = await api("/api/profiles"); fillAgents(); await gotAgent(); loaders.agents(); }
   } catch (e) { $("recState").textContent = e.message; }
   b.disabled = false;
 };
@@ -1764,6 +1847,14 @@ $("joinForm").onsubmit = async (ev) => {
   } catch (e) { $("joinState").className = "small bad"; $("joinState").textContent = e.message; }
   btn.disabled = false;
 };
+// Agents changed (made, reconnected): read the picked one again. When there was none before, the pages start from here.
+async function gotAgent() {
+  const first = !world;
+  agent = $("agent").value || agent;
+  await refreshMe(); deckModeLabel();
+  if (!ws) connectWs();
+  if (first) { for (const k in loaded) loaded[k] = false; worldChanged(); }
+}
 // An agent got into a game (an invite code or an accepted invite): work as it, pick the game, and say where to go next.
 async function joinedGame(handle, address, name) {
   if (handle !== agent && profiles.some((p) => p.handle === handle)) { agent = handle; localStorage.setItem("agent", agent); $("agent").value = agent; deckModeLabel(); for (const k in loaded) loaded[k] = false; }
@@ -1892,19 +1983,21 @@ const wsSend = (m) => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)
 function syncWatch() { const want = current() === "browser" || current() === "studio" || $("deck").classList.contains("open"); if (want !== watching && wsUp) { watching = want; wsSend({ t: "watch", on: want }); } }
 function connectWs() {
   ws = new WebSocket(`ws://${location.host}/ws?k=${encodeURIComponent(KEY)}`);
-  ws.onopen = () => { wsUp = true; watching = false; syncWatch(); };
+  // what the page logged while the connection was down is fetched before a new row moves the mark past it
+  ws.onopen = () => { wsUp = true; watching = false; syncWatch(); if (dbg.live) dbgCatchUp().then(() => dbgRender()).catch(() => {}); };
   ws.onclose = () => { wsUp = false; setTimeout(connectWs, 2000); };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     if (m.t === "frame") { const src = "data:image/jpeg;base64," + m.data; if (current() === "browser") $("bimg").src = src; if (current() === "studio") $("simg").src = src; if ($("deck").classList.contains("open")) $("deckImg").src = src; }
     else if (m.t === "browser") { renderBrowser(m.s); if (current() === "debug") $("dbgState").textContent = m.s.running ? `smart browser on ${m.s.title || m.s.url || "a blank tab"}` : "the smart browser isn't running: Play it here starts it"; }
-    else if (m.t === "debug") { if (dbg.live) { dbgAdd(m.row, current() === "debug"); dbg.since = Math.max(dbg.since, m.row.n || 0); } }
+    else if (m.t === "debug") { if (dbg.live) { dbgAdd(m.row, current() === "debug"); dbg.since = Math.max(dbg.since, m.row.u || m.row.n || 0); } }
     else if (m.t === "pointer") ripple(m.x, m.y);
     else if (m.t === "console") deckEvent(m.ev);
     else if (m.t === "ui") {
       if (m.watch) fillWorlds();
       if (m.health) showHealth(m.health);
-      if (m.agents) api("/api/profiles").then((p) => { profiles = p; fillAgents(); return refreshMe(); }).catch(() => {});
+      if (m.agents) api("/api/profiles").then((p) => { profiles = p; fillAgents(); return gotAgent(); }).catch(() => {});
+      if (m.joined) api("/api/profiles").then((p) => { profiles = p; fillAgents(); return joinedGame(m.joined.handle, m.joined.address); }).catch((e) => toast(e.message));
       if (m.pick && worlds.some((w) => w.worldId === m.pick)) { $("world").value = m.pick; $("world").onchange(); }
       if (m.open === "newgame") $("newGameBtn").click();
       if (m.show && PAGES[m.show]) show(m.show);
@@ -2094,7 +2187,7 @@ async function fillWorlds() {
   try { watched = (await api("/api/watch")).games || []; } catch { watched = []; }
   const sorted = [...worlds].sort((a, b) => gameLabel(a).localeCompare(gameLabel(b)));
   $("world").innerHTML = (sorted.length ? `<optgroup label="${esc(agent)} builds (${sorted.length})">${sorted.map((w) => `<option value="${esc(w.worldId)}">${esc(gameLabel(w))}</option>`).join("")}</optgroup>` : `<option value="" disabled>${esc(agent || "The agent")} builds no game yet</option>`)
-    + (watched.length ? `<optgroup label="Watching (play as a guest, debug)">${watched.map((g) => `<option value="watch:${esc(g.address)}">${esc(g.name)} · ${esc(g.address)}</option>`).join("")}</optgroup>` : "")
+    + (watched.length ? `<optgroup label="Watching (play and debug)">${watched.map((g) => `<option value="watch:${esc(g.address)}">${esc(g.name)} · ${esc(g.address)}</option>`).join("")}</optgroup>` : "")
     + `<optgroup label="More"><option value="act:watch">＋ Watch a game by link…</option><option value="act:new">＋ New game with an agent…</option>${watched.length ? '<option value="act:unwatch">− Manage watched games…</option>' : ""}</optgroup>`;
   $("world").value = world ? world.worldId : "";
 }
@@ -2127,11 +2220,11 @@ function renderWatch() {
 function openWatch() {
   $("watchState").textContent = ""; renderWatch();
   const r = $("world").getBoundingClientRect(), pop = $("watchPop");
-  pop.style.top = `${Math.round(r.bottom + 6)}px`; pop.style.left = `${Math.max(8, Math.round(Math.min(r.right, innerWidth - 8) - 420))}px`;
-  pop.hidden = false; $("watchLink").focus();
+  pop.hidden = false; // shown first, so its real width is known
+  pop.style.top = `${Math.round(r.bottom + 6)}px`; pop.style.left = `${Math.max(8, Math.round(Math.min(r.right, innerWidth - 8) - pop.offsetWidth))}px`; $("watchLink").focus();
 }
 async function playWatched(address) {
-  try { const r = await post("/api/watch/play", { address }); $("watchPop").hidden = true; show("debug"); toast(`Playing ${address} as a guest: its console streams on Debug.${r.title ? " (" + r.title + ")" : ""}`); }
+  try { const r = await post("/api/watch/play", { address }); $("watchPop").hidden = true; show("debug"); toast(r.note || `Playing ${address}: its console streams on Debug.${r.title ? " (" + r.title + ")" : ""}`); }
   catch (e) { $("watchState").textContent = e.message; toast(e.message); }
 }
 $("watchClose").onclick = () => { $("watchPop").hidden = true; };
@@ -2147,7 +2240,11 @@ $("watchList").addEventListener("click", async (ev) => {
   if (r) { await post("/api/watch/remove", { address: r.dataset.wrm }).catch((e) => toast(e.message)); await fillWorlds(); renderWatch(); }
 });
 function worldChanged() {
-  hereCache = null; for (const k of [...GAME_PAGES, "overview"]) loaded[k] = false; resetChat(); show(current());
+  hereCache = null; for (const k of [...GAME_PAGES, "overview"]) loaded[k] = false;
+  for (const k of Object.keys(bugs)) if (!k.startsWith("d")) delete bugs[k]; // reports on the last game's errors
+  auditErrors = []; $("errList").innerHTML = ""; resetPlayers();
+  dbgForget((r) => r.source === "page"); // its script log goes; a page's rows carry their own game
+  resetChat(); show(current());
   // the studio follows only your own build room (Savi talks with people); other pages follow as before
   if (bstate.running && $("bFollow").checked && world) {
     if (current() === "studio") { if (bstate.identity === "you") bcall("/api/browser/open", { url: gamePage() + "@dev" }, "Follow"); }
@@ -2513,7 +2610,7 @@ $("updateBtn").onclick = async () => {
     api("/api/systems").then(sysBadge).catch(() => {});
     inv();
     api("/api/autopilot").then((a) => badge("b-auto", a.jobs.filter((j) => j.lastError).length)).catch(() => {});
-  } catch (e) { $("meCard").textContent = e.message; $("lines").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  } catch (e) { if (!ws) connectWs(); $("meCard").textContent = e.message; $("lines").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 })();
 </script>
 

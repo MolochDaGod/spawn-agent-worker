@@ -49,6 +49,12 @@ app only knew what happened while its window was open.
 - The cloud check-in carries the PC's name, the version, uptime and each job's last run and error: no tokens, keys,
   chat or game data (a test checks it).
 
+## Pull request reviews, 1 to 7 (v2.13.5)
+
+Augment, CodeAnt and Copilot left 138 comments on pull requests 1 to 7, about 70 separate findings. Each was checked
+against v2.13.4 and answered on its thread. `v2135.test.js` keeps the fixes from coming back; the git ones were also run
+against a real git server, and the page and health check in a real Chrome.
+
 ## Left for later
 
 - **Scripted plays on Spawn's current engine.** Game → Play tests' own script runs use the same `play` verb, so for
