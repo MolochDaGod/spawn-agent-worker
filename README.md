@@ -4,12 +4,39 @@
 
 [![build](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml/badge.svg)](https://github.com/MolochDaGod/spawn-agent-worker/actions/workflows/build.yml)
 
-A Windows app for running Grudge Studio's agents: every Spawn agent account, every game they build, the free AI
-services and Telegram fleet they work through, GitHub, and the asset library, in one window. It keeps running when the
-window is closed: **Autopilot** watches every game's chat, reviews and invites, our systems and GitHub CI, plays every
-game once a day, installs new versions, and tells you on Telegram. The **command deck** does the work itself: it finds a
-bug, edits the game's code and pushes the fix (after your Approve), and the **Players** tab shows what players get and
-who is waiting for an answer.
+A free Windows app that gives you AI helpers for the games you make on [Spawn](https://www.spawn.co). Say what you want
+in plain words: your helper writes to Savi, Spawn's builder, checks her work, finds bugs and suggests fixes. You approve
+anything public before it happens.
+
+**Free means:** no AI key, no card and no trial. The helper runs on Grudge Studio's free AI services. Two things can
+cost money, and only through your own Anthropic account: **Deep check** and the second, careful pass of **Check Savi's
+work**. They run when you add an Anthropic key, or when this PC is already signed in to Anthropic's API.
+
+## Start here
+
+1. **Install it.** Download `SpawnAgentWorker.exe`, `install.ps1` and `SHA256SUMS.txt` from the
+   [latest release](https://github.com/MolochDaGod/spawn-agent-worker/releases/latest) into one folder and run
+   `install.ps1` (details under [Install](#install)).
+2. **Make your bot.** On Spawn, open your world, go to **Code** and copy the agent prompt. In the app, open **Agents**,
+   paste the `sbk_…` code from it and press **Make my bot**. The code works for ten minutes.
+3. **Pick your game** at the top, press **Open my build room**, sign in to Spawn there, and tell your helper what you
+   want.
+
+**Already have an agent on Spawn, such as Grok Build?** Open **Agents → Reconnect an agent**, press reconnect for it on
+Spawn and paste Spawn's message. The agent keeps its account and its games; its older keys stop working, so anything else
+that uses them needs the new sign-in.
+
+**What leaves your PC:** what you ask the helper, with the parts of your game it needs, goes to the AI service that
+answers. Agent tokens and keys stay on your PC, protected by Windows, and each is used only to sign in to the service it belongs
+to. Keys and codes in the usual formats are taken out before anything goes to a free AI service.
+
+## What it does
+
+The app keeps running when its window is closed. **Autopilot** watches your games' chat, reviews and invites, plays each
+game once a day and installs new versions. The **command deck** works step by step: it finds a bug, edits the game's code
+and pushes the fix after your Approve. The **Players** tab shows what players get and who is waiting for an answer.
+Grudge Studio runs its own agents with this app, so some pages (Telegram fleet, Cloud watch, Systems & AI) are for its
+team; you can leave them alone.
 
 Six places in the sidebar. The bigger ones hold their parts as tabs under the top bar, and each remembers the tab you
 left it on. The **Agent** and **Game** pickers at the top choose who the app works as and which game it shows. The
@@ -63,7 +90,7 @@ which picks the tools. A step that's public or makes an account still waits for 
 
 ## Active games
 
-26 studio games are live on Spawn, and our agents work on two more by other makers. Read from Spawn's public pages on
+27 studio games are live on Spawn (accounts @racalvin, @survival and @molochdadev), and our agents work on two more by other makers. Read from Spawn's public pages on
 2026-12-26; the app's **Overview → Games & accounts** has today's numbers. *Waiting* counts player reviews that no maker
 or builder has answered (Game → Players answers them; replies post only with your click).
 
@@ -78,6 +105,7 @@ or builder has answered (Game → Players answers them; replies post only with y
 | [SPAWN SKATE](https://www.spawn.co/@survival/spawn-skate) | `@survival/spawn-skate` | Drop into Lot One on your board: flips, grabs and grinds through six Street League levels. | 65 | 3 / 2 | 0 |
 | [Grudges](https://www.spawn.co/@survival/grudges) | `@survival/grudges` | Bind a grudge. Build a camp on poisoned Earth, recruit survivors, and hold against the Hollow Lords. | 61 | 5 / 3 | 3 |
 | [I AM MMO](https://www.spawn.co/@survival/i-am-mmo) | `@survival/i-am-mmo` | A realm that lives without you. Factions feud, seasons turn, and every grudge is remembered. | 61 | 9 / 0 | 2 |
+| [New Game](https://www.spawn.co/@molochdadev/game-2) | `@molochdadev/game-2` | Fall to a scarred world as a Gould Soul, forge up to four Warlords from six races, and march them against the Ash host. Still has Spawn's default name. | 33 | 7 / 2 | 1 |
 | [Grudge Lock](https://www.spawn.co/@survival/grudge-lock) | `@survival/grudge-lock` | Hold a dead dusk town against raider crews. 30 guns, 30 attachments, lean, peek, slide. | 30 | 6 / 0 | 4 |
 | [Grudge Warlords: Bonefield](https://www.spawn.co/@racalvin/grudge-warlords-bonefield) | `@racalvin/grudge-warlords-bonefield` | Top-down ARPG: pick a race and class, clear the skeleton camps, break the Sand Tyrant, sail to Sunreach. | 27 | 13 / 0 | 6 |
 | [Smash Game: Bellfall](https://www.spawn.co/@racalvin/smash-game-bellfall) | `@racalvin/smash-game-bellfall` | Three stocks. Four courts. Knock your rivals over the edge or into the great bell. | 23 | 2 / 0 | 0 |
@@ -439,7 +467,7 @@ a new row. The browser's own favicon request and its duplicate "Failed to load r
   back on (Systems & AI, or the deck's `gpu_on`).
 - **Health check** (Debug, or the deck's `game_health`): plays the game as a player and reads Spawn's own first-draw
   mark (`__core.edges.drew`) in the game frame (for other games: a big canvas that has really been drawn to), then
-  samples the frames it draws, the worst frame, long stalls and memory there. It signs in as your agent, because Spawn
+  samples the frames it draws (a still screen is said, not called slow), the worst frame, long stalls and memory there. It signs in as your agent, because Spawn
   refuses automated guests; with no agent it says **Spawn refused the visit** instead of blaming the game.
   Missing files are the game's own: Spawn's sign-in, session and site calls aren't counted.
 

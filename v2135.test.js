@@ -44,7 +44,7 @@ describe("terminal: what a reviewer got past the approval", () => {
 describe("redaction", () => {
   const val = j("ab12", "cd34", "ef56");
   test("secret names with anything before or after them", () => {
-    for (const n of ["GRUDGE_AGENT_CHAT_SECRET", "MY_API_KEY", "AWS_SECRET_ACCESS_KEY", "SPAWN_TOKEN", "x-api-key"]) expect(redact(`${n}=${val}`)).toBe(`${n}=REDACTED`);
+    for (const n of ["GRUDGE_AGENT_CHAT_SECRET", "MY_API_KEY", "AWS_SECRET_ACCESS_KEY", "SPAWN_TOKEN", "x-api-key", "secretKey", "tokenValue"]) expect(redact(`${n}=${val}`)).toBe(`${n}=REDACTED`);
     expect(redact(`{"AWS_SECRET_ACCESS_KEY":"${val}"}`)).not.toContain(val);
   });
   test("only a whole placeholder is left alone", () => {
@@ -63,6 +63,7 @@ describe("redaction", () => {
     const e = activity("t", `token=${val}`, { text: `raw ${val}`, note: `secret=${val}` }, join(tmp, "a.jsonl"));
     expect(JSON.stringify(e)).not.toContain(val);
     expect(redactDeep({ a: [`password=${val}`] })).toEqual({ a: ["password=REDACTED"] });
+    expect(redactDeep({ token: val, secretKey: val, game: "@a/b", tokens: "three of them" })).toEqual({ token: "REDACTED", secretKey: "REDACTED", game: "@a/b", tokens: "three of them" });
   });
   test("a Telegram alert keeps its tags whole", async () => {
     let sent; await telegramSend({ url: "https://b.example", secret: "s", userId: "1234", text: line(`password=${val}`, "is down") }, async (u, o) => { sent = JSON.parse(o.body).text; return new Response("{}"); });
@@ -91,6 +92,10 @@ describe("a game's code", () => {
   test("a link that leads out", () => {
     try { symlinkSync(tmp, join(dir, "out"), "junction"); } catch { return; }
     expect(() => inside(dir, "out/secret.txt")).toThrow();
+  });
+  test("a link to a credential file inside the clone", () => {
+    try { symlinkSync(join(dir, ".env"), join(dir, "scripts", "link.js")); } catch { return; }
+    expect(() => inside(dir, "scripts/link.js")).toThrow(/credentials/); expect(files(dir)).toEqual(["scripts/a.js"]); expect(search(dir, "zzzz")).toMatch(/nothing matches/);
   });
 });
 
@@ -163,6 +168,50 @@ describe("players", () => {
   });
 });
 
+test("undo takes back a deletion after another edit in the same file", async () => {
+  const bugs = (await import("./lib/routes/bugs.js")).default({}), code = await import("./lib/code.js");
+  const id = "22222222-2222-2222-2222-222222222222", was = process.env.SPAWN_WORKER_DIR; process.env.SPAWN_WORKER_DIR = join(tmp, "u");
+  try {
+    const d = code.dirFor(id), f = join(d, "a.js"), git = (...a) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: d });
+    mkdirSync(d, { recursive: true }); const lines = Array.from({ length: 30 }, (_, i) => `line ${i} of the game's own code`); writeFileSync(f, lines.join("\n"));
+    Bun.spawnSync(["git", "init", "-q", "--bare", "-b", "main", join(tmp, "o.git")]); git("init", "-q", "-b", "main"); git("add", "."); git("commit", "-qm", "1"); git("remote", "add", "origin", join(tmp, "o.git")); git("push", "-q", "origin", "main"); git("fetch", "-q", "origin");
+    const c = (body) => ({ body, T: "t", p: { me: { handle: "@@a" } }, worldOf: () => ({ worldId: id, address: "@a/g", git: join(tmp, "o.git") }) }), fix = { path: "a.js", find: lines[5] + "\n", replace: "" };
+    expect((await bugs["/api/bugs/apply"](c({ worldId: id, fix }))).status).toBe(200); expect(await Bun.file(f).text()).not.toContain(lines[5]);
+    code.edit(d, "a.js", lines[25], "changed by the deck");
+    expect((await bugs["/api/bugs/undo"](c({ worldId: id, fix }))).status).toBe(200);
+    const t = await Bun.file(f).text(); expect(t).toContain(`${lines[4]}\n${lines[5]}\n${lines[6]}`); expect(t).toContain("changed by the deck");
+    // two look-alike blocks, the fixed one changed since: undo says no rather than put it in the other
+    const g = join(d, "b.js"), pad = "// the same forty or more characters around each one\n".repeat(4), fix2 = { path: "b.js", find: "x = 1;\n", replace: "" };
+    writeFileSync(g, `${pad}x = 1;\n${pad}--\n${pad}${pad}`); expect((await bugs["/api/bugs/apply"](c({ worldId: id, fix: fix2 }))).status).toBe(200);
+    const now = `edited\n--\n${pad}${pad}`; writeFileSync(g, now);
+    expect((await bugs["/api/bugs/undo"](c({ worldId: id, fix: fix2 }))).status).toBe(409); expect(await Bun.file(g).text()).toBe(now);
+  } finally { if (was === undefined) delete process.env.SPAWN_WORKER_DIR; else process.env.SPAWN_WORKER_DIR = was; }
+}, 20000);
+test("a health check only takes Spawn's own address for the game", async () => {
+  const { gameAt } = await import("./lib/health.js");
+  expect(gameAt("https://www.spawn.co/@a/g?x=1")).toBe("@a/g"); expect(gameAt("https://notspawn.co/@a/g")).toBe(""); expect(gameAt("https://x.com/?u=https://spawn.co/@a/g")).toBe("");
+});
+test("a renamed, copied or linked credential file stays out of the diff, with either git", async () => {
+  const code = await import("./lib/code.js"), d = join(tmp, "ren"), git = (...a) => Bun.spawnSync(["git", "-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: d });
+  mkdirSync(d, { recursive: true }); writeFileSync(join(d, ".env"), "SESSION_SECRET=hunter2hunter2\nOTHER_VALUE=swordfish99\n"); writeFileSync(join(d, "a.js"), "let a = 1;\n");
+  mkdirSync(join(d, " first")); writeFileSync(join(d, " first", ".env"), "FIRST_VALUE=oldvalue11\n");
+  git("init", "-q", "-b", "main"); git("add", "-f", "."); git("commit", "-qm", "1"); git("update-ref", "refs/remotes/origin/main", "HEAD");
+  writeFileSync(join(d, "a.js"), "let a = 2;\n"); writeFileSync(join(d, " first", ".env"), "FIRST_VALUE=swordfish22\n"); writeFileSync(join(d, "copy.js"), await Bun.file(join(d, ".env")).text()); if (process.platform !== "win32") symlinkSync(".env", join(d, "link.js"));
+  const check = async () => { for (const f of [code.diff, code.bi.diff]) { const t = await f(d); expect(t).toContain("let a = 2"); expect(t).not.toContain("hunter2"); expect(t).not.toContain("swordfish"); } };
+  await check();
+  Bun.spawnSync(["git", "mv", "-f", ".env", "copy.js"], { cwd: d }); if (process.platform !== "win32") rmSync(join(d, "link.js"));
+  await check();
+}, 20000);
+test("a pasted key or code never reaches a free AI service", async () => {
+  const { think, _reset } = await import("./lib/brains.js"); _reset(); let sent = "";
+  await think("my key is sak_abcdefghijklmnop1234567890 and code sbk_abcdefghijklmnop1234567890, make a tree", { ask: async (b, p) => { sent = p; return { status: 200, text: "ok" }; } }); _reset();
+  expect(sent).toContain("make a tree"); expect(sent).not.toMatch(/abcdefghijklmnop/);
+});
+test("a long plain-text answer from Spawn is kept whole", async () => {
+  const { spawnApi } = await import("./lib/spawn.js"); const long = "x".repeat(5000);
+  expect((await withFetch(async () => new Response(long), () => spawnApi("/x"))).body.text).toHaveLength(5000);
+});
+
 test("the free check clears only a whole answer in which everything matches", () => {
   const f = (verdict, what = "x") => ({ verdict, what, fact: "" }), ans = (o) => JSON.stringify({ summary: "ok", findings: [f("matches")], toSavi: [], remember: [], ...o });
   expect(allClear(parseCheck(ans({})))).toBe(true);
@@ -177,6 +226,7 @@ describe("Spawn 7's error report on Debug", () => {
   test("rows are cleaned, and plain text is read", async () => {
     const b = await run(() => new Response(text(`token=${j("abcd", "ef1234")}`))); expect(b.rows).toHaveLength(1); expect(b.rows[0].text).toContain("REDACTED");
   });
+  test("an answer with no report in it isn't a clean game", async () => expect((await run(() => new Response("Game · live v1"))).error).toMatch(/no error report/));
   test("a report that couldn't be read says so", async () => { expect((await run(() => new Response("{}", { status: 503 }))).error).toMatch(/couldn't be read/); });
 });
 
@@ -194,6 +244,10 @@ describe("the smart browser", () => {
     const b = fake(); let started = 0; b.start = async () => { started++; }; b.onCrash(1, "guest", "https://x.io/"); await b.stop(); await Bun.sleep(1200); expect(started).toBe(0);
   }, 5000);
   test("the notes about a recovery aren't crashes", () => { const b = fake(); b.debugNote("closed"); b.debugNote("Started again.", "info"); expect(b.debug.rows.filter((r) => r.kind === "crash")).toHaveLength(1); });
+  test("a build room is left alone even after a visit to the same game's page", () => {
+    const b = new SmartBrowser(); b.visiting = "@a/g"; const at = (url) => { b.status = () => ({ running: true, identity: "agent:@@x", url }); return b.seatedAgent(); };
+    expect(at("https://www.spawn.co/@a/g@dev")).toMatch(/leave the room/); expect(at("https://www.spawn.co/@a/g")).toBe("");
+  });
   test("a page crash reloads the tab that crashed, not the one in view by then", async () => {
     const b = fake(); b.active = "T1"; b.session = "S1"; b.onPageCrash("T1"); b.active = "T2"; b.session = "S2"; await Bun.sleep(1100); expect(b.sent.filter(([m]) => m === "Page.reload")).toEqual([]);
   }, 5000);
@@ -215,6 +269,13 @@ describe("playing a game as a player", () => {
     const b = browser(); b.evalIn = async () => { b.session = "OTHER"; return null; };
     await expect(gameHealth(b, "https://www.spawn.co/@a/g", { waitS: 5 })).rejects.toThrow(/another tab/);
   });
+  test("the same tab going to another game ends it too, and time spent signing in isn't the game's", async () => {
+    const b = browser(); let url = "https://www.spawn.co/@a/g"; b.status = () => ({ url }); b.evalIn = async () => { url = "https://www.spawn.co/@b/other"; return null; };
+    await expect(gameHealth(b, "https://www.spawn.co/@a/g", { waitS: 5 })).rejects.toThrow(/another tab or page/);
+    const c = browser(); c.start = async () => { await Bun.sleep(1200); }; c.evalIn = async () => ({ hasCore: true, drew: true, best: 1, where: "", slow: false });
+    const r = await gameHealth(c, "https://www.spawn.co/@a/g", { waitS: 1, sampleS: 1 }); expect(r.loadedMs).toBeLessThan(900);
+  }, 15000);
+  test("a still screen isn't called choppy", () => expect(judge({ loadedMs: 900, waitedS: 1, sampleS: 5, missing: [], errors: [], gpuErrors: [], crashes: [], warnings: 0, sample: { fps: 0, still: true, worstFrameMs: 17, longMs: 0 } })).toMatchObject([{ level: "warn", text: "Nothing new was drawn for 5 s." }]));
   test("a canvas nothing was drawn on, or a frame still loading, isn't a loaded game", async () => {
     for (const v of [{ best: 1, painted: false, slow: false }, { best: 1, painted: true, slow: true }]) {
       const b = browser(); b.evalIn = async () => ({ hasCore: false, drew: false, where: "", ...v });
