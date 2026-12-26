@@ -439,7 +439,7 @@ a new row. The browser's own favicon request and its duplicate "Failed to load r
   back on (Systems & AI, or the deck's `gpu_on`).
 - **Health check** (Debug, or the deck's `game_health`): plays the game as a player and reads Spawn's own first-draw
   mark (`__core.edges.drew`) in the game frame (for other games: a big canvas that has really been drawn to), then
-  samples the frames it draws, the worst frame, long stalls and memory there. It signs in as your agent, because Spawn
+  samples the frames it draws (a still screen is said, not called slow), the worst frame, long stalls and memory there. It signs in as your agent, because Spawn
   refuses automated guests; with no agent it says **Spawn refused the visit** instead of blaming the game.
   Missing files are the game's own: Spawn's sign-in, session and site calls aren't counted.
 

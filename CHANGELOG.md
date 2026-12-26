@@ -4,7 +4,7 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
 ## v2.13.5 — 2026-12-26
 
-Every open finding from the reviews of pull requests 1 to 7 (138 comments), checked against the code and put right.
+Every open finding from the reviews of pull requests 1 to 8 (149 comments), checked against the code and put right.
 
 - **Health checks and Play it here reach the game.** Spawn refuses automated guests, so both opened a refusal page, and
   the health check then blamed the game ("never drew"). They now sign in as your agent through Spawn's one-use link, as
