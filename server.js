@@ -34,11 +34,13 @@ import bugRoutes from "./lib/routes/bugs.js";
 import playerRoutes from "./lib/routes/players.js";
 import debugRoutes from "./lib/routes/debug.js";
 import watchRoutes from "./lib/routes/watch.js";
+import twitchRoutes from "./lib/routes/twitch.js";
+import { broadcasting, kill as killBroadcast } from "./lib/broadcast.js";
 import pkg from "./package.json" with { type: "json" };
 
 export const VERSION = pkg.version;
 export { parseHere, findToken, parseMods, parseRoom, newInvites, botUsernames };
-export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes, playerRoutes, debugRoutes, watchRoutes];
+export const ROUTE_MODULES = [accounts, game, browserRoutes, deck, studio, vaultRoutes, systemsRoutes, libraryRoutes, serviceRoutes, bugRoutes, playerRoutes, debugRoutes, watchRoutes, twitchRoutes];
 
 // every route of every module: path -> handler (a path in two modules is a mistake, caught at start)
 export function makeRoutes(svc) {
@@ -79,7 +81,7 @@ if (import.meta.main) {
   browser.onDebug = (row) => broadcast({ t: "debug", row });
   process.on("exit", () => {
     try { browser.child && browser.child.kill(); } catch {}
-    killPlaying();
+    killPlaying(); killBroadcast();
     if (MODE !== "dev") clearLock(process.pid);
   });
   for (const sig of ["SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"]) process.on(sig, () => process.exit(0)); // so the exit hook runs
@@ -101,7 +103,7 @@ if (import.meta.main) {
     // the app is in use: a deck task or a play test runs, or a window was open in the last 10 minutes
     busy: () => svc.working() || Date.now() - lastSeen < 10 * 60_000,
     // something is running right now (a deck task or a play test): an update waits for it, window open or not
-    working: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing() || running > 0,
+    working: () => !!(svc.deckBusy && svc.deckBusy()) || !!playing() || running > 0 || !!broadcasting(),
     // a play, a health check or a live push started from the page counts as running until it settles
     track: async (work) => { running++; try { return await work(); } finally { running--; } },
     // after an update: a window again if one is open now, else the service alone
@@ -132,20 +134,21 @@ if (import.meta.main) {
     maxRequestBodySize: 100 * 1024 * 1024,
     websocket: {
       maxPayloadLength: 16 * 1024 * 1024,
-      open(ws) { clients.add(ws); ws.send(JSON.stringify({ t: "browser", s: browser.status() })); },
+      open(ws) { if (ws.data.media) return; clients.add(ws); ws.send(JSON.stringify({ t: "browser", s: browser.status() })); },
       async message(ws, raw) {
+        if (ws.data.media) { if (typeof raw !== "string" && !svc.onMedia(raw)) ws.close(); return; } // the recording for Twitch
         let m; try { m = JSON.parse(String(raw)); } catch { return; }
         if (m.t === "watch" && !!m.on !== ws.data.watching) { ws.data.watching = !!m.on; await browser.watch(m.on ? 1 : -1).catch(() => {}); }
         if (m.t === "input") await browser.input(m).catch(() => {});
       },
-      close(ws) { clients.delete(ws); if (ws.data.watching) browser.watch(-1).catch(() => {}); },
+      close(ws) { if (ws.data.media) return svc.onMediaClose(); clients.delete(ws); if (ws.data.watching) browser.watch(-1).catch(() => {}); },
     },
     async fetch(req, srv) {
       const url = new URL(req.url);
       if (url.pathname === "/ws") {
         // a WebSocket can't carry the key as a header: it comes in the address, from this app's own page only
         if (url.searchParams.get("k") !== KEY || (req.headers.get("origin") || "") !== `http://127.0.0.1:${server.port}`) return new Response("this app's window only", { status: 403 });
-        return srv.upgrade(req, { data: { watching: false } }) ? undefined : new Response("not a WebSocket", { status: 400 });
+        return srv.upgrade(req, { data: { watching: false, media: url.searchParams.has("media") } }) ? undefined : new Response("not a WebSocket", { status: 400 });
       }
       if (ICONS[url.pathname]) { const [f, type] = ICONS[url.pathname]; return new Response(Bun.file(f), { headers: { "Content-Type": type, "Cache-Control": "public, max-age=86400" } }); }
       if (url.pathname === "/") return new Response(UI, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });

@@ -1,6 +1,6 @@
 {
   "name": "spawn-agent-worker",
-  "version": "2.13.5",
+  "version": "2.14.0",
   "private": true,
   "description": "Free Windows app with AI helpers for the games you make on Spawn: build with Savi, find and fix bugs, answer players",
   "type": "module",

@@ -2,6 +2,18 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.14.0 — 2026-12-28
+
+**Twitch** (Browser → Twitch):
+
+- **Stream a game.** Pick a tab, window or screen, with its sound, and the app sends it to your channel. No OBS needed.
+- **Moments to Twitch clips.** Twitch has no way for an app to upload a video. So the app plays the Spawn Moments you
+  pick live on your channel, then cuts each one out of the saved broadcast as a clip with its own title.
+- **Test first.** Both start as a test that sends video without showing it to anyone. Going live always asks.
+- You sign in on Twitch's own page with a code. The sign-in is kept in the vault and the stream key is never shown.
+
+Needs FFmpeg (Autopilot → Systems & AI installs it) and a free Twitch Client ID; the page has the steps.
+
 ## v2.13.5 — 2026-12-26
 
 Free AI helpers for the games you make on Spawn: no AI key and no card needed. New here? Follow **Start here** in the
