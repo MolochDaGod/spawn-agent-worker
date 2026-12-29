@@ -248,6 +248,8 @@
   .who { display: grid; gap: 6px; }
   #toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel-3); border: 1px solid var(--ac); padding: 10px 15px; border-radius: 10px; display: none; max-width: 440px; z-index: 10; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
   /* the smart browser */
+  #p-twitch.on { display: grid; gap: 10px; align-content: start; }
+  #p-twitch label:has(> input[type=checkbox]) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; } #p-twitch input[type=checkbox] { width: auto; flex: none; margin: 0; }
   #p-browser.on { display: grid; grid-template-rows: auto auto auto 1fr; gap: 8px; }
   .btool { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .btool input#bUrl { flex: 1; min-width: 240px; font-family: "Cascadia Mono", Consolas, monospace; font-size: 12.5px; }
@@ -473,6 +475,34 @@
       </div></div>
     </section>
 
+    <!-- TWITCH -->
+    <section id="p-twitch">
+      <div class="panel" id="twAccount"><div class="empty">Asking Twitch…</div></div>
+      <div id="twNow" class="note" role="status" hidden></div>
+      <div class="grid g2" id="twMain" hidden>
+        <div class="panel">
+          <h2>Stream a game</h2>
+          <p class="faint small" style="margin:0 0 8px">Open your game, press the button, and pick its tab, window or screen. Tick <b>Share audio</b> in that box to send the sound. Keep this window open while you stream.</p>
+          <form class="form" id="twLive">
+            <label>Stream title<input id="twTitle" maxlength="140" placeholder="Building my game on Spawn"></label>
+            <div class="row">
+              <label>Quality<select id="twQuality"></select></label>
+              <label class="row" title="Sends video to Twitch without showing it to anyone"><input type="checkbox" id="twTest" checked> Test (nobody sees it)</label>
+            </div>
+            <div class="row"><button class="primary" id="twGo">Start test</button></div>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Moments to Twitch clips <span class="count" id="twCount"></span></h2>
+          <p class="faint small" style="margin:0 0 8px">Twitch doesn't let apps upload videos. So the app plays the moments you pick live on your channel, one after another, then cuts each one out as a clip. Needs <b>Store past broadcasts</b> on in Twitch.</p>
+          <form class="row" id="twFrom"><input id="twWho" placeholder="@name, or a link to a moment" style="flex:1" aria-label="Whose moments"><button>Show</button></form>
+          <div id="twList" style="margin:8px 0"><div class="empty small">Type a Spawn name to see its moments.</div></div>
+          <div class="row"><label class="row"><input type="checkbox" id="twReelTest" checked> Test (nobody sees it)</label><button class="primary" id="twReel" disabled>Start test</button></div>
+          <div id="twReelOut" class="small" style="margin-top:8px"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- CHAT -->
     <section id="p-chat">
       <div class="row"><label class="faint small" for="room">ROOM</label><select id="room"><option value="">Build room (@dev)</option><option value="main">Players' room (main)</option></select><span class="faint small" id="chatState"></span></div>
@@ -675,16 +705,19 @@
         </div>
         <div class="panel toggles">
           <h2>On its own</h2>
-          <label class="row small"><input type="checkbox" id="apWatch"> Watch and report: chat, reviews, invites, asks, systems and CI</label>
+          <label class="row small"><input type="checkbox" id="apWatch"> Watch and report: chat, reviews, invites, asks, new and updated games, systems and CI</label>
           <label class="row small"><input type="checkbox" id="apInvites"> Accept build invites from the person each agent is linked to</label>
-          <label class="row small"><input type="checkbox" id="apPlay"> Play every game once a day, signed in as your first agent, from <input type="number" id="apHour" min="0" max="23" style="width:60px" aria-label="Hour of the daily play tests">:00</label>
-          <div class="faint small" style="margin:0 0 4px 24px">Each visit may add one play a day to a game's count on Spawn, and the agent may show as a player there for a minute.</div>
+          <label class="row small"><input type="checkbox" id="apPlay"> Play every game once a day (yours, your agents' and the ones you follow by link) and again after it's updated, signed in as your first agent, from <input type="number" id="apHour" min="0" max="23" style="width:60px" aria-label="Hour of the daily play tests">:00</label>
+          <div class="faint small" style="margin:0 0 4px 24px">Each visit may add a play to a game's count on Spawn, and the agent may show as a player there for a minute.</div>
           <label class="row small"><input type="checkbox" id="apUpdates"> Install new versions on my own: within about an hour, never during a running task (the window reopens itself)</label>
           <span class="faint small" id="apState"></span>
         </div>
       </div>
       <h2>Jobs <span class="count" id="jobCount"></span></h2>
       <table><thead><tr><th>Job</th><th>Every</th><th>Last run</th><th>What it found</th><th>Next run</th><th></th></tr></thead><tbody id="jobRows"></tbody></table>
+      <h2>Games it covers <span class="count" id="agCount"></span></h2>
+      <div class="note">Every game of the owners and of your agents, and the ones you follow by link. A new game joins by itself. Untick <b>Daily play</b> to leave one out; updates to it are still reported.</div>
+      <table><thead><tr><th>Game</th><th>Updated</th><th>Last play test</th><th>Daily play</th></tr></thead><tbody id="agRows"><tr><td colspan="4"><span class="spin"></span></td></tr></tbody></table>
       <div class="panel" style="margin-top:14px">
         <h2>Cloud watch <button class="sm" id="cwRefresh" style="float:right" title="Ask Grudge Ops again">↻</button></h2>
         <label class="row small"><input type="checkbox" id="cwOn"> Check in with Grudge Ops every 5 minutes, so Telegram hears when this PC has been quiet for 20 minutes</label>
@@ -976,6 +1009,7 @@ const PAGES = {
   studio: ["Studio", "Your helper on the left, your game and Savi in the middle"],
   overview: ["At a glance", "Everything our agents touch"], games: ["Games & accounts", "Every account's numbers, every game we build"],
   browser: ["Browser", "A browser you and the AI both use, live"],
+  twitch: ["Twitch", "Stream your game, and turn your Spawn Moments into Twitch clips"],
   chat: ["Chat", "The game's rooms, live"], rooms: ["Rooms", "Who is in the game now, its builders, and the agent's seat"],
   reviews: ["Reviews", "What players say, and what agents show"], players: ["Players", "How players are doing, who waits for an answer, and how the game runs for them"], debug: ["Debug", "Live: the game page's console, errors and failed requests, and its script log on Spawn"], audits: ["Errors", "What broke on players' and makers' devices"],
   play: ["Play tests", "Play the game with a script, see every check"], library: ["Files & mods", "Grudge CDN and this PC into the game's store; its mods"],
@@ -988,7 +1022,7 @@ const GROUPS = {
   studio: { title: "Studio", tabs: ["studio"] },
   overview: { title: "Overview", tabs: ["overview", "games"] },
   game: { title: "Game", tabs: ["players", "chat", "rooms", "reviews", "audits", "debug", "play", "library"] },
-  browser: { title: "Browser", tabs: ["browser"] },
+  browser: { title: "Browser", tabs: ["browser", "twitch"] },
   agents: { title: "Agents", tabs: ["agents", "invites", "keys"] },
   autopilot: { title: "Autopilot", tabs: ["autopilot", "systems", "github"] },
 };
@@ -1990,6 +2024,8 @@ function connectWs() {
   ws.onclose = () => { wsUp = false; setTimeout(connectWs, 2000); };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === "twitch") { tw.live = m.live; tw.reel = m.reel; twDraw(); }
+    if (m.t === "twitch-over") { twEnd(); toast(m.ok ? `${m.test ? "The test worked" : "The stream ended"}: ${m.seconds} s sent.` : `The stream stopped: ${m.why}`); }
     if (m.t === "frame") { const src = "data:image/jpeg;base64," + m.data; if (current() === "browser") $("bimg").src = src; if (current() === "studio") $("simg").src = src; if ($("deck").classList.contains("open")) $("deckImg").src = src; }
     else if (m.t === "browser") { renderBrowser(m.s); if (current() === "debug") $("dbgState").textContent = m.s.running ? `smart browser on ${m.s.title || m.s.url || "a blank tab"}` : "the smart browser isn't running: Play it here starts it"; }
     else if (m.t === "debug") { if (dbg.live) { dbgAdd(m.row, current() === "debug"); dbg.since = Math.max(dbg.since, m.row.u || m.row.n || 0); } }
@@ -2320,6 +2356,95 @@ function renderStudio() {
   $("sDeep").title = studio.claude.ready ? `The most careful check: ${studio.claude.deepModel || "Opus"} reads Savi's chat and the screen. Paid per use on your Anthropic key` : "Needs your Anthropic key: add ANTHROPIC_API_KEY under Agents → Keys & fleet";
   renderCanon();
 }
+// ---------- twitch ----------
+const tw = { s: null, live: null, reel: null, list: [], picked: new Set(), rec: null, stream: null, ws: null, poll: null };
+loaders.twitch = async () => {
+  loaded.twitch = true;
+  try { tw.s = await api("/api/twitch"); tw.live = tw.s.live; tw.reel = tw.s.reel; } catch (e) { $("twAccount").innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  if (!$("twQuality").options.length) $("twQuality").innerHTML = tw.s.qualities.map((q) => `<option>${esc(q)}</option>`).join("");
+  if (!$("twTitle").value) $("twTitle").value = tw.s.title || "";
+  if (!$("twWho").value && tw.s.owners[0]) $("twWho").value = "@" + tw.s.owners[0];
+  twAccount(); twDraw();
+  clearTimeout(tw.poll); if (tw.s.login && !tw.s.login.error) tw.poll = setTimeout(loaders.twitch, 4000); // until the code is typed in
+};
+function twAccount() {
+  const s = tw.s, box = $("twAccount"); $("twMain").hidden = !s.signedIn;
+  if (s.signedIn) box.innerHTML = `<div class="row"><b>${s.me ? esc(s.me.name) : "Twitch"}</b><span class="faint small">${s.error ? esc(s.error) : "connected"}</span><span style="flex:1"></span>${s.me ? `<a href="https://www.twitch.tv/${esc(encodeURIComponent(s.me.login))}" target="_blank">Your channel</a>` : ""}<button class="sm" data-tw="off">Disconnect</button></div>`;
+  else if (s.login && !s.login.error) box.innerHTML = `<h2>Type this code on Twitch</h2><p><b class="mono" style="font-size:24px;letter-spacing:2px">${esc(s.login.code)}</b></p><div class="row"><a href="${esc(/^https:\/\/([\w-]+\.)?twitch\.tv\//.test(s.login.url) ? s.login.url : "https://www.twitch.tv/activate")}" target="_blank">Open Twitch</a><span class="faint small">Waiting for your OK there…</span></div>`;
+  else if (s.clientId) box.innerHTML = `<h2>Connect your Twitch channel</h2><p class="faint small">You sign in on Twitch's own page with a short code. This app never sees your password.</p>${s.login && s.login.error ? `<p class="small">${esc(s.login.error)}</p>` : ""}<div class="row"><button class="primary" data-tw="on">Connect Twitch</button><button class="sm ghost" data-tw="client">Change the Client ID</button></div>`;
+  else twClientForm();
+}
+function twClientForm() {
+  $("twAccount").innerHTML = `<h2>First time: tell Twitch about this app</h2><ol class="small"><li>Open <a href="https://dev.twitch.tv/console/apps/create" target="_blank">Twitch's developer page</a> (it needs two-factor sign-in on your Twitch account).</li><li>Name: anything, like <b>My Spawn streams</b>. OAuth Redirect URL: <code>http://localhost</code>. Category: <b>Broadcaster Suite</b>. Client Type: <b>Public</b>.</li><li>Copy the <b>Client ID</b> here. There is no secret to copy.</li></ol><form class="row" id="twClient"><input id="twClientId" class="mono" autocomplete="off" placeholder="Client ID" style="flex:1" aria-label="Twitch Client ID" value="${esc(tw.s.clientId || "")}"><button class="primary">Save</button></form>`;
+}
+function twDraw() {
+  const l = tw.live, r = tw.reel, on = !!l, prep = r && ["preparing", "clipping"].includes(r.state);
+  $("twNow").hidden = !on && !prep;
+  if (on || prep) $("twNow").innerHTML = `<div class="row"><b>${on ? (l.test ? "Testing (nobody sees this)" : "🔴 LIVE on your channel") : esc(r.line)}</b>${on ? `<span>${Math.floor(l.seconds / 60)}:${String(l.seconds % 60).padStart(2, "0")}</span>` : ""}<span style="flex:1"></span>${prep && r.state === "clipping" ? "" : `<button class="primary sm" data-tw="stop">Stop</button>`}</div>${on && l.line ? `<div class="faint small">${esc(l.line)}</div>` : ""}`;
+  $("twGo").disabled = on || prep; $("twGo").textContent = $("twTest").checked ? "Start test" : "Go live";
+  $("twReel").disabled = on || prep || !tw.picked.size; $("twReel").textContent = $("twReelTest").checked ? "Start test" : "Go live and make clips";
+  $("twCount").textContent = tw.picked.size ? `${tw.picked.size} picked` : "";
+  $("twReelOut").innerHTML = r ? `<b>${esc(r.line)}</b>${r.vod ? ` <a href="${esc(r.vod)}" target="_blank">The broadcast</a>` : ""}${r.state === "preparing" || r.test ? "" : "<ul>" + r.items.map((m) => `<li>${esc(m.title)}: ${m.clip ? `<a href="${esc(m.clip)}" target="_blank">clip</a>` : esc(m.error || "waiting")}</li>`).join("") + "</ul>"}` : "";
+}
+function twList() {
+  $("twList").innerHTML = tw.list.map((m) => `<div class="row" style="margin:6px 0;flex-wrap:nowrap"><label style="flex:1"><input type="checkbox" data-moment="${esc(m.id)}" ${tw.picked.has(m.id) ? "checked" : ""}> <span>${esc(m.title)} <span class="faint small">${esc(m.game)} · ${Math.round(m.seconds)} s</span></span></label><a class="small" href="${esc(m.full)}" target="_blank" title="The video file: Twitch Affiliates and Partners can upload it in Video Producer">MP4</a></div>`).join("") || `<div class="empty small">No moments with a finished film on that page.</div>`;
+}
+function twEnd() { // the recording is over, however it ended
+  if (tw.rec && tw.rec.state !== "inactive") { try { tw.rec.stop(); } catch {} }
+  if (tw.stream) tw.stream.getTracks().forEach((t) => t.stop());
+  const s = tw.ws; if (s) setTimeout(() => s.close(), 500); // after the last piece
+  tw.rec = tw.stream = tw.ws = null;
+}
+async function twGoLive() {
+  const test = $("twTest").checked;
+  if (!test && !(await sure("This goes live on your Twitch channel now, and anyone can watch what you pick next.", { title: "Go live?", yes: "Go live" }))) return;
+  let stream; const big = $("twQuality").value.startsWith("1080");
+  try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 60 }, width: { ideal: big ? 1920 : 1280 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include", selfBrowserSurface: "exclude" }); }
+  catch (e) { return toast(e.name === "NotAllowedError" ? "Nothing was picked, so nothing was sent." : e.message); }
+  tw.stream = stream; $("twGo").disabled = true;
+  let mine = false; // only a broadcast this window started is stopped below: another window may have one running
+  try {
+    const audio = stream.getAudioTracks().length > 0;
+    const started = await post("/api/twitch/live", { test, title: $("twTitle").value, quality: $("twQuality").value, audio }); mine = true;
+    const s = (tw.ws = new WebSocket(`ws://${location.host}/ws?media=${encodeURIComponent(started.id)}&k=${encodeURIComponent(KEY)}`));
+    await new Promise((ok, no) => { s.onopen = ok; s.onerror = () => no(new Error("The recording couldn't reach the app.")); });
+    const type = ["video/webm;codecs=h264,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+    const rec = (tw.rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: big ? 12e6 : 8e6 }));
+    let last = Promise.resolve(); // pieces go in the order they were made
+    rec.ondataavailable = (e) => { if (e.data.size) last = last.then(async () => { const b = await e.data.arrayBuffer(); if (s.readyState === 1) s.send(b); }); };
+    stream.getVideoTracks()[0].onended = () => { post("/api/twitch/stop", {}).catch(() => {}); twEnd(); }; // "Stop sharing" in the browser's own bar
+    rec.start(500);
+    if (!audio) toast("No sound was shared: tick Share audio in the box to send it.");
+  } catch (e) { toast(e.message); if (mine) post("/api/twitch/stop", {}).catch(() => {}); twEnd(); twDraw(); }
+}
+$("twLive").onsubmit = (ev) => { ev.preventDefault(); twGoLive(); };
+$("twTest").onchange = $("twReelTest").onchange = () => twDraw();
+$("twFrom").onsubmit = async (ev) => {
+  ev.preventDefault(); $("twList").innerHTML = `<div class="empty small">Asking Spawn…</div>`; tw.picked.clear(); tw.from = $("twWho").value;
+  try { tw.list = (await api("/api/twitch/moments?from=" + encodeURIComponent(tw.from))).moments; if (tw.list.length === 1) tw.picked.add(tw.list[0].id); twList(); }
+  catch (e) { tw.list = []; $("twList").innerHTML = `<div class="empty small">${esc(e.message)}</div>`; }
+  twDraw();
+};
+$("twList").onchange = (ev) => { const id = ev.target.dataset.moment; if (!id) return; ev.target.checked ? tw.picked.add(id) : tw.picked.delete(id); twDraw(); };
+$("twReel").onclick = async () => {
+  const test = $("twReelTest").checked, n = tw.picked.size;
+  if (!test && !(await sure(`This plays ${n} moment${n === 1 ? "" : "s"} live on your Twitch channel now, where anyone can watch, then makes a public clip of each.`, { title: "Go live?", yes: "Go live" }))) return;
+  try { tw.reel = (await post("/api/twitch/reel", { from: tw.from, ids: tw.list.filter((m) => tw.picked.has(m.id)).map((m) => m.id), test, title: $("twTitle").value })).reel; twDraw(); } catch (e) { toast(e.message); }
+};
+$("p-twitch").addEventListener("submit", async (ev) => {
+  if (ev.target.id !== "twClient") return; ev.preventDefault();
+  try { await post("/api/twitch/client", { clientId: $("twClientId").value }); await loaders.twitch(); } catch (e) { toast(e.message); }
+});
+$("p-twitch").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-tw]"); if (!b) return;
+  try {
+    if (b.dataset.tw === "on") { await post("/api/twitch/connect", {}); await loaders.twitch(); }
+    if (b.dataset.tw === "off") { await post("/api/twitch/disconnect", {}); await loaders.twitch(); }
+    if (b.dataset.tw === "client") twClientForm();
+    if (b.dataset.tw === "stop") { if (tw.stream) twEnd(); await post(tw.reel && ["preparing", "live"].includes(tw.reel.state) ? "/api/twitch/reel/stop" : "/api/twitch/stop", {}); }
+  } catch (e) { toast(e.message); }
+});
+
 loaders.studio = async () => {
   loaded.studio = true;
   try { studio = await api("/api/studio?world=" + encodeURIComponent(studioWorld())); } catch (e) { toast(e.message); }
@@ -2439,6 +2564,7 @@ loaders.autopilot = async () => {
       api("/api/service").then(renderService),
       api("/api/activity?limit=150").then(renderActivity),
       api("/api/playtests").then(renderReports),
+      api("/api/autopilot/games").then(renderCovered, (e) => { $("agRows").innerHTML = `<tr><td colspan="4" class="dim">${esc(e.message)}</td></tr>`; }),
     ]);
   } catch (e) { $("apState").textContent = e.message; }
 };
@@ -2515,6 +2641,18 @@ $("ptList").addEventListener("click", async (ev) => {
   row.hidden = false; row.firstElementChild.innerHTML = '<span class="spin"></span>';
   row.firstElementChild.innerHTML = await reportHtml(ptReports[i]);
 });
+function renderCovered(x) {
+  const L = x.games;
+  $("agCount").textContent = L.length ? `${L.filter((g) => g.daily).length} of ${L.length} played daily` : "";
+  $("agRows").innerHTML = L.length ? L.map((g) => `<tr><td><b>${esc(g.name)}</b>${g.watched ? ' <span class="pill plain">followed</span>' : ""}${g.gone ? ' <span class="pill bad">gone</span>' : ""}<div class="faint small mono">${esc(g.address)}</div></td><td class="small">${g.updated ? ago(g.updated) : g.versions ? `${g.versions.toLocaleString()} versions` : '<span class="faint">no date given</span>'}${g.queued ? ' <span class="pill warn">play test soon</span>' : ""}</td><td class="small">${g.lastPlay ? ago(g.lastPlay) : "not yet"}</td><td><input type="checkbox" data-ag="${esc(g.address)}" aria-label="Play ${esc(g.name)} daily"${g.daily ? " checked" : ""}></td></tr>`).join("")
+    : `<tr><td colspan="4" class="dim">${x.running ? "No games yet. Link an agent, set the owners under Overview → Games & accounts, or follow a game by its link." : "Autopilot runs in the installed app, not in this copy."}</td></tr>`;
+}
+$("agRows").onchange = async (ev) => {
+  const a = ev.target.dataset.ag; if (!a) return;
+  const skip = apCache.settings.playtestSkip.filter((x) => x.toLowerCase() !== a.toLowerCase());
+  if (!(await apSave({ playtestSkip: ev.target.checked ? skip : [...skip, a] }))) { ev.target.checked = !ev.target.checked; return; }
+  const all = [...$("agRows").querySelectorAll("[data-ag]")]; $("agCount").textContent = `${all.filter((b) => b.checked).length} of ${all.length} played daily`;
+};
 async function apSave(patch) {
   try { renderAutopilot(await post("/api/autopilot", patch)); $("apState").textContent = "Saved."; return true; }
   catch (e) { $("apState").textContent = e.message; $("tgState").textContent = e.message; return false; }
