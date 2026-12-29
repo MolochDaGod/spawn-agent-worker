@@ -705,16 +705,19 @@
         </div>
         <div class="panel toggles">
           <h2>On its own</h2>
-          <label class="row small"><input type="checkbox" id="apWatch"> Watch and report: chat, reviews, invites, asks, systems and CI</label>
+          <label class="row small"><input type="checkbox" id="apWatch"> Watch and report: chat, reviews, invites, asks, new and updated games, systems and CI</label>
           <label class="row small"><input type="checkbox" id="apInvites"> Accept build invites from the person each agent is linked to</label>
-          <label class="row small"><input type="checkbox" id="apPlay"> Play every game once a day, signed in as your first agent, from <input type="number" id="apHour" min="0" max="23" style="width:60px" aria-label="Hour of the daily play tests">:00</label>
-          <div class="faint small" style="margin:0 0 4px 24px">Each visit may add one play a day to a game's count on Spawn, and the agent may show as a player there for a minute.</div>
+          <label class="row small"><input type="checkbox" id="apPlay"> Play every game once a day (yours, your agents' and the ones you follow by link) and again after it's updated, signed in as your first agent, from <input type="number" id="apHour" min="0" max="23" style="width:60px" aria-label="Hour of the daily play tests">:00</label>
+          <div class="faint small" style="margin:0 0 4px 24px">Each visit may add a play to a game's count on Spawn, and the agent may show as a player there for a minute.</div>
           <label class="row small"><input type="checkbox" id="apUpdates"> Install new versions on my own: within about an hour, never during a running task (the window reopens itself)</label>
           <span class="faint small" id="apState"></span>
         </div>
       </div>
       <h2>Jobs <span class="count" id="jobCount"></span></h2>
       <table><thead><tr><th>Job</th><th>Every</th><th>Last run</th><th>What it found</th><th>Next run</th><th></th></tr></thead><tbody id="jobRows"></tbody></table>
+      <h2>Games it covers <span class="count" id="agCount"></span></h2>
+      <div class="note">Every game of the owners and of your agents, and the ones you follow by link. A new game joins by itself. Untick <b>Daily play</b> to leave one out; updates to it are still reported.</div>
+      <table><thead><tr><th>Game</th><th>Updated</th><th>Last play test</th><th>Daily play</th></tr></thead><tbody id="agRows"><tr><td colspan="4"><span class="spin"></span></td></tr></tbody></table>
       <div class="panel" style="margin-top:14px">
         <h2>Cloud watch <button class="sm" id="cwRefresh" style="float:right" title="Ask Grudge Ops again">↻</button></h2>
         <label class="row small"><input type="checkbox" id="cwOn"> Check in with Grudge Ops every 5 minutes, so Telegram hears when this PC has been quiet for 20 minutes</label>
@@ -2399,10 +2402,11 @@ async function twGoLive() {
   try { stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 60 }, width: { ideal: big ? 1920 : 1280 } }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, systemAudio: "include", selfBrowserSurface: "exclude" }); }
   catch (e) { return toast(e.name === "NotAllowedError" ? "Nothing was picked, so nothing was sent." : e.message); }
   tw.stream = stream; $("twGo").disabled = true;
+  let mine = false; // only a broadcast this window started is stopped below: another window may have one running
   try {
     const audio = stream.getAudioTracks().length > 0;
-    await post("/api/twitch/live", { test, title: $("twTitle").value, quality: $("twQuality").value, audio });
-    const s = (tw.ws = new WebSocket(`ws://${location.host}/ws?media=1&k=${encodeURIComponent(KEY)}`));
+    const started = await post("/api/twitch/live", { test, title: $("twTitle").value, quality: $("twQuality").value, audio }); mine = true;
+    const s = (tw.ws = new WebSocket(`ws://${location.host}/ws?media=${encodeURIComponent(started.id)}&k=${encodeURIComponent(KEY)}`));
     await new Promise((ok, no) => { s.onopen = ok; s.onerror = () => no(new Error("The recording couldn't reach the app.")); });
     const type = ["video/webm;codecs=h264,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
     const rec = (tw.rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: big ? 12e6 : 8e6 }));
@@ -2411,7 +2415,7 @@ async function twGoLive() {
     stream.getVideoTracks()[0].onended = () => { post("/api/twitch/stop", {}).catch(() => {}); twEnd(); }; // "Stop sharing" in the browser's own bar
     rec.start(500);
     if (!audio) toast("No sound was shared: tick Share audio in the box to send it.");
-  } catch (e) { toast(e.message); post("/api/twitch/stop", {}).catch(() => {}); twEnd(); twDraw(); }
+  } catch (e) { toast(e.message); if (mine) post("/api/twitch/stop", {}).catch(() => {}); twEnd(); twDraw(); }
 }
 $("twLive").onsubmit = (ev) => { ev.preventDefault(); twGoLive(); };
 $("twTest").onchange = $("twReelTest").onchange = () => twDraw();
@@ -2560,6 +2564,7 @@ loaders.autopilot = async () => {
       api("/api/service").then(renderService),
       api("/api/activity?limit=150").then(renderActivity),
       api("/api/playtests").then(renderReports),
+      api("/api/autopilot/games").then(renderCovered, (e) => { $("agRows").innerHTML = `<tr><td colspan="4" class="dim">${esc(e.message)}</td></tr>`; }),
     ]);
   } catch (e) { $("apState").textContent = e.message; }
 };
@@ -2636,6 +2641,18 @@ $("ptList").addEventListener("click", async (ev) => {
   row.hidden = false; row.firstElementChild.innerHTML = '<span class="spin"></span>';
   row.firstElementChild.innerHTML = await reportHtml(ptReports[i]);
 });
+function renderCovered(x) {
+  const L = x.games;
+  $("agCount").textContent = L.length ? `${L.filter((g) => g.daily).length} of ${L.length} played daily` : "";
+  $("agRows").innerHTML = L.length ? L.map((g) => `<tr><td><b>${esc(g.name)}</b>${g.watched ? ' <span class="pill plain">followed</span>' : ""}${g.gone ? ' <span class="pill bad">gone</span>' : ""}<div class="faint small mono">${esc(g.address)}</div></td><td class="small">${g.updated ? ago(g.updated) : g.versions ? `${g.versions.toLocaleString()} versions` : '<span class="faint">no date given</span>'}${g.queued ? ' <span class="pill warn">play test soon</span>' : ""}</td><td class="small">${g.lastPlay ? ago(g.lastPlay) : "not yet"}</td><td><input type="checkbox" data-ag="${esc(g.address)}" aria-label="Play ${esc(g.name)} daily"${g.daily ? " checked" : ""}></td></tr>`).join("")
+    : `<tr><td colspan="4" class="dim">${x.running ? "No games yet. Link an agent, set the owners under Overview → Games & accounts, or follow a game by its link." : "Autopilot runs in the installed app, not in this copy."}</td></tr>`;
+}
+$("agRows").onchange = async (ev) => {
+  const a = ev.target.dataset.ag; if (!a) return;
+  const skip = apCache.settings.playtestSkip.filter((x) => x.toLowerCase() !== a.toLowerCase());
+  if (!(await apSave({ playtestSkip: ev.target.checked ? skip : [...skip, a] }))) { ev.target.checked = !ev.target.checked; return; }
+  const all = [...$("agRows").querySelectorAll("[data-ag]")]; $("agCount").textContent = `${all.filter((b) => b.checked).length} of ${all.length} played daily`;
+};
 async function apSave(patch) {
   try { renderAutopilot(await post("/api/autopilot", patch)); $("apState").textContent = "Saved."; return true; }
   catch (e) { $("apState").textContent = e.message; $("tgState").textContent = e.message; return false; }

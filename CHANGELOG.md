@@ -14,6 +14,17 @@ Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
 Needs FFmpeg (Autopilot → Systems & AI installs it) and a free Twitch Client ID; the page has the steps.
 
+**Autopilot covers all your games:**
+
+- **None left out.** A Spawn profile shows only a dozen games, so older ones were missed. They now come from Spawn's site
+  index too, and the games you follow by link join in. A new game joins by itself.
+- **Updates watched.** Every 2 hours it tells you which games are new, updated, gone or back.
+- **Played daily, and after an update.** An updated game gets a play test soon after, at most once in 6 hours. A daily
+  run that was cut short goes on where it stopped.
+- **Games it covers**, a new list on the Autopilot page: when each was updated and last played, with a tick to leave
+  one out of the daily plays.
+- Reviews, likes and plays are watched on the games you follow too.
+
 ## v2.13.5 — 2026-12-26
 
 Free AI helpers for the games you make on Spawn: no AI key and no card needed. New here? Follow **Start here** in the

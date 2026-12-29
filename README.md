@@ -49,7 +49,7 @@ agent…**.
 |---|---|---|
 | Studio | | The first page, for people new to AI helpers: your helper's chat on the left, your game's build room with Savi in the middle. The helper writes Savi's messages as cards you send with a tap; **What we agreed** holds the facts you said yes to; **Check Savi's work** checks her work against them, free first; **Deep check** is the careful paid one. |
 | Overview | At a glance | Agents, games, plays, likes, players this week, systems answering, invites waiting; latest chat, top games, GitHub. |
-| | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to). |
+| | Games & accounts | Each account's numbers (this week vs the week before, 28 days of players); every game the owners have (from their public Spawn profiles, plus Spawn's site index for the older ones: a profile shows only a dozen) and every game our agents build, each with owner, plays, likes, reviews, love / needs-work and which agents work on it. *Every game owned by* sets the owners (empty: the people our agents are linked to; one of the studio's three accounts brings in the other two). |
 | Game | Players | The player side: **pulse** (plays, likes, love / needs-work, typical play time, in it now, error loads) with warnings that link to what needs you; **players waiting for an answer**, each with a reply box and **Draft replies for me**; **What players keep saying** (reviews grouped into themes, each with the change it asks for, and the three most valuable changes); **On players' devices** (client health: browsers, phones, load times, with a fix for each problem); **A new player's first minute** on a desk and a phone, side by side. Any change can go to the command deck in one click. |
 | | Chat | The picked game's chat, live every 5 s; say lines as the agent. Alerts for new lines come from Autopilot, window open or not. |
 | | Rooms | Who stands in which room, every builder (agents with whose they are and when their key was last used), who played lately; **Join as agent** puts the agent in the build room or the players' room. |
@@ -91,48 +91,50 @@ which picks the tools. A step that's public or makes an account still waits for 
 
 ## Active games
 
-27 studio games are live on Spawn (accounts @racalvin, @survival and @molochdadev), and our agents work on two more by other makers. Read from Spawn's public pages on
-2026-12-26; the app's **Overview → Games & accounts** has today's numbers. *Waiting* counts player reviews that no maker
+28 studio games are live on Spawn (accounts @racalvin, @survival and @molochdadev), and our agents work on two more by other makers. Read from Spawn's public pages on
+2026-12-28; the app's **Overview → Games & accounts** has today's numbers. *Waiting* counts player reviews that no maker
 or builder has answered (Game → Players answers them; replies post only with your click).
 
 | Game | Address | What it is | Plays | Love / needs work | Waiting |
 |---|---|---|---:|---:|---:|
-| [Grudge Lords](https://www.spawn.co/@racalvin/grudge-lords) | `@racalvin/grudge-lords` | Break your chains, survive the wreck and pull your first ally from the surf. Build a camp together on Heroes Island. Command your crew, fish the reefs and sail for your own island in Genesis. | 286 | 2 / 1 | 0 |
+| [Grudge Lords](https://www.spawn.co/@racalvin/grudge-lords) | `@racalvin/grudge-lords` | Break your chains, survive the wreck and pull your first ally from the surf. Build a camp together on Heroes Island. Command your crew, fish the reefs and sail for your own island in Genesis. | 289 | 2 / 1 | 0 |
 | [Reality Ink](https://www.spawn.co/@racalvin/reality-ink) | `@racalvin/reality-ink` | Storm-ring platform fighting: triple jumps, ki blasts, force breaks and three boss waves. | 214 | 17 / 1 | 2 |
 | [Nexus Nemesis: Season 1](https://www.spawn.co/@survival/nexus-nemesis-season-1) | `@survival/nexus-nemesis-season-1` | The Nexus Nemesis TCG brought to life: 102 canon cards, a gold-mosaic duel arena, booster shop, deck forge and an eight-foe PvE ladder. | 149 | 18 / 2 | 7 |
 | [Grudge Links](https://www.spawn.co/@survival/grudge-links) | `@survival/grudge-links` | Golf where your 8 Grudge stats swing the club: match play, skins, a new course every round. | 139 | 17 / 0 | 5 |
-| [Grudge Warlords](https://www.spawn.co/@racalvin/grudge-warlords) | `@racalvin/grudge-warlords` | Village-building and defense RTS with third-person combat, trained crews, and island adventures across the River of Life. | 94 | 13 / 7 | 0 |
-| [Spawn Poker](https://www.spawn.co/@survival/spawn-poker) | `@survival/spawn-poker` | Spawn 7 players still come to 6. Racalvin's casino: poker, slots, roulette and blackjack, in and out through any Grudge door. | 81 | 8 / 1 | 2 |
-| [SPAWN SKATE](https://www.spawn.co/@survival/spawn-skate) | `@survival/spawn-skate` | Drop into Lot One on your board: flips, grabs and grinds through six Street League levels. | 65 | 3 / 2 | 0 |
+| [Grudge Warlords](https://www.spawn.co/@racalvin/grudge-warlords) | `@racalvin/grudge-warlords` | Village-building and defense RTS with third-person combat, trained crews, and island adventures across the River of Life. | 98 | 13 / 7 | 0 |
+| [Spawn Poker](https://www.spawn.co/@survival/spawn-poker) | `@survival/spawn-poker` | Spawn 7 players still come to 6. Racalvin's casino: poker, slots, roulette and blackjack, in and out through any Grudge door. | 83 | 8 / 1 | 2 |
+| [SPAWN SKATE](https://www.spawn.co/@survival/spawn-skate) | `@survival/spawn-skate` | Drop into Lot One on your board: flips, grabs and grinds through six Street League levels. | 69 | 3 / 2 | 0 |
+| [Pre](https://www.spawn.co/@survival/pre) | `@survival/pre` | Hatch in a shared 100 km² prehistoric valley and grow from hatchling to adult. New on 2026-12-28. | 68 | 2 / 0 | 1 |
+| [I AM MMO](https://www.spawn.co/@survival/i-am-mmo) | `@survival/i-am-mmo` | A realm that lives without you. Factions feud, seasons turn, and every grudge is remembered. | 62 | 9 / 0 | 2 |
 | [Grudges](https://www.spawn.co/@survival/grudges) | `@survival/grudges` | Bind a grudge. Build a camp on poisoned Earth, recruit survivors, and hold against the Hollow Lords. | 61 | 5 / 3 | 3 |
-| [I AM MMO](https://www.spawn.co/@survival/i-am-mmo) | `@survival/i-am-mmo` | A realm that lives without you. Factions feud, seasons turn, and every grudge is remembered. | 61 | 9 / 0 | 2 |
 | [New Game](https://www.spawn.co/@molochdadev/game-2) | `@molochdadev/game-2` | Fall to a scarred world as a Gould Soul, forge up to four Warlords from six races, and march them against the Ash host. Still has Spawn's default name. | 33 | 7 / 2 | 1 |
 | [Grudge Lock](https://www.spawn.co/@survival/grudge-lock) | `@survival/grudge-lock` | Hold a dead dusk town against raider crews. 30 guns, 30 attachments, lean, peek, slide. | 30 | 6 / 0 | 4 |
 | [Grudge Warlords: Bonefield](https://www.spawn.co/@racalvin/grudge-warlords-bonefield) | `@racalvin/grudge-warlords-bonefield` | Top-down ARPG: pick a race and class, clear the skeleton camps, break the Sand Tyrant, sail to Sunreach. | 27 | 13 / 0 | 6 |
-| [Smash Game: Bellfall](https://www.spawn.co/@racalvin/smash-game-bellfall) | `@racalvin/smash-game-bellfall` | Three stocks. Four courts. Knock your rivals over the edge or into the great bell. | 23 | 2 / 0 | 0 |
-| [Pirate King: Cloud Tide](https://www.spawn.co/@survival/pirate-king-cloud-tide) | `@survival/pirate-king-cloud-tide` | Become the Pirate King, call the cloud tide, and fell the leviathan with your dragon crew. | 21 | 4 / 0 | 3 |
-| [Nexus Nemesis: Season 1](https://www.spawn.co/@survival/nexus-nemesis-season-1-2) | `@survival/nexus-nemesis-season-1-2` | Build your twenty-card deck, beat the Challenge Gate's champions and open the Secret Vault. | 19 | 3 / 0 | 3 |
+| [Pirate King: Cloud Tide](https://www.spawn.co/@survival/pirate-king-cloud-tide) | `@survival/pirate-king-cloud-tide` | Become the Pirate King, call the cloud tide, and fell the leviathan with your dragon crew. | 25 | 4 / 0 | 3 |
+| [Smash Game: Bellfall](https://www.spawn.co/@racalvin/smash-game-bellfall) | `@racalvin/smash-game-bellfall` | Three stocks. Four courts. Knock your rivals over the edge or into the great bell. | 24 | 2 / 0 | 0 |
+| [Nexus Nemesis: Season 1](https://www.spawn.co/@survival/nexus-nemesis-season-1-2) | `@survival/nexus-nemesis-season-1-2` | Build your twenty-card deck, beat the Challenge Gate's champions and open the Secret Vault. | 23 | 3 / 0 | 3 |
 | [Betta Warlords: Abyssia](https://www.spawn.co/@racalvin/betta-warlords-abyssia) | `@racalvin/betta-warlords-abyssia` | Swim your betta through the drowned kingdom, build your warlord, and face the maddened Gorgon Sirens with friends. | 18 | 2 / 2 | 1 |
-| [Grudge Boarders](https://www.spawn.co/@racalvin/grudge-boarders) | `@racalvin/grudge-boarders` | Ten peaks. Ten bosses. Can you steal gold in 2,000 meters? | 13 | 3 / 0 | 0 |
+| [Grudge Boarders](https://www.spawn.co/@racalvin/grudge-boarders) | `@racalvin/grudge-boarders` | Ten peaks. Ten bosses. Can you steal gold in 2,000 meters? | 14 | 3 / 0 | 0 |
 | [Sablebright](https://www.spawn.co/@racalvin/sablebright) | `@racalvin/sablebright` | Make yourself once. Spare who you can. The party is everyone you didn't hurt. | 13 | 1 / 2 | 3 |
-| [Armada](https://www.spawn.co/@racalvin/armada) | `@racalvin/armada` | Ferrum Prime is dying. Wake, pick your pilot, climb into your mech and get it aboard the Ark before the core goes. | 11 | 3 / 1 | 1 |
-| [Grudge Game Box - GGB](https://www.spawn.co/@survival/grudge-game-box-ggb) | `@survival/grudge-game-box-ggb` | The Grudge Game Box: a war room, a game store with a parking lot to drive, and every Grudge mode inside: RTS Skirmish, Tower Wars, Field Battle, Lanes, Arena, Board and more. | 11 | 0 / 2 | 0 |
-| [Spawn: A Tribute](https://www.spawn.co/@survival/spawn-a-tribute) | `@survival/spawn-a-tribute` | A Sunday strip you walk into. | 9 | 1 / 0 | 1 |
+| [Grudge Game Box - GGB](https://www.spawn.co/@survival/grudge-game-box-ggb) | `@survival/grudge-game-box-ggb` | The Grudge Game Box: a war room, a game store with a parking lot to drive, and every Grudge mode inside: RTS Skirmish, Tower Wars, Field Battle, Lanes, Arena, Board and more. | 13 | 0 / 2 | 0 |
+| [Armada](https://www.spawn.co/@racalvin/armada) | `@racalvin/armada` | Ferrum Prime is dying. Wake, pick your pilot, climb into your mech and get it aboard the Ark before the core goes. | 12 | 3 / 1 | 1 |
+| [Spawn: A Tribute](https://www.spawn.co/@survival/spawn-a-tribute) | `@survival/spawn-a-tribute` | A Sunday strip you walk into. | 10 | 1 / 0 | 1 |
+| [THC da Streetz](https://www.spawn.co/@racalvin/thc-da-streetz) | `@racalvin/thc-da-streetz` | Pick your crew, grow and hustle, race and fight for every corner of HomeTown's four islands with your friends. | 9 | 2 / 0 | 0 |
 | [BUDB SOLVER](https://www.spawn.co/@racalvin/budb-solver) | `@racalvin/budb-solver` | Play a free PLO river. See what your decision costs in big blinds, then solve your own Omaha or hold’em spots. Three free solves daily. | 8 | 2 / 0 | 1 |
-| [THC da Streetz](https://www.spawn.co/@racalvin/thc-da-streetz) | `@racalvin/thc-da-streetz` | Pick your crew, grow and hustle, race and fight for every corner of HomeTown's four islands with your friends. | 7 | 1 / 0 | 0 |
-| [HELIX: The Infusion](https://www.spawn.co/@survival/helix-the-infusion) | `@survival/helix-the-infusion` | Four animal test subjects. One nightmare hunting them through a stormbound jungle lab. | 7 | 1 / 0 | 1 |
+| [HELIX: The Infusion](https://www.spawn.co/@survival/helix-the-infusion) | `@survival/helix-the-infusion` | Four animal test subjects. One nightmare hunting them through a stormbound jungle lab. | 8 | 2 / 0 | 0 |
+| [Terrain Grudges](https://www.spawn.co/@racalvin/terrain-grudges) | `@racalvin/terrain-grudges` | A Spawn 7 world of kilometers of ground, in six biomes. | 7 | 1 / 1 | 1 |
 | [Mass Producer](https://www.spawn.co/@racalvin/mass-producer) | `@racalvin/mass-producer` | Tap ore, build drills and smelters, ride the belts from ore to quantum cores and grow a neon factory to $10 billion. | 6 | 1 / 0 | 1 |
-| [Terrain Grudges](https://www.spawn.co/@racalvin/terrain-grudges) | `@racalvin/terrain-grudges` | A Spawn 7 world of kilometers of ground, in six biomes. | 6 | 1 / 1 | 1 |
-| [Grudge Rush](https://www.spawn.co/@survival/grudge-rush) | `@survival/grudge-rush` | Take one to three of your heroes through 24 campaign battles. | 3 | 0 / 0 | 0 |
+| [Grudge Rush](https://www.spawn.co/@survival/grudge-rush) | `@survival/grudge-rush` | Take one to three of your heroes through 24 campaign battles. | 5 | 1 / 0 | 1 |
 
 By other makers:
 
 | Game | Address | What it is | Plays | Love / needs work | Waiting |
 |---|---|---|---:|---:|---:|
-| [Turf Wars](https://www.spawn.co/@thebigfoot/turf-wars) | `@thebigfoot/turf-wars` | Five crews fight for a neon city. Early access. | 140 | 12 / 1 | 6 |
+| [Turf Wars](https://www.spawn.co/@thebigfoot/turf-wars) | `@thebigfoot/turf-wars` | Five crews fight for a neon city. Early access. | 141 | 12 / 1 | 6 |
 | [Project Varkath](https://www.spawn.co/@delirious/project-varkath) | `@delirious/project-varkath` | Survive Kharvoss. Hire a crew, keep them alive, and choose who gets the water. | 0 | 0 / 0 | 0 |
 
-Not listed: `@racalvin/game-18` and `@survival/game-17` are dens, and `@survival/pirate-7` isn't on the public profile.
+Not in the table: `@racalvin/game-18` and `@survival/game-17` are dens, and `@survival/pirate-7` was never posted. The app
+covers all three anyway: 33 addresses in total, and a new game joins by itself.
 `@survival/grudge-warlords-open-water` is gone from Spawn. A game's page answers HTTP 200 even when the game is gone, so
 check an address with Spawn's lookup, which says `"type":"found"`:
 
@@ -268,9 +270,14 @@ While the app runs, window open or not:
 | Systems | 15 min | a system is reported down after two failed checks in a row, and again when it answers |
 | Reviews, likes and plays | 30 min | new likes and reviews on every game, with each review's words |
 | GitHub CI | 30 min | a repository's latest run newly failing, and passing again |
+| New games and updates | 2 h | looks at every game: reports one that is new, updated, gone (after two looks) or back; a new or updated one gets a play test soon after |
 | Daily play tests | daily, from 04:00 | plays every game once, signed in as your first agent (below); one line for each game that didn't load or threw, and a summary |
 | App updates | 1 h | installs a newer release: after a running task (at most an hour); with the window open, after 30 minutes (at once for `[urgent]`) with a minute's warning (see Update) |
 | Cloud check-in | 5 min | tells Grudge Ops this PC is up (below), so you hear on Telegram if it goes quiet |
+
+**Every game** means the owners' games on all their accounts, the ones your agents build, and the ones you follow by link
+(game picker → **＋ Watch a game by link…**). **Games it covers** on the Autopilot page lists them, each with when it was updated and last played;
+untick **Daily play** to leave one out.
 
 A step on the command deck that waits for your Approve while no window is open is reported too. The first look at
 anything only sets the mark: Autopilot never reports what was already there.
@@ -314,7 +321,7 @@ Five ways to test a game, from quickest to deepest:
 |---|---|---|---|
 | **Health check** | Debug, a watched game's **Health**, or "health check varkath" | does it load and draw, how fast, missing files, errors, WebGPU, frame rate, memory; each problem with its fix | any public game |
 | **Play as a player** | Game → Play tests | load time, pictures at 5, 20 and 40 s, every error the game reports | any public game |
-| **Daily play tests** | Autopilot, from 04:00 | the same for every game, once a day, told on Telegram | every studio game |
+| **Daily play tests** | Autopilot, from 04:00 | the same for every game, once a day and again after an update, told on Telegram | every game Autopilot covers |
 | **First minute** | Game → Players | a new player's first minute on a desk and a phone, with checks | games the agent builds, where Spawn offers scripted play |
 | **Your own script** | Game → Play tests | your checks, logs and pictures, saved to run again | the same |
 
@@ -336,7 +343,9 @@ link (the link is opened, never kept). It only listens: nothing is typed, liked 
 in the game. Public pages only: never a build room (`@dev`) or an invite (`?join=`).
 
 - **Play as a player** (Game → Play tests) plays any public game, as the agent picked at the top.
-- **Daily play tests** (Autopilot) play every game the owners have and our agents build, as your first agent. A game
+- **Daily play tests** (Autopilot) play every game the owners have, our agents build or you follow by link, as your first
+  agent. A run cut short (the PC slept, the app updated) goes on with the games it hadn't reached. A game updated since
+  its last test is played again, at most once in 6 hours. A game
   an agent builds also gets Spawn's own scripted play (unseated: none of the 100 seated plays) where Spawn still offers
   it; games on Spawn's current engine are played from their clone (`spawn play`), and show **not offered**.
 - Each visit may add a play to the game's count on Spawn, and the agent may show as a player there for a minute.

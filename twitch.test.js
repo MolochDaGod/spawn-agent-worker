@@ -53,6 +53,18 @@ describe("sign-in", () => {
     expect(o).toEqual({ spent: ["r0"], kept: ["r1"], e: "Twitch signed this app out. Press Connect Twitch again.", left: 0, raw: false });
     rmSync(dir, { recursive: true, force: true });
   }, 60000);
+  test("a sign-out while Twitch is still answering isn't undone by the late answer", async () => {
+    const dir2 = mkdtempSync(join(tmpdir(), "saw-tw2-")), L = `${process.cwd().replace(/\\/g, "/")}/lib/`;
+    const code = `
+      const { state } = await import("${L}state.js"), tw = await import("${L}twitch.js"), v = await import("${L}vault.js"); let gone = [];
+      tw.setClientId("abcdefghij0123456789abcdefghij"); state.keys[tw.REFRESH] = "r0";
+      globalThis.fetch = async (u, o) => { u = String(u); if (u.includes("/revoke")) { gone.push(o.body.get("token")); return Response.json({}); } await new Promise((d) => setTimeout(d, 60)); return Response.json({ access_token: "a1", refresh_token: "r1", expires_in: 14000 }); };
+      const p = tw.me().catch((e) => e.message); await Bun.sleep(10); await tw.signOut(); const said = await p; await Bun.sleep(20);
+      console.log(JSON.stringify({ said, kept: v.readVault().keys.length, mem: !!state.keys[tw.REFRESH], gone }));`;
+    const r = Bun.spawnSync([process.execPath, "-e", code], { env: { ...process.env, SPAWN_WORKER_DIR: dir2 } });
+    expect(JSON.parse(r.stdout.toString().trim().split("\n").pop())).toEqual({ said: "Twitch was disconnected.", kept: 0, mem: false, gone: ["a1"] });
+    rmSync(dir2, { recursive: true, force: true });
+  }, 60000);
   test("a client secret or other text isn't taken for a Client ID", () => { expect(() => twitch.setClientId("not an id!")).toThrow(/Client ID/); });
 });
 
@@ -62,6 +74,15 @@ test("each clip covers its whole moment and none of the next", () => {
   for (const [i, m] of p.entries()) {
     expect(m.clipEnd - m.clipSeconds).toBeLessThan(m.start); expect(m.clipEnd).toBeGreaterThan(m.start + m.seconds);
     if (p[i + 1]) expect(m.clipEnd).toBeLessThan(p[i + 1].start - 1);
+  }
+});
+
+test("a moment longer than a clip can be is cut into parts that leave nothing out", () => {
+  for (const seconds of [58, 59, 90, 119.5]) {
+    const p = cast.plan([{ title: "M", seconds }]), start = cast.LEAD + cast.PAD;
+    expect(p.length).toBe(seconds <= 58 ? 1 : seconds > 114 ? 3 : 2);
+    expect(p[0].clipEnd - p[0].clipSeconds).toBeLessThanOrEqual(start - 1); expect(p.at(-1).clipEnd).toBeGreaterThanOrEqual(start + seconds);
+    for (const [i, m] of p.entries()) { expect(m.clipSeconds).toBeLessThanOrEqual(60); expect(m.clipSeconds).toBeGreaterThanOrEqual(5); if (i) expect(m.clipEnd - m.clipSeconds).toBeLessThan(p[i - 1].clipEnd); }
   }
 });
 
@@ -82,6 +103,30 @@ describe.skipIf(!has)("with FFmpeg", () => {
       expect(Math.abs(Number(p.format.duration) - (cast.LEAD + 5 + cast.PAD * 4))).toBeLessThan(0.7);
     } finally { rmSync(r.dir, { recursive: true, force: true }); }
   }, 120000);
+  const args = (o) => ["-hide_banner", "-loglevel", "warning", "-y", "-i", "pipe:0", "-f", "flv", o];
+  test("only its own window feeds or ends a broadcast; one that never sends anything is ended", async () => {
+    const b = cast.send({ kind: "screen", url: "x", args: args(join(d, "n.flv")), firstPieceMs: 700 });
+    expect(cast.feed("another", new Uint8Array(4))).toBe(false); cast.lost("another"); expect(cast.broadcasting().ending).toBe(false);
+    const r = await b.over; expect(r).toMatchObject({ ok: false, why: "No picture came from the window, so the stream was ended." }); expect(cast.broadcasting()).toBeNull();
+    const c = cast.send({ kind: "screen", url: "x", args: args(join(d, "n.flv")) }); cast.lost(c.id); expect((await c.over).ok).toBe(false); expect(cast.broadcasting()).toBeNull();
+  }, 30000);
+  test("Stop ends the preparation at once, and a start still waiting on Twitch never goes out", async () => {
+    const routes = (await import("./lib/routes/twitch.js")).default({ broadcast() {} }), call = (p, body = {}) => routes[p]({ req: { method: "POST" }, body, q: new URLSearchParams() });
+    const tw = await import("./lib/twitch.js"); let sent = 0, release; const gate = new Promise((ok) => (release = ok)); state.keys[tw.REFRESH] = "r"; tw._reset();
+    const { spyOn } = await import("bun:test"); const v = await import("./lib/vault.js"), k = spyOn(v, "addKey").mockImplementation((o) => ({ id: "t", ...o, value: undefined })), s = spyOn(cast, "send").mockImplementation(() => { sent++; throw new Error("sent"); });
+    try {
+      globalThis.fetch = async (u) => { u = String(u);
+        if (u.includes("/token")) return Response.json({ access_token: "a", refresh_token: "r", expires_in: 9999 });
+        if (u.includes("/streams/key")) { await gate; return Response.json({ data: [{ stream_key: "live_1_a" }] }); }
+        if (u.includes("twitch.tv")) return Response.json({ data: [{ id: "7", login: "m", display_name: "M" }], ingests: [] });
+        if (u.includes("spawnfile")) return new Promise(() => {}); // a film that never comes
+        return new Response(page([row()])); };
+      const live = call("/api/twitch/live", { test: true }).catch((e) => e.message); await Bun.sleep(300); await call("/api/twitch/stop"); release(); expect(await live).toMatch(/Stopped before it started/);
+      globalThis.fetch = ((was) => async (u, o) => String(u).includes("spawnfile") ? new Promise((_, no) => o.signal.addEventListener("abort", () => no(new Error("aborted")))) : was(u, o))(globalThis.fetch);
+      await call("/api/twitch/reel", { from: "@a", ids: [row().id], test: true }); await Bun.sleep(1500); await call("/api/twitch/reel/stop"); await Bun.sleep(400);
+      const now = await (await routes["/api/twitch"]({ q: new URLSearchParams() })).json(); expect(now.reel.state).toBe("stopped"); expect(now.busy).toBe(false); expect(sent).toBe(0);
+    } finally { k.mockRestore(); s.mockRestore(); }
+  }, 30000);
   test("one broadcast at a time; the key never shows in what the app says", async () => {
     const url = "rtmp://127.0.0.1:1/app/live_123_abcDEF";
     const b = cast.send({ kind: "screen", url, args: ["-hide_banner", "-loglevel", "warning", "-f", "lavfi", "-i", "color=d=1", "-f", "flv", url] });
