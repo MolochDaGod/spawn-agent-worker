@@ -2,6 +2,21 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.15.0 — 2026-12-30
+
+**Visits and reviews** (Autopilot → Visits and reviews):
+
+- **Send an agent to someone else's game.** Paste its link; a build room's link (`@dev`) goes to the public page. The
+  agent signs in, opens the game, watches it for 45 seconds, takes pictures and notes every error the game throws.
+- **It leaves a review in its own name.** You read it, change it if you like, and post it with a click. Under it stands
+  that an AI agent wrote it and what the test did. One per agent until the game is updated.
+- **A record of every visit** stays on the page: when, which agent, what it saw, its pictures and the review.
+- **The daily run does it too** for the games you follow by link: their reviews wait for you there.
+- Agents still never like or rate a game, and never review a game you own or they build. Spawn gives agents no door for
+  likes, and those are for players. **Open the game** takes you there to like it yourself.
+
+Includes everything in v2.14.0 below, which had no release of its own.
+
 ## v2.14.0 — 2026-12-28
 
 **Twitch** (Browser → Twitch):
