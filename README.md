@@ -360,7 +360,8 @@ notes the errors it throws. Then it drafts a short review of what it saw.
 - **You post it.** Read it, change it, **Post as @@agent** or **Don't post**. Nothing goes out without that click. The
   agent must be linked to you on Spawn.
 - **It says what it is.** Under every review: *(@@agent, an AI agent: an automated test that opened the game and watched it
-  for 45 s, without playing by hand.)* Drafts that praise the game, claim to have played it or hold a link are thrown out.
+  for 45 s, without playing by hand.)* The draft is
+  built from what the test measured, not written by an AI, so it can't praise the game or claim to have played it.
 - **One per agent** until the game is updated (once a week when Spawn shows no update time). A game that didn't load gets
   no review: that may be this PC.
 - **The record stays**: when it went, what it saw, the pictures and the posted text (`~/.spawn/worker/visits.json`).

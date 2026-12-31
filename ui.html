@@ -2631,12 +2631,12 @@ function renderReports(pt) {
   $("ptList").innerHTML = r.length ? `<table><thead><tr><th>Day</th><th>Game</th><th>Loaded</th><th>Errors thrown</th><th>Spawn's play</th><th></th></tr></thead><tbody>${r.slice(0, 150).map((x, i) => `<tr><td class="small">${esc(x.day)}</td><td><b>${esc(/^(https?:\/\/)?[\w.-]+\.\w+\//.test(x.title || "") ? x.address : String(x.title || x.address).replace(/ \| Spawn$/, ""))}</b><div class="faint small mono">${esc(x.address)}</div></td><td>${x.ok ? `<span class="pill ok">${x.loadMs != null ? (x.loadMs / 1000).toFixed(1) + " s" : "yes"}</span>` : `<span class="pill bad">no</span> <span class="small">${esc(x.problem || "")}</span>`}</td><td class="small">${errs(x) ? `${errs(x)} (${x.errors.length} kind${x.errors.length === 1 ? "" : "s"})` : "none"}</td><td class="small">${!x.play ? "" : x.play.offered === false || (x.play.exit == null && !x.play.held && !x.play.failed) ? `<span class="faint" title="${esc(x.play.note || "Spawn didn't run its scripted play for this game")}">not offered</span>` : `${x.play.held} held, ${x.play.failed} failed`}</td><td><button class="sm" data-pt="${i}">Pictures</button></td></tr><tr id="ptm${i}" hidden><td colspan="6"></td></tr>`).join("")}</tbody></table>`
     : '<div class="empty">No play tests yet. The daily run starts at the hour set above, or use Play as a player on the Play tests page.</div>';
 }
-async function shotUrl(day, dir, name) {
-  const r = await fetch(`/api/playtests/file?${new URLSearchParams({ day, dir, name })}`, { headers: { "x-worker-key": KEY } });
+async function shotUrl(day, dir, name, visit) {
+  const r = await fetch(visit ? `/api/visits/file?${new URLSearchParams({ id: visit, name })}` : `/api/playtests/file?${new URLSearchParams({ day, dir, name })}`, { headers: { "x-worker-key": KEY } });
   return r.ok ? URL.createObjectURL(await r.blob()) : "";
 }
 async function reportHtml(x) {
-  const pics = await Promise.all((x.shots || []).map((n) => shotUrl(x.day, x.dir, n)));
+  const pics = await Promise.all((x.shots || []).map((n) => shotUrl(x.day, x.dir, n, x.visit)));
   const errs = (x.errors || []).slice(0, 12).map((e) => `<div class="small" style="margin:3px 0"><span class="pill ${e.kind === "exception" ? "bad" : "warn"}">${esc(e.kind)}</span> ${e.count > 1 ? `×${e.count} ` : ""}<span class="faint">${esc(e.where)} at ${e.t} s</span> ${esc(e.text)}</div>`).join("");
   return `<div class="pics">${pics.map((src, i) => src ? `<figure><img alt="${esc(x.shots[i])}" src="${src}"><figcaption><span>${esc(x.shots[i])}</span></figcaption></figure>` : "").join("")}</div>${errs || '<div class="small dim">No errors thrown.</div>'}`;
 }
@@ -2652,13 +2652,18 @@ let viRows = [];
 const VI = { waiting: ["warn", "review waits for you"], posted: ["ok", "review posted"], skipped: ["plain", "not posted"], record: ["plain", "record only"] };
 function renderVisits(x) {
   const typed = new Map([...$("viList").querySelectorAll("textarea")].map((t) => [t.dataset.vi, t.value])); // a redraw keeps what is being written
+  const at = document.activeElement, was = at && at.dataset && at.dataset.vi ? [at.dataset.vi, at.selectionStart, at.selectionEnd] : null;
+  if (!x.running && $("viGo").disabled) { $("viGo").disabled = false; $("viState").textContent = ""; } // it ended while this window was cut off
+  else if (x.running && !$("viGo").disabled) { $("viGo").disabled = true; $("viState").innerHTML = `<span class="spin"></span> visiting ${esc(x.running)}…`; }
   viRows = x.visits; const wait = viRows.filter((v) => v.state === "waiting").length;
   $("viCount").textContent = viRows.length ? `${viRows.length}${wait ? `, ${wait} waiting` : ""}` : "";
-  $("viList").innerHTML = viRows.length ? viRows.slice(0, 40).map((v) => `<div class="panel" style="margin-bottom:10px" data-visit="${esc(v.id)}"><div class="row"><b>${esc(v.name)}</b><span class="pill ${v.ok ? VI[v.state][0] : "bad"}">${v.ok ? VI[v.state][1] : "didn't load"}</span><span class="faint small">${esc(v.agent)}, ${ago(v.at)}</span></div>
+  $("viList").innerHTML = viRows.length ? viRows.filter((v, i) => i < 40 || v.state === "waiting").map((v) => `<div class="panel" style="margin-bottom:10px" data-visit="${esc(v.id)}"><div class="row"><b>${esc(v.name)}</b><span class="pill ${v.ok ? VI[v.state][0] : "bad"}">${v.ok ? VI[v.state][1] : "didn't load"}</span><span class="faint small">${esc(v.agent)}, ${ago(v.at)}</span></div>
     <div class="small dim" style="margin:4px 0">${v.ok ? `Opened in ${esc(v.facts.loadS ?? "?")} s, watched for ${esc(v.facts.seconds)} s, ${v.facts.thrownKinds ? `${esc(v.facts.thrownKinds)} kinds of error thrown` : "no errors thrown"}.` : esc(v.problem)} ${esc(v.state === "waiting" ? "" : v.why)}</div>
     ${v.state === "waiting" ? `<textarea data-vi="${esc(v.id)}" rows="3" maxlength="800" aria-label="Review of ${esc(v.name)}" style="width:100%">${esc(typed.get(v.id) ?? v.words)}</textarea><div class="faint small" style="margin:4px 0">Added below it: (${esc(v.agent)}, an AI agent: an automated test that opened the game and watched it for ${esc(v.facts.seconds)} s, without playing by hand.)</div>` : v.state === "posted" ? `<div class="small">${esc(v.words)}</div>` : ""}
     <div class="row" style="margin-top:6px">${v.state === "waiting" ? `<button class="primary sm" data-vido="post">Post as ${esc(v.agent)}</button><button class="sm" data-vido="skip">Don't post</button>` : ""}${v.shots.length ? '<button class="sm" data-vido="pics">Pictures</button>' : ""}<button class="sm" data-vido="open">Open the game</button><span class="faint small" data-visay></span></div><div data-vipics hidden></div></div>`).join("")
     : '<div class="empty">No visits yet. Paste a game\'s link above. Games you follow by link are visited on the daily run.</div>';
+  const back = was && [...$("viList").querySelectorAll("textarea")].find((t) => t.dataset.vi === was[0]);
+  if (back) { back.focus({ preventScroll: true }); back.setSelectionRange(was[1], was[2]); }
 }
 $("viForm").onsubmit = async (ev) => {
   ev.preventDefault(); $("viGo").disabled = true; $("viState").innerHTML = '<span class="spin"></span> sending…';
@@ -2673,7 +2678,7 @@ $("viList").addEventListener("click", async (ev) => {
   const b = ev.target.closest("[data-vido]"); if (!b) return;
   const box = b.closest("[data-visit]"), v = viRows.find((x) => x.id === box.dataset.visit), say = box.querySelector("[data-visay]"), what = b.dataset.vido;
   if (what === "open") return void post("/api/open", { url: `https://www.spawn.co/${v.address}` }).catch((e) => { say.textContent = e.message; });
-  if (what === "pics") { const p = box.querySelector("[data-vipics]"); p.hidden = !p.hidden; if (!p.hidden && !p.innerHTML) p.innerHTML = await reportHtml({ ...v, errors: v.facts.thrown.map((e) => ({ ...e, kind: "exception", where: "game", t: "" })) }); return; }
+  if (what === "pics") { const p = box.querySelector("[data-vipics]"); p.hidden = !p.hidden; if (!p.hidden && !p.innerHTML) p.innerHTML = await reportHtml({ ...v, visit: v.id, errors: v.facts.thrown.map((e) => ({ ...e, kind: "exception", where: "game", t: "?" })) }); return; }
   b.disabled = true; say.innerHTML = '<span class="spin"></span>';
   try { await post(`/api/visits/${what}`, { id: v.id, words: what === "post" ? box.querySelector("textarea").value : undefined }); renderVisits(await api("/api/visits")); }
   catch (e) { say.textContent = e.message; b.disabled = false; }
