@@ -50,8 +50,9 @@ const script = `
   out.lost = await say(V.post({ id: b.id, token: "t", resolve, api: async () => { throw new Error("net"); } }));
   out.mine = await say(V.post({ id: (await V.record({ report: { ...rep, address: "@x/y" }, agent: "@@bot" })).id, token: "t", resolve, api, ours: () => true }));
   out.noToken = await say(V.post({ id: b.id, token: "", resolve, api }));
+  const during = Bun.sleep(5).then(() => { try { V.skip(b.id); return "skipped"; } catch (e) { return e.status; } });
   out.twice = await Promise.all([say(V.post({ id: b.id, words: "Opened in 8 s.", token: "t", resolve, api })), say(V.post({ id: b.id, token: "t", resolve, api }))]);
-  out.again = await say(V.post({ id: b.id, token: "t", resolve, api })); out.skipPosted = await Promise.resolve().then(() => V.skip(b.id)).then(() => "ok", (e) => e.status);
+  out.during = await during; out.again = await say(V.post({ id: b.id, token: "t", resolve, api })); out.skipPosted = await Promise.resolve().then(() => V.skip(b.id)).then(() => "ok", (e) => e.status);
   const c = await V.record({ report: rep, agent: "@@bot", mark: "1" }); out.sameVersion = [c.state, c.why]; out.sent = sent.slice();
   const fs = await import("node:fs"), d = process.env.SPAWN_WORKER_DIR + "/t"; fs.mkdirSync(d); fs.writeFileSync(d + "/05s.jpg", "one"); const p = await V.record({ report: { ...rep, dir: d }, agent: "@@pic" }); fs.writeFileSync(d + "/05s.jpg", "two");
   out.pic = [fs.readFileSync(V.visitFile(p.id, "05s.jpg"), "utf8"), V.visitFile(p.id, "../../visits.json"), V.visitFile("..", "05s.jpg")];
@@ -64,7 +65,7 @@ test("a visit's life: drafted, replaced, posted once by its own agent, never for
   expect(o.first).toEqual(["waiting", "1 Spawn - Survival", "The page opened in 8.2 s, and I saw no errors while I watched."]);
   expect(o.replaced).toEqual(["waiting", "skipped"]); expect(o.own).toBe("record"); expect(o.bad).toBe("record");
   expect(o.closed).toMatch(/^403 .*linked to you/); expect(o.lost).toMatch(/^504 .*may have arrived/); expect(o.noToken).toMatch(/^400/);
-  expect(o.twice).toEqual(["posted", "409 A review of this game is being posted."]); expect(o.again).toMatch(/^409/); expect(o.skipPosted).toBe(409);
+  expect(o.twice).toEqual(["posted", "409 A review of this game is being posted."]); expect(o.during).toBe(409); expect(o.again).toMatch(/^409/); expect(o.skipPosted).toBe(409);
   expect(o.mine).toMatch(/^409 .*yours now/); expect(o.pic).toEqual(["one", null, null]); expect(o.kept).toEqual([true, true, false]);
   expect(o.sameVersion[0]).toBe("record"); expect(o.sent.length).toBe(1);
   expect(o.sent[0][2]).toEqual({ body: "Opened in 8 s.\n\n(@@bot, an AI agent: an automated test that opened the game and watched it for 45 s, without playing by hand.)" });
