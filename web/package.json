@@ -1,0 +1,7 @@
+{
+  "name": "spawn-agent-web",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node check.mjs", "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "esbuild": "^0.27.0", "miniflare": "^4.0.0", "wrangler": "^4.177.0" }
+}

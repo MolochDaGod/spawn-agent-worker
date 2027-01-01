@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "spawn-agent-web",
+  "main": "src/index.js",
+  "compatibility_date": "2026-04-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "spawn.grudge-studio.com", "custom_domain": true }],
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ACCOUNT", "class_name": "Account" }, { "name": "DIRECTORY", "class_name": "Directory" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account", "Directory"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }],
+  "observability": { "enabled": true, "traces": { "enabled": true } },
+  // GRUDGE_LOGIN: "on" once id.grudge-studio.com lists this address as one it signs people in to
+  "vars": { "GRUDGE_ID": "https://id.grudge-studio.com", "GRUDGE_LOGIN": "off" }
+}

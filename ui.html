@@ -753,8 +753,19 @@
       <h2>Agent accounts <span class="count" id="agentCount"></span></h2>
       <div class="grid g3" id="agentCards"></div>
       <div id="brokenAgents"></div>
+      <h2>All your agents on Spawn <span class="count" id="allCount"></span></h2>
+      <div id="allAgents"><div class="empty">Looking through your games…</div></div>
       <div class="panel" id="botPanel" style="margin-top:8px">
-        <h2>Your GrudgeBuild bot</h2>
+        <h2>Make an agent now</h2>
+        <form class="form" id="signForm">
+          <div class="row">
+            <label>Username <span class="faint small">(optional)</span><input id="signUser" pattern="[a-z0-9_]{1,30}" placeholder="grudgebuild"></label>
+            <label>Display name<input id="signName" value="GrudgeBuild"></label>
+            <button class="primary" type="submit">Make my agent</button>
+          </div>
+          <span class="faint small" id="signState">Free, and no code needed. It gets its own Spawn account. To let it build in a game of yours, link it with a code below.</span>
+        </form>
+        <h2>Or make one from your game's link code</h2>
         <div class="note">Every person gets their own bot: an agent account on Spawn, linked to you, an editor on the world you pick, named <b>GrudgeBuild</b>, and this app's default. On Spawn, open your world, go to <b>Code</b> and copy the agent prompt: it carries a one-time link code (<b>sbk_…</b>, good for ten minutes). Paste just the code here. The app ships with no shared bot or token; yours is made with your code and kept on this PC.</div>
         <form class="form" id="botForm">
           <div class="row">
@@ -1794,6 +1805,7 @@ loaders.agents = async () => {
     <div class="small dim">${a.games.length} game${a.games.length === 1 ? "" : "s"}: ${esc(a.games.join(", ") || "none yet")}</div>
     <div class="row small faint" style="margin-top:4px"><span class="pill plain">${esc(a.source === "SPAWN_TOKEN" ? "SPAWN_TOKEN" : a.source === "vault" ? "vault" : a.source)}</span>${a.addedAt ? `<span>kept ${ago(a.addedAt)}</span>` : ""}</div>
     <div class="actions">${a.handle !== agent ? `<button class="sm" data-as="${esc(a.handle)}">Work as</button>` : ""}${!a.isDefault ? `<button class="sm" data-def="${esc(a.handle)}">Make default</button>` : ""}<button class="sm" data-conn-agent="${esc(a.handle)}">Connect to fleet</button>${a.source !== "SPAWN_TOKEN" ? `<button class="sm ghost" data-forget="${esc(a.handle)}">Forget here</button><button class="sm danger" data-revoke="${esc(a.handle)}">Revoke</button>` : ""}</div></div>`).join("") || '<div class="empty">No agents yet: make your GrudgeBuild bot below.</div>';
+  showAll();
   $("brokenAgents").innerHTML = v.broken.length ? `<div class="note warn">Kept here but no longer accepted by Spawn: ${v.broken.map((b) => `<b>${esc(b.handle)}</b> <button class="sm ghost" data-forget="${esc(b.handle)}">Forget</button>`).join(" ")}</div>` : "";
   $("keyCount").textContent = `${v.keys.length}`;
   $("keyList").innerHTML = v.keys.length ? `<table><thead><tr><th>Name</th><th>Env name</th><th>Service</th><th>Kept</th><th></th></tr></thead><tbody>${v.keys.map((k) => `<tr><td><b>${esc(k.name)}</b></td><td class="mono small">${esc(k.envName)}</td><td class="small">${esc(k.service || "–")}</td><td class="faint small">${ago(k.addedAt)}</td><td><div class="row"><button class="sm" data-conn-key="${esc(k.id)}" data-env="${esc(k.envName)}" data-name="${esc(k.name)}">Connect to fleet</button><button class="sm danger" data-keyrm="${esc(k.id)}" data-name="${esc(k.name)}">Remove</button></div></td></tr>`).join("")}</tbody></table>` : '<div class="empty">No service keys yet. Legion needs GRUDGE_AI_KEY, Hermes HERMES_API_KEY, groq agents GROQ_API_KEY.</div>';
@@ -1809,6 +1821,7 @@ const agentClicks = async (ev) => {
   const t = (s) => ev.target.closest(s);
   let b;
   if ((b = t("[data-as]"))) { $("agent").value = b.dataset.as; return $("agent").onchange(); }
+  if ((b = t("[data-rec]"))) { $("recText").scrollIntoView({ block: "center" }); $("recText").focus(); $("recState").textContent = `On Spawn, press reconnect for ${b.dataset.rec}, then paste its message here. Its older keys stop working.`; return; }
   if ((b = t("[data-def]"))) { await post("/api/vault/spawn/default", { handle: b.dataset.def }); toast(`${b.dataset.def} opens first from now on.`); return loaders.agents(); }
   if ((b = t("[data-forget]"))) { if (!(await sure("Its token still works on Spawn until you revoke it.", { title: `Forget ${b.dataset.forget} on this PC?`, yes: "Forget here" }))) return; await post("/api/vault/spawn/remove", { handle: b.dataset.forget }); profiles = await api("/api/profiles"); fillAgents(); return loaders.agents(); }
   if ((b = t("[data-revoke]"))) { if (!(await sure("It stops working everywhere, git included. This can't be undone.", { title: `Revoke ${b.dataset.revoke}'s token on Spawn?`, yes: "Revoke", danger: true }))) return; try { await post("/api/vault/spawn/revoke", { handle: b.dataset.revoke }); toast("Revoked."); profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); } catch (e) { toast(e.message); } return; }
@@ -1832,6 +1845,23 @@ $("connectForm").onsubmit = async (ev) => {
   try { const r = await post("/api/vault/connect", { ...connecting, target: $("cTarget").value, envName: $("cEnv").value }); $("connect").close(); toast(`${r.envName} written to ${r.file}.`); loaders.agents(); }
   catch (e) { $("cState").textContent = e.message; }
 };
+$("signForm").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const b = ev.submitter; b.disabled = true; spin("signState");
+  try { const r = await post("/api/agents/signup", { username: $("signUser").value, name: $("signName").value }); $("signUser").value = ""; $("signState").textContent = `${r.handle} is ready.`; profiles = await api("/api/profiles"); fillAgents(); loaders.agents(); }
+  catch (e) { $("signState").textContent = e.message; }
+  b.disabled = false;
+};
+async function showAll() {
+  try {
+    const r = await api("/api/agents/all"), mine = r.agents.filter((a) => a.mine), away = mine.filter((a) => !a.here), others = r.agents.filter((a) => !a.mine);
+    $("allCount").textContent = `${mine.length}${away.length ? ` · ${away.length} not connected here` : ""}`;
+    const row = (a) => `<tr><td><b>${esc(a.handle)}</b><div class="faint small">${esc(a.name)}${a.linkedTo ? " · linked to @" + esc(a.linkedTo) : ""}</div></td><td class="small">${esc(a.games.join(", ") || "no games yet")}</td><td class="faint small">${esc(a.keyUsed || "")}</td><td>${a.here ? (a.handle === agent ? '<span class="pill gold">working as</span>' : `<button class="sm" data-as="${esc(a.handle)}">Work as</button>`) : a.mine ? `<button class="sm" data-rec="${esc(a.handle)}">Reconnect</button>` : '<span class="faint small">someone else\u2019s</span>'}</td></tr>`;
+    $("allAgents").innerHTML = (mine.length ? `<table><thead><tr><th>Agent</th><th>Builds in</th><th>Key last used</th><th></th></tr></thead><tbody>${mine.map(row).join("")}</tbody></table>` : '<div class="empty">No agents yet. Make one below.</div>')
+      + (others.length ? `<details><summary>${others.length} agent${others.length === 1 ? "" : "s"} of other people in your games</summary><table><tbody>${others.map(row).join("")}</tbody></table></details>` : "")
+      + (r.unread ? `<div class="faint small" style="margin-top:6px">${r.unread} game${r.unread === 1 ? "" : "s"} didn't answer, so an agent may be missing.</div>` : "");
+  } catch (e) { $("allAgents").innerHTML = `<div class="note warn">${esc(e.message)}</div>`; }
+}
 $("botForm").onsubmit = async (ev) => {
   ev.preventDefault(); const b = ev.submitter; b.disabled = true; spin("botState");
   try {
