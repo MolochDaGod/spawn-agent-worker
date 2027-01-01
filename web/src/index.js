@@ -40,6 +40,7 @@ async function api(req, env) {
     return json({ ok: true, who }, 200, headers);
   };
   if (path === "/login/grudge" && post) {
+    if (env.GRUDGE_LOGIN !== "on") return json({ error: "Grudge ID sign-in isn't switched on here yet." }, 503);
     const token = String(body.token || "");
     if (token.length < 20 || token.length > 4000) return json({ error: "That sign-in didn't come through. Try again." }, 400);
     const r = await fetch(`${env.GRUDGE_ID}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` }, redirect: "manual", signal: AbortSignal.timeout(15000) }).catch(() => null);

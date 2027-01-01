@@ -88,6 +88,7 @@ await test("signing in while Spawn is down loses no agent", async () => {
   down = true; assert.equal((await c.go("/login/grudge", { token: LOGIN + "CCC" })).status, 200); down = false;
   assert.deepEqual((await d.go("/state")).agents.map((x) => x.handle), [made]);
 });
+await test("a game the AI names wrongly isn't swapped for the picked one", async () => { sent.length = 0; aiSays = ['{"tool":"draft_publish","args":{"game":"someone else","text":"Hi"}}', '{"say":"No such game."}']; const r = await a.go("/helper", { text: "publish it", worldId: W1 }); assert.ok(!r.cards.some((c) => c.kind === "publish")); });
 await test("Autopilot accepts the owner's invite, and asks about a stranger's", async () => {
   sent.length = 0; aiSays = [`{"themes":[],"replies":{"${R1}":"Draft"},"next":[]}`];
   const r = await a.go("/auto/now", {}); assert.equal(r.status, 200, r.error);

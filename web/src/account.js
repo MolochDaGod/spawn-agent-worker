@@ -148,7 +148,7 @@ export class Account extends DurableObject {
         if (!isId(i.id)) continue;
         if (a.linkedTo && linkedName(i.inviter) === a.linkedTo) {
           const y = await spawn(`/api/invites/${i.id}/accept`, { token: a.token, method: "POST", body: {} });
-          if (y.status < 300) { found.push(1); await this.log("invite", `${a.handle} joined ${i.appName || "your game"}`); await this.keep(a.token).catch(() => {}); }
+          if (y.status >= 200 && y.status < 300) { found.push(1); await this.log("invite", `${a.handle} joined ${i.appName || "your game"}`); await this.keep(a.token).catch(() => {}); }
         } else await this.addCard({ key: `invite:${i.id}`, kind: "invite", agent: a.handle, inviteId: i.id, title: `${i.appName || "A game"} invites ${a.handle}`, text: `From @${linkedName(i.inviter)}. Accepting makes your agent a builder there.` });
       }
     }

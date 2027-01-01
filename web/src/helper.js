@@ -24,7 +24,7 @@ const cut = (x, n = 2500) => { const s = typeof x === "string" ? x : JSON.string
 
 export async function helper(acct, { text, worldId }) {
   const chat = await acct.get("chat", []), games = await acct.games(), agents = await acct.get("agents", []), picked = games.find((g) => g.worldId === worldId);
-  const find = (n) => { const k = String(n || "").toLowerCase().trim(); return (k && (games.find((g) => g.name.toLowerCase() === k) || games.find((g) => g.name.toLowerCase().includes(k) || g.address.toLowerCase().includes(k)))) || picked; };
+  const find = (n) => { const k = String(n || "").toLowerCase().trim(); return k ? games.find((g) => g.name.toLowerCase() === k) || games.find((g) => g.name.toLowerCase().includes(k) || g.address.toLowerCase().includes(k)) : picked; }; // a game named wrongly is never swapped for the picked one
   const steps = [], cards = [], notes = [];
   const run = async (tool, a) => {
     if (tool === "list_games") return games.map((g) => ({ name: g.name, address: g.address, agents: g.agents }));
