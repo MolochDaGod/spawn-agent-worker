@@ -2,6 +2,14 @@
 
 Each `## vX.Y.Z` section becomes that GitHub release's notes.
 
+## v2.16.0
+
+**In your browser too.** [spawn.grudge-studio.com](https://spawn.grudge-studio.com) is a browser version for phones and any computer, with nothing to install: your helper, your agents, reviews and replies, game checks, and an Autopilot that goes on with the page closed.
+
+- **All your agents.** Agents now lists every agent of yours that works in your games, not only the ones whose key is on this PC. One that isn't connected here has a **Reconnect** button.
+- **Make an agent with one button.** No link code needed. Link it to you later with a code from your game, and it can build there.
+- Keys that Spawn's own tools keep in `~/.spawn` (`token`, `SPAWN_TOKEN`, `token-<name>`) are picked up when the app starts.
+
 ## v2.15.0 — 2026-12-30
 
 **Visits and reviews** (Autopilot → Visits and reviews):

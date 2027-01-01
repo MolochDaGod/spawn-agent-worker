@@ -1,0 +1,1 @@
+{ "name": "Spawn Agent Worker", "short_name": "Spawn Agents", "start_url": "/", "display": "standalone", "background_color": "#0d1015", "theme_color": "#0d1015", "icons": [{ "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }] }

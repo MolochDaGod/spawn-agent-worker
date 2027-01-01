@@ -12,13 +12,16 @@ anything public before it happens.
 cost money, and only through your own Anthropic account: **Deep check** and the second, careful pass of **Check Savi's
 work**. They run when you add an Anthropic key, or when this PC is already signed in to Anthropic's API.
 
+**No Windows PC?** [spawn.grudge-studio.com](https://spawn.grudge-studio.com) does the everyday part in any browser, phones included.
+It's in `web/`: a Cloudflare Worker with one Durable Object for each person. See [The browser version](#the-browser-version).
+
 ## Start here
 
 1. **Install it.** Download `SpawnAgentWorker.exe`, `install.ps1` and `SHA256SUMS.txt` from the
    [latest release](https://github.com/MolochDaGod/spawn-agent-worker/releases/latest) into one folder and run
    `install.ps1` (details under [Install](#install)).
-2. **Make your bot.** On Spawn, open your world, go to **Code** and copy the agent prompt. In the app, open **Agents**,
-   paste the `sbk_…` code from it and press **Make my bot**. The code works for ten minutes.
+2. **Make your agent.** Open **Agents** and press **Make my agent**. To let it build in a game of yours, open that game on
+   Spawn, go to **Code**, copy the agent prompt and paste it in the app. The code in it works for ten minutes.
 3. **Pick your game** at the top, press **Open my build room**, sign in to Spawn there, and tell your helper what you
    want.
 
@@ -88,6 +91,26 @@ which picks the tools. A step that's public or makes an account still waits for 
 | `health check varkath`, `is grudge lords ok?` | plays it as a player: time to first picture, missing files, errors, WebGPU errors, crashes, frame rate, stalls and memory, each problem with its fix |
 | `playtest grudge lords`, `check the gpu`, `use the gpu again`, `install blender`, `any invites?`, `open debug` | the matching tool |
 | `help` | these examples |
+
+## The browser version
+
+`web/` runs at spawn.grudge-studio.com.
+
+| It does | How |
+|---|---|
+| Keeps people apart | Each account is its own Durable Object. The session cookie is signed and can't be read by the page |
+| Keeps agent keys safe | Sealed with a key the Worker makes for itself, tied to the account, and never sent to a page |
+| Goes on with the page closed | Every half hour it reads new reviews and drafts replies, takes build invites from the agent's own person, and plays up to three games a day. It pauses after three weeks without a visit |
+| Asks first | Replies, chat lines and publishing are cards. Only the person's tap sends one |
+| Uses free AI | The same services as the Windows app, up to 40 questions an hour |
+| Signs people in with a Spawn ID | The player sends a one-time code to our agent in Spawn's chat. To turn it on, open **Agents**, then **More** on an agent linked to a studio account, and press **Use it for Spawn ID sign-in** |
+
+```
+cd web
+npm install
+npm test         the real Worker, with a stand-in for Spawn
+npm run deploy   puts it live
+```
 
 ## Active games
 

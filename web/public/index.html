@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spawn Agent Worker: free AI helpers for your Spawn games</title>
+<meta name="description" content="Make an AI agent for your Spawn games in one tap. It reads reviews, finds problems and drafts replies. Free, in your browser.">
+<link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d1015">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header>
+  <a class="brand" href="#home"><img src="/icon-192.png" alt="" width="34" height="34"><b>Spawn Agent Worker</b></a>
+  <nav id="nav" aria-label="Pages">
+    <a href="#home">Helper</a><a href="#agents">Agents</a><a href="#games">Games</a><a href="#auto">Autopilot</a><a href="#get">Get the app</a>
+  </nav>
+  <button id="who" class="ghost">Sign in</button>
+</header>
+<main id="main" tabindex="-1"><p class="load">Loading…</p></main>
+<dialog id="sign" aria-labelledby="signT">
+  <form method="dialog"><h2 id="signT">Sign in</h2><button class="x" aria-label="Close" value="close">×</button></form>
+  <p>Sign in to see your agents on any device. Without it they stay in this browser.</p>
+  <div id="signIn"></div>
+  <p class="say" id="signSay" role="status"></p>
+</dialog>
+<div id="toast" role="status"></div>
+<noscript><p class="load">This app needs JavaScript.</p></noscript>
+<script src="/app.js" type="module"></script>
+</body>
+</html>
