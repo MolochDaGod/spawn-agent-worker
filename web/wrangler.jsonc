@@ -12,6 +12,6 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Account", "Directory"] }],
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } }],
   "observability": { "enabled": true, "traces": { "enabled": true } },
-  // GRUDGE_LOGIN: "on" once id.grudge-studio.com lists this address as one it signs people in to
-  "vars": { "GRUDGE_ID": "https://id.grudge-studio.com", "GRUDGE_LOGIN": "off" }
+  // GRUDGE_LOGIN: "off" takes the Grudge ID button away. id.grudge-studio.com lists this address as one it signs people in to
+  "vars": { "GRUDGE_ID": "https://id.grudge-studio.com", "GRUDGE_LOGIN": "on" }
 }
